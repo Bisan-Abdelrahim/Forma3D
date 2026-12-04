@@ -1,5 +1,192 @@
 # Supabase integration
 
+## Login/register availability fix
+
+Public auth routes now render their forms immediately and verify any previous
+session in the background. A failed or stalled SDK session check must not turn
+both forms into a generic route-error page. A verified existing user still redirects
+to Dashboard; stale results are ignored after navigation, and an active form submit
+is not interrupted by the background check. Private route guards still wait for
+verification and fail closed. Session-check warnings are separate from submit errors.
+
+During this investigation the configured project host
+`nixgwplyssesrqrenury.supabase.co` failed DNS resolution (`ENOTFOUND`), including
+in the network-enabled connectivity check. Configuration was present and syntactically
+valid; that is not proof that the key or hosted project is active. No credentials
+were submitted and no Auth users or database records were changed. An unavailable,
+paused, deleted or misconfigured project must be checked in Supabase Dashboard;
+frontend changes cannot restore the remote service. After confirming the correct
+project is running, retry the read-only health check and real authentication.
+
+Regression tests cover failed session checks for both public forms, stalled startup,
+private-route protection and verified-user redirects. The fix changes Router.js,
+AuthPage.js, tests/account.test.js and this documentation only.
+
+## Sprint 1 — account and platform hardening (2026-12-04)
+
+This sprint preserves Vite, vanilla JavaScript, Three.js, the existing Supabase
+schema and scene-commit API, and local Ollama. No deployed SQL was executed, no
+original schema was rerun, and no hosted test accounts or emails were created.
+
+### Authentication audit and fixes
+
+- Login/register pages previously redirected from a local getSession result before
+  server verification. Router guards now wait for SDK session restoration and verify
+  the user with getUser before protected content mounts. Existing authenticated
+  visitors to login/register go to Dashboard. A new sign-in preserves a validated
+  internal next destination. Profile and Settings are protected routes too.
+- Auth state handling previously reacted only to SIGNED_OUT. It now handles initial
+  identity, account switches, recovery, user updates and token refresh without
+  remounting an active editor on same-user refresh. Previous-user loads are aborted;
+  stale auth results are discarded. Subscriptions and queued callbacks are cleaned up.
+- Logout now awaits signOut, reports provider errors and handles the case where local
+  state disappears but server revocation reports failure. Successful logout clears
+  editor resources, pending page scopes and conversation caches, then replaces the
+  route with Landing. A delayed duplicate SIGNED_OUT cannot override that destination.
+  Back/forward always rechecks auth and never restores a cached private view.
+- AuthService still uses the SDK's persistSession/autoRefreshToken/PKCE configuration;
+  passwords are neither persisted by app code nor written to application tables.
+  SDK-managed session tokens are separate from passwords. SDK signOut uses its normal
+  default scope; do not interpret it as a database-admin revocation of issued JWTs.
+- Friendly messages cover invalid credentials, email confirmation, rate limits,
+  network failure and expired sessions. Confirmation with no session stays on the
+  form and asks the user to check email. A profile-completion error no longer
+  incorrectly reports a successful Supabase login as a failed login.
+- The existing profile trigger copies full_name, not username. Protected initialization
+  retries completion from registration metadata so confirmed-email callbacks and
+  refreshes initialize missing usernames too. Username conflicts remain visible and
+  can be corrected in Profile. Profile names thereafter come from profiles, not stale
+  auth metadata or hardcoded account labels.
+
+Public routes: /, /login, /register, /gallery, /gallery/:id, /forgot-password,
+/reset-password. Protected routes: /dashboard, /projects, /profile, /settings,
+/editor/:projectId. /editor/demo stays public and unsaved, with no private project
+ID or conversation attached. Gallery routes explicitly state that public browsing
+and publishing are unavailable, rather than inventing posts.
+
+### Profile and security settings
+
+ProfileService reads and updates only the current verified user's profiles row.
+Editable fields are full_name (2–150 characters) and username (3–50 letters, digits
+or underscores). Incoming id/ownership/other fields are not spread into updates.
+The page shows the real email and creation date, supports Edit/Save/Cancel, validation,
+loading/error feedback, and aborts stale page updates. Account-switch checks also
+protect pending profile/avatar updates. Names and avatars feed the shared navigation
+and Dashboard; failed profile loading is explicitly disclosed, not replaced by a
+fictional person.
+
+Settings links to Profile, sends password recovery email through Supabase, provides
+logout and honestly displays the one supported dark theme. Email changes and other
+themes are unavailable, not simulated controls. Password recovery uses
+resetPasswordForEmail with /reset-password as redirect and updateUser({password})
+only after a PASSWORD_RECOVERY event for that same verified user. The recovery
+capability is memory-only, not inferred from a query parameter or ordinary login.
+Reloading after that event can require requesting a fresh link. Secure-password-
+change or reauthentication errors from Supabase remain errors; no bypass was added.
+
+Add the actual origin's `/reset-password` URL to Supabase Auth's allowed redirects
+alongside `/login`, and set the production Site URL correctly. PKCE recovery links
+must be opened in the browser that requested them. Hosted email delivery, provider
+confirmation settings, secure password-change behavior and recovery callbacks must
+be smoke-tested with controlled accounts before deployment.
+Legacy Auth accounts missing their profiles row need a reviewed administrator
+backfill. The browser does not bypass profile INSERT grants or fabricate that row.
+
+### Avatar privacy migration — manual review required
+
+Avatar uploads and signed previews are **disabled by default**. Review and manually
+apply `supabase/migrations/20261204_profile_avatar_privacy.sql`, then set
+`VITE_PROFILE_AVATARS_ENABLED=true` in local/deployment configuration and restart or
+rebuild Vite. The flag controls availability; it is not a substitute for RLS.
+Until then the page displays initials and an unavailable-photo notice. No original
+schema or previous migration is changed, and no service-role key is required.
+
+The original forma-assets public-read policy has an unqualified `name` inside an
+assets subquery. PostgreSQL binds it to assets.name rather than storage.objects.name.
+A crafted public asset with name=file_path can therefore expose unrelated files.
+It also fails to require that the public asset's owner owns the referenced path.
+The new migration qualifies the exact Storage path and checks the asset owner,
+restoring the intended public-asset semantics. It excludes the avatars namespace
+and adds a restrictive owner-only avatar SELECT policy so a forged public asset
+cannot publish somebody else's photo. A restrictive UPDATE policy makes avatar
+filenames immutable. Existing owner-scoped INSERT/DELETE policies and private bucket
+remain; project snapshots and their hardening policies are unaffected. These are
+security-tightening changes for review, not a policy-disable or schema reset.
+
+Once enabled, uploads use forma-assets/<user UUID>/avatars/<random UUID>.(png|jpg|webp),
+upsert:false, 2 MiB maximum, MIME/header validation, and image preview before upload.
+SVG is rejected. The profile stores only the private path; navigation uses short-lived
+signed URLs for the owner, never getPublicUrl. Replaced or failed uploads can leave
+unreferenced photos; trusted maintenance via Storage API is still needed. This does
+not add image moderation or server-side byte validation, and public profiles must
+not contain private contact data (the original anonymous profile read policy remains).
+
+### UI and browser verification
+
+Shared CSS tokens provide charcoal surfaces, lavender accents, consistent buttons,
+fields, cards, native dialogs, dropdowns, skeletons, empty/error states, toasts, avatar
+and navigation. Responsive layouts were checked at desktop and 390 px width. The
+Profile fieldset explicitly overrides the editor's global three-column fieldset
+style; editor layout is preserved. Project roles are visible, viewer edit/delete
+actions remain hidden, search failures are caught and retryable, and native dialog
+Escape restores focus. Busy dialogs reject duplicate submissions and prevent native
+Escape from hiding an in-flight destructive operation. Editor changes are CSS only,
+including the existing onboarding guide's dark surface; tools, shortcuts and AI
+composer remain intact.
+
+The browser checks used the real public app plus the explicitly labeled
+tests/fixtures/platform-preview.html for private-page UI. This fixture injects local
+test data, has no Supabase/Ollama connection and is NOT imported by main.js or included
+in the production build. Fixture creation/profile saves are not hosted persistence.
+Observed: login inline errors, protected Profile redirect, profile Edit/Cancel/Save,
+updated navigation name, project modal Escape/focus restoration, fixture project
+creation/list refresh, mobile Settings with no horizontal overflow, logout/back
+protection, and Demo with one canvas and the AI panel. Navigating away removed the
+canvas; no browser console errors were observed for the Demo. No live login, email,
+password change, profile write or avatar upload was performed.
+
+`tests/account.test.js` adds auth lifecycle, recovery, session persistence/expiry,
+logout success/failure, route/return guards, stale-request and conversation-cache
+tests, plus profile/validation/avatar contracts. PostgreSQL migration tests add
+self/other-user profile RLS and a reproduction of the public-asset privacy flaw,
+then verify the new migration denies the exploit while legitimate public assets
+remain readable. Existing modeling, AI, permissions and scene persistence tests
+continue to run. The opt-in hosted two-account suite remains skipped by default.
+PGlite tests validate actual PostgreSQL behavior with local auth/storage stand-ins,
+not the hosted Storage HTTP service or real session revocation timing.
+
+### Sprint 1 file manifest and deployment checklist
+
+Created: src/services/ProfileService.js; src/components/UI.js;
+src/pages/ProfilePage.js, SettingsPage.js, RecoveryPage.js, GalleryPage.js;
+supabase/migrations/20261204_profile_avatar_privacy.sql; tests/account.test.js;
+tests/fixtures/platform-preview.html and platform-preview.js.
+
+Modified: .env.example; src/main.js; src/routing/Router.js;
+src/services/AuthService.js and ConversationService.js;
+src/components/Shell.js, ProjectCards.js, ProjectDialog.js;
+src/pages/AuthPage.js, DashboardPage.js, ProjectsPage.js, LandingPage.js;
+src/pages/NotFoundPage.js and EditorPage.js (skip-link target only);
+src/styles/platform.css and editor-theme.css; tests/scene-migration.test.js;
+SUPABASE.md. No additional framework or dependency was introduced in this sprint.
+
+Before deployment: review/apply the avatar privacy migration; enable uploads only
+after hosted owner/unrelated/signed-URL/forged-public-asset checks; configure Auth
+Site URL/redirects/email delivery; test sign-in/confirmation/recovery/logout across
+tabs and actual expiry; verify profile persistence and controlled avatar uploads;
+run the opt-in two-account project save/load suite with disposable accounts. Gallery
+publishing, email changes, additional themes, trusted AI assistant/action persistence,
+server-side blob validation and Storage orphan cleanup remain outside this sprint.
+These are explicit limitations, not completed production features.
+
+Final local checks: `npm test` — 127 tests, 126 passed, 0 failed, 1 hosted test
+skipped. `npm run build` passed; the existing ~506 kB editor chunk warning remains.
+`git diff --check` passed. No hosted authentication/profile/avatar test is claimed.
+
+References: [Supabase signOut](https://supabase.com/docs/reference/javascript/auth-signout),
+[password recovery](https://supabase.com/docs/reference/javascript/auth-resetpasswordforemail),
+[updateUser](https://supabase.com/docs/reference/javascript/auth-updateuser).
+
 This supersedes the memory-only data boundaries in the Phase 1 PLATFORM.md.
 The editor and platform remain Vite + vanilla JavaScript + Three.js. The only new
 runtime dependency is the requested official `@supabase/supabase-js` SDK.

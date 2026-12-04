@@ -5,23 +5,37 @@ import './styles/editor-theme.css';
 import { Router } from './routing/Router.js';
 import { ProjectService } from './services/ProjectService.js';
 import { AuthService } from './services/AuthService.js';
+import { ProfileService } from './services/ProfileService.js';
 import { mountLanding } from './pages/LandingPage.js';
 import { mountAuth } from './pages/AuthPage.js';
 import { mountDashboard } from './pages/DashboardPage.js';
 import { mountProjects } from './pages/ProjectsPage.js';
 import { mountEditor } from './pages/EditorPage.js';
 import { mountNotFound } from './pages/NotFoundPage.js';
+import { mountProfile } from './pages/ProfilePage.js';
+import { mountSettings } from './pages/SettingsPage.js';
+import { mountRecovery } from './pages/RecoveryPage.js';
+import { mountGallery } from './pages/GalleryPage.js';
+import {CollaborationService} from './services/CollaborationService.js';
+import {mountInvitation} from './pages/InvitationPage.js';
 
 const auth = new AuthService();
 const router = new Router({
   root: document.querySelector('#app'),
-  services: { projects: new ProjectService({auth}), auth, conversations: new ConversationService({auth}) },
+  services: { projects: new ProjectService({auth}), auth, profiles:new ProfileService({auth}), conversations: new ConversationService({auth}), collaboration:new CollaborationService({auth}) },
   routes: {
     '/': { title:'Ideas take shape here', mount:mountLanding },
     '/login': { title:'Log in', mount:mountAuth },
     '/register': { title:'Create an account', mount:mountAuth },
+    '/invitation': {title:'Project invitation',mount:mountInvitation},
+    '/forgot-password': { title:'Password recovery', mount:mountRecovery },
+    '/reset-password': { title:'New password', mount:mountRecovery },
+    '/gallery': { title:'Gallery', mount:mountGallery },
+    '/gallery/:id': { title:'Gallery item', mount:mountGallery },
     '/dashboard': { title:'Overview', protected:true, mount:mountDashboard },
     '/projects': { title:'My projects', protected:true, mount:mountProjects },
+    '/profile': { title:'My profile', protected:true, mount:mountProfile },
+    '/settings': { title:'Account settings', protected:true, mount:mountSettings },
     '/editor/:projectId': { title:'Editor', protected:true, mount:mountEditor },
     '404': { title:'Page not found', mount:mountNotFound }
   }

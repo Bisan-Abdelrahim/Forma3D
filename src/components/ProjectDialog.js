@@ -1,30 +1,37 @@
+import { authErrorMessage } from '../services/AuthService.js';
 export function projectDialog({ root, projects, signal, onCreated, onRemoved, onUpdated=onRemoved }) {
   const dialog=document.createElement('dialog');dialog.className='p-dialog';dialog.setAttribute('aria-labelledby','project-dialog-title');root.appendChild(dialog);
-  let opener;
-  const close=()=>{dialog.close();if(opener?.isConnected)opener.focus();};
+  let opener,busy=false;
+  const close=()=>{if(busy)return;dialog.close();if(opener?.isConnected)opener.focus();};
+  dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();},{signal});
+  dialog.addEventListener('close',()=>{if(opener?.isConnected)opener.focus();},{signal});
   const openForm=async(id=null)=>{
+    if(busy)return;
     const project=id?await projects.get(id):null;
     if(signal.aborted||id&&!project?.canEdit)return;
     opener=document.activeElement;
-    dialog.innerHTML=`<form><div class="p-dialog-heading"><h2 id="project-dialog-title">${project?'Edit project':'Create a project'}</h2><button type="button" data-close aria-label="Close dialog">×</button></div><label>Project name<input name="name" required maxlength="150" autofocus placeholder="My new project"></label><label>Description<textarea name="description" rows="3" maxlength="10000"></textarea></label>${!project?'<label>Category<select name="category"><option>Objects</option><option>Product</option><option>Architecture</option></select></label>':''}<p class="p-inline-notice">Project details are stored in Supabase. Use Save in the editor to store the complete 3D scene.</p><p id="dialog-message" role="status"></p><footer><button type="button" class="p-button p-secondary" data-close>Cancel</button><button type="submit" class="p-button p-primary">${project?'Update project':'Create project'} ↗</button></footer></form>`;
+    dialog.innerHTML=`<form><div class="p-dialog-heading"><h2 id="project-dialog-title">${project?'Edit project':'Create a project'}</h2><button type="button" data-close aria-label="Close dialog">×</button></div><label>Project name<input name="name" required maxlength="150" autofocus placeholder="My new project"></label><label>Description<textarea name="description" rows="3" maxlength="10000"></textarea></label>${!project?'<label>Category<select name="category"><option>Objects</option><option>Product</option><option>Architecture</option></select></label>':''}<p class="p-inline-notice">Project details are saved to your account. Open the editor and save to keep your 3D scene.</p><p id="dialog-message" role="status"></p><footer><button type="button" class="p-button p-secondary" data-close>Cancel</button><button type="submit" class="p-button p-primary">${project?'Update project':'Create project'} ↗</button></footer></form>`;
     const form=dialog.querySelector('form');form.elements.name.value=project?.name??'';form.elements.description.value=project?.description??'';
     form.addEventListener('submit',async event=>{
-      event.preventDefault();const button=form.querySelector('[type=submit]');button.disabled=true;
-      try{const values=Object.fromEntries(new FormData(form));const result=project?await projects.update(project.id,values):await projects.create(values);if(signal.aborted)return;close();await(project?onUpdated(result):onCreated(result));}
-      catch(error){if(!signal.aborted)dialog.querySelector('#dialog-message').textContent=error.message;}
-      finally{if(!signal.aborted)button.disabled=false;}
+      event.preventDefault();if(busy)return;busy=true;const button=form.querySelector('[type=submit]');button.disabled=true;form.setAttribute('aria-busy','true');
+      dialog.querySelector('#dialog-message').textContent=project?'Updating project…':'Creating project…';
+      try{const values=Object.fromEntries(new FormData(form));const result=project?await projects.update(project.id,values):await projects.create(values);if(signal.aborted)return;busy=false;close();await(project?onUpdated(result):onCreated(result));}
+      catch(error){if(!signal.aborted)dialog.querySelector('#dialog-message').textContent=authErrorMessage(error);}
+      finally{busy=false;if(!signal.aborted){button.disabled=false;form.setAttribute('aria-busy','false');}}
     },{signal});dialog.showModal();
   };
   const openRemove=async id=>{
+    if(busy)return;
     const project=await projects.get(id);if(signal.aborted||!project?.canDelete)return;
     opener=document.activeElement;
     dialog.innerHTML='<form><div class="p-dialog-heading"><h2 id="project-dialog-title">Delete project permanently?</h2><button type="button" data-close aria-label="Close dialog">×</button></div><p id="remove-name"></p><p class="p-subtle">This deletes the project and its related database records. It cannot be undone. Cleanup of unreferenced private Storage files requires a trusted maintenance job.</p><p id="dialog-message" role="status"></p><footer><button type="button" class="p-button p-secondary" data-close>Cancel</button><button type="submit" class="p-button p-danger">Delete project</button></footer></form>';
     dialog.querySelector('#remove-name').textContent=project.name;
     dialog.querySelector('form').addEventListener('submit',async event=>{
-      event.preventDefault();const button=event.currentTarget.querySelector('[type=submit]');button.disabled=true;
-      try{await projects.remove(id);if(!signal.aborted){close();await onRemoved();}}
-      catch(error){if(!signal.aborted)dialog.querySelector('#dialog-message').textContent=error.message;}
-      finally{if(!signal.aborted)button.disabled=false;}
+      event.preventDefault();if(busy)return;busy=true;const button=event.currentTarget.querySelector('[type=submit]');button.disabled=true;
+      dialog.querySelector('#dialog-message').textContent='Deleting project…';
+      try{await projects.remove(id);if(!signal.aborted){busy=false;close();await onRemoved();}}
+      catch(error){if(!signal.aborted)dialog.querySelector('#dialog-message').textContent=authErrorMessage(error);}
+      finally{busy=false;if(!signal.aborted)button.disabled=false;}
     },{signal});dialog.showModal();
   };
   dialog.addEventListener('click',event=>{if(event.target.closest('[data-close]'))close();},{signal});

@@ -86,6 +86,14 @@ test('hardening migration executes against the original schema and enforces the 
    await as(A,tx=>tx.query("insert into public.projects(id,owner_id,name,scene_metadata) values($1,$2,'Returning regression','{\"category\":\"Objects\"}')",[id,A]));
    assert.equal((await as(A,tx=>tx.query('select id from public.projects where id=$1',[id]))).rows[0].id,id);
   });
+  await t.test('profile RLS allows self updates and private avatar uploads but rejects other-user modification',async()=>{
+   const own=await as(A,tx=>tx.query("update public.profiles set full_name='Updated Owner',username='owner_profile' where id=$1 returning id",[A]));
+   assert.equal(own.rows[0].id,A);
+   const other=await as(A,tx=>tx.query("update public.profiles set full_name='Unauthorized' where id=$1 returning id",[B]));
+   assert.equal(other.rows.length,0);
+   await as(A,tx=>tx.query("insert into storage.objects(bucket_id,name,metadata) values('forma-assets',$1,'{\"mimetype\":\"image/png\",\"size\":100}')",[`${A}/avatars/${crypto.randomUUID()}.png`]));
+   await assert.rejects(as(A,tx=>tx.query("insert into storage.objects(bucket_id,name) values('forma-assets',$1)",[`${B}/avatars/${crypto.randomUUID()}.png`])),/row-level security/);
+  });
   await t.test('ProjectService creates with real RLS, appears in My Projects, and resolves an editable new scene',async()=>{
    // Small SDK query adapter runs the production service against actual local RLS.
    // No simulated successful INSERT: chaining select() recreates the regression.
@@ -251,6 +259,22 @@ test('hardening migration executes against the original schema and enforces the 
    const row=(await db.query("select prosecdef,proconfig,has_function_privilege('anon',oid,'EXECUTE') as anon,has_function_privilege('authenticated',oid,'EXECUTE') as authenticated from pg_proc where proname='commit_forma_scene'")).rows[0];
    assert.equal(row.prosecdef,true);assert.ok(row.proconfig.includes('search_path=""'));
    assert.equal(row.anon,false);assert.equal(row.authenticated,true);
+  });
+  await t.test('avatar privacy migration prevents forged public assets from revealing private avatar bytes',async()=>{
+   const avatarPath=`${A}/avatars/${crypto.randomUUID()}.png`,publicPath=`${A}/models/${crypto.randomUUID()}.png`,privatePath=`${A}/models/${crypto.randomUUID()}.png`;
+   for(const path of [avatarPath,publicPath,privatePath]){
+    await as(A,tx=>tx.query("insert into storage.objects(bucket_id,name) values('forma-assets',$1)",[path]));
+    // Original asset INSERT allows an owner to supply arbitrary file_path values.
+    await as(B,tx=>tx.query("insert into public.assets(owner_id,name,asset_type,file_path,visibility) values($1,$2::text,'image',$2::text,'public')",[B,path]));
+   }
+   await as(A,tx=>tx.query("insert into public.assets(owner_id,name,asset_type,file_path,visibility) values($1,'A legitimate published asset','image',$2,'public')",[A,publicPath]));
+   assert.equal((await as(B,tx=>tx.query('select id from storage.objects where name=$1',[avatarPath]))).rows.length,1);
+   await db.exec(await readFile(new URL('../supabase/migrations/20261204_profile_avatar_privacy.sql',import.meta.url),'utf8'));
+   assert.equal((await as(B,tx=>tx.query('select id from storage.objects where name=$1',[avatarPath]))).rows.length,0);
+   assert.equal((await as(A,tx=>tx.query('select id from storage.objects where name=$1',[avatarPath]))).rows.length,1);
+   assert.equal((await as(B,tx=>tx.query('select id from storage.objects where name=$1',[publicPath]))).rows.length,1);
+   assert.equal((await as(B,tx=>tx.query('select id from storage.objects where name=$1',[privatePath]))).rows.length,0);
+   assert.equal((await as(A,tx=>tx.query("update storage.objects set version='overwritten' where name=$1 returning id",[avatarPath]))).rows.length,0);
   });
  } finally {await db.close();}
 });
