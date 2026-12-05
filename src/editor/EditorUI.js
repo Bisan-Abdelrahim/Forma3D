@@ -211,7 +211,7 @@ export class EditorUI {
   }
 
   mount() {
-    document.querySelector('#app').innerHTML = editorLayout();
+    document.querySelector('#app').innerHTML = editorLayout(!!this.editor.cadPreview);
 
     this.viewport = document.querySelector('#viewport');
     this.outliner = document.querySelector('#outliner');
@@ -448,6 +448,7 @@ export class EditorUI {
       for (const id of ['add-cube','add-sphere','add-cylinder','group','ungroup','duplicate','delete','undo','redo','edit-mode','move-mode','rotate-mode','scale-mode','skew-tool','taper-tool','bend-tool','bevel-tool','inset-tool','extrude-tool']) document.getElementById(id).disabled=true;
     }
     if(this.editor.readOnly)document.querySelector('#ai-send').disabled=true;
+    this.editor.cadPreview?.updateButton();
     this.guide.update();
   };
 }

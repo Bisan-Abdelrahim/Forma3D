@@ -2,9 +2,10 @@
 
 # Forma3D — modular Vanilla JavaScript editor
 
-HTML, CSS, vanilla JavaScript, Three.js and Vite only. AI returns one JSON
-command; `validateCommand` checks it before `executeCommand` touches the scene.
-No generated JavaScript is evaluated. No conversation history is stored.
+The editor uses HTML, CSS, vanilla JavaScript, Three.js and Vite. The default
+Ollama assistant returns one JSON command, checked by `validateCommand` before
+`executeCommand` changes the scene. The optional Python CAD preview uses the
+trained Qwen3 Stage 3 adapter and CAD Agent V3.4 to produce a verified STL.
 
 ## Run locally (Windows)
 
@@ -26,12 +27,54 @@ No generated JavaScript is evaluated. No conversation history is stored.
 API reference: [Ollama chat](https://docs.ollama.com/api/chat),
 [origin configuration](https://docs.ollama.com/faq).
 
-This integration uses a local AI service with no provider secret. It requires
+The Ollama integration uses a local AI service with no provider secret. It requires
 Ollama and a downloaded model; it is not a cloud-provider integration.
-`VITE_*` variables are public browser configuration, **not secret storage**.
-Do not put an AI provider key in `VITE_AI_API_KEY` or client code. Secure calls
-to a cloud provider using a secret require a trusted server/proxy, which would
-require revisiting the no-backend constraint.
+`VITE_*` variables are public browser configuration. Keep provider credentials
+in the Python service's environment.
+
+## Optional Stage 3 CAD preview
+
+The preview sends the design instruction to a loopback Python service. Each
+request gets its own `CADAgentV34`. The agent uses the original training prompt
+for CAD plans and its tool prompt for repairs. Once the agent verifies the
+requested geometry and the exporter validates the STL mesh, the editor can
+display and download the result. The preview is separate from saved scene
+objects and undo history. A request outside the agent's supported wording can
+produce an executable plan and still be rejected for preview.
+
+To enable this path after choosing an inference host:
+
+1. Configure a chat-completions endpoint serving **Qwen3-4B-Instruct-2507
+   with the Forma3D Stage 3 LoRA adapter active**. The local adapter config
+   identifies the training base as `unsloth/Qwen3-4B-Instruct-2507-unsloth-bnb-4bit`.
+   Use its tokenizer/chat template and the training reference's 4096-token
+   context, including room for up to 1024 output tokens. The host handles
+   inference. Colab sessions are temporary, and local inference on the 4 GB
+   RTX 3050 has not been verified.
+2. From the repository root, substitute the host's full URL and adapter alias
+   in the Python process environment. If the host requires authentication, set
+   `FORMA3D_MODEL_API_KEY` there too. The existing `backend\.venv` supplies
+   the CAD dependencies.
+
+   ```powershell
+   $env:FORMA3D_MODEL_URL = 'https://YOUR-HOST/v1/chat/completions'
+   $env:FORMA3D_MODEL_ID = 'YOUR-STAGE-3-ADAPTER-ALIAS'
+   .\backend\.venv\Scripts\python.exe -m backend.preview_server
+   ```
+
+3. Set `VITE_CAD_PREVIEW_URL=http://127.0.0.1:8765/api/cad/preview` in
+   `.env.local` and restart Vite. Open the editor at `http://localhost:5173`
+   or `http://127.0.0.1:5173`. Use the CAD preview action for a new design.
+   The downloaded STL uses millimetres and CAD Z-up coordinates.
+
+The HTTP service is for local development and accepts one job at a time.
+Each preview allows up to 64 CAD operations, 100 patterned holes in total,
+and a 16 MiB STL.
+Its `POST /api/cad/preview` accepts `{"instruction":"…"}` and returns
+`model/stl` on success. Verification failures return 422. A missing or
+unavailable inference service returns 503. Run the offline integration tests
+from the repository root with
+`backend\.venv\Scripts\python.exe -m unittest discover -s backend/tests`.
 
 ## Try five prompts in order
 

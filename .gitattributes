@@ -1,0 +1,2 @@
+# Preserve the exact training prompt passed to the Stage 3 adapter.
+backend/cad_runtime/prompts/system_prompt.txt -text

@@ -48,6 +48,10 @@ body.editor-route { background:#233647;color:#f5efeb; }
 .editor-session-note button { font-size:10px;min-height:27px; }
 #scene-status { flex:1;overflow-wrap:anywhere; }
 #ai-history { max-height:160px;overflow:auto;font-size:11px; }
+.cad-preview { display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding-top:10px; }
+.cad-preview p { margin:4px 0;font-size:11px;overflow-wrap:anywhere; }
+.cad-preview a { color:inherit; }
+#cad-viewport canvas { display:block;width:100%;aspect-ratio:1;border-radius:3px; }
 .ai-message { padding:8px;margin:5px 0;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;background:#365367;color:#edf3f6; }
 .ai-message-user { background:#406879; }
 .editor-app.is-loading-scene { pointer-events:none;opacity:.75; }

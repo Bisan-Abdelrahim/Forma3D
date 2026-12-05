@@ -24,7 +24,7 @@ export function icon(name) {
   return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] ?? paths.cube}</svg>`;
 }
 
-export function editorLayout() {
+export function editorLayout(showCadPreview = false) {
   return `
   <header id="toolbar">
     <a class="brand" href="#" aria-label="Forma3D editor">${icon('cube')}<strong>Forma3D</strong></a>
@@ -110,6 +110,16 @@ export function editorLayout() {
         <p id="ai-status" role="status" aria-live="polite">Ready for your instruction.</p>
         <div class="ai-composer"><label class="sr-only" for="ai-instruction">AI instruction</label><textarea id="ai-instruction" rows="3" maxlength="2000" placeholder="Create a cube 4 units wide…"></textarea><div class="composer-footer"><span>Enter to send · Shift+Enter for newline</span><button id="ai-send" title="Send instruction to local Ollama" aria-label="Send AI instruction">${icon('send')}</button></div></div>
         <p class="ai-footnote">Runs locally. One action at a time.</p>
+        ${showCadPreview ? `<section class="panel-section cad-preview" aria-labelledby="cad-title">
+          <h2 id="cad-title">CAD Agent preview</h2>
+          <button id="cad-send" type="button" aria-describedby="cad-status">Generate CAD preview</button>
+          <p id="cad-status" role="status">Send the instruction above to the CAD service for a separate STL preview.</p>
+          <div id="cad-result" hidden>
+            <div id="cad-viewport"></div>
+            <p id="cad-dimensions"></p>
+            <a id="cad-download" download="forma3d-preview.stl">Download STL</a>
+          </div>
+        </section>` : ''}
       </section>
     </aside>
   </main>`;

@@ -21,6 +21,7 @@ import { SelectionService } from './SelectionService.js';
 import { HistoryService } from './HistoryService.js';
 import { CommandService } from './CommandService.js';
 import { AIController } from './AIController.js';
+import { CadPreview } from './CadPreview.js';
 import { SkewTool } from './tools/SkewTool.js';
 import { InputController } from './InputController.js';
 
@@ -32,7 +33,8 @@ import { SkewModifier } from './modifiers/SkewModifier.js';
 export class EditorApp {
   constructor({
     createViewport = editor => new SceneViewport(editor),
-    requestAICommand
+    requestAICommand,
+    cadPreviewUrl = import.meta.env?.VITE_CAD_PREVIEW_URL
   } = {}) {
 
     this.disposed = false;
@@ -76,6 +78,7 @@ export class EditorApp {
 
     // AI Integration
     this.ai = new AIController(this, requestAICommand);
+    this.cadPreview = cadPreviewUrl?.trim() ? new CadPreview(this, cadPreviewUrl.trim()) : null;
 
     // Keyboard / Mouse Input
     this.input = new InputController(this);
@@ -106,6 +109,7 @@ export class EditorApp {
     this.disposed = true;
     this.events.abort();
     this.ai.disposed = true;
+    this.cadPreview?.dispose();
     for (const name of ['skewTool','taperTool','extrudeTool','insetTool','bevelTool','bendTool']) {
       if (this[name]?.handle) this[name].dispose();
       else this[name]?.events?.abort();
@@ -155,6 +159,7 @@ export class EditorApp {
 
     // Bind AI Input
     this.ai.bind();
+    this.cadPreview?.bind();
 
     // Bind Keyboard / Mouse Events
     this.input.bind();

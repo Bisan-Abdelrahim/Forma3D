@@ -30,3 +30,22 @@ dist-ssr
 .env
 .env.*
 !.env.example
+.env.local
+.env.*.local
+# AI model artifacts
+/models/
+*.safetensors
+*.gguf
+
+# Python virtual environments
+/backend/.venv/
+.venv/
+
+# Python generated files
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Backend temporary files
+/backend/outputs/
+/backend/logs/
