@@ -130,6 +130,129 @@ class Stage3PreviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "100"):
             preview._check_plan_cost({"operations": PLAN["operations"] + [holes, holes], "result": "part"})
 
+    def test_mesh_format_accepts_geometry_verified_general_prompt_and_rejects_failed_execution(self):
+        import numpy as np
+
+        fake_mesh = Mock()
+        fake_mesh.vertices = np.array([[0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [0.0, 10.0, 0.0]])
+        fake_mesh.faces = np.array([[0, 1, 2]])
+        fake_geometry = {"dimensions": {"x": 10.0, "y": 10.0, "z": 5.0}, "volume": 250.0, "solid_count": 1}
+        fake_validation = {"success": True, "checks": {"watertight": True}}
+        self.export.return_value.mesh_from_shape.return_value = (fake_mesh, fake_geometry, fake_validation)
+
+        # General prompt outside the 5 regex templates: execution succeeded -> accepted for mesh mode.
+        self.agent.return_value.create.return_value = {
+            "status": "unverified",
+            "success": False,
+            "candidate_plan": PLAN,
+            "attempts": [{"execution": {"success": True}}],
+        }
+        result = preview.create_preview("Create a sphere of radius 9 mm", output_format="mesh")
+        self.assertEqual(result["format"], "indexed-triangular-mesh")
+        self.assertEqual(result["verification_level"], "geometry_verified")
+        self.assertEqual(result["geometry"]["solid_count"], 1)
+
+        # Still rejects when execution did not succeed.
+        self.agent.return_value.create.return_value = {
+            "status": "unverified",
+            "success": False,
+            "candidate_plan": PLAN,
+            "attempts": [{"execution": {"success": False}}],
+        }
+        with self.assertRaises(preview.PreviewRejected):
+            preview.create_preview("Bad prompt", output_format="mesh")
+
+    def test_strips_fences_think_blocks_repairs_root_result_and_surfaces_detail(self):
+        from backend.cad_runtime.execution.tool_plan_normalizer import normalize_tool_plan
+
+        self.assertEqual(
+            preview._extract_json_text("<think>reasoning</think>\n```json\n{\"a\":1}\n```"),
+            '{"a":1}',
+        )
+
+        # Single tool call gets wrapped into steps cleanly.
+        norm = normalize_tool_plan({"tool": "cylindrical_cut", "arguments": {"diameter": 8, "x": 0, "y": 0}})
+        self.assertEqual(len(norm["plan"]["steps"]), 1)
+        self.assertEqual(norm["plan"]["steps"][0]["tool"], "cylindrical_cut")
+
+        # Failure detail surfaces in PreviewRejected message.
+        self.agent.return_value.create.return_value = {
+            "status": "attempt_limit_reached",
+            "success": False,
+            "attempt_count": 3,
+            "attempts": [{"attempt": 3, "status": "failed", "errors": ["Generation error: Extra data"]}],
+        }
+        with self.assertRaisesRegex(preview.PreviewRejected, "Generation error: Extra data"):
+            preview.create_preview("Test instruction", output_format="mesh")
+
+
+class RealBuild123dMeshTests(unittest.TestCase):
+    def test_real_build123d_mesh_extraction_is_watertight_and_valid(self):
+        from backend.cad_runtime.exporters.stl_exporter import STLExporter
+
+        exporter = STLExporter()
+        plans = [
+            {
+                "operations": [
+                    {"create_box": {"id": "plate", "length": 60, "width": 40, "height": 10}},
+                    {"through_hole": {"target": "plate", "diameter": 12, "location": "center"}},
+                ],
+                "result": "plate",
+            },
+            {
+                "operations": [
+                    {"create_box": {"id": "tray", "length": 50, "width": 30, "height": 20}},
+                    {"hollow_box": {"target": "tray", "wall_thickness": 3, "bottom_thickness": 4}},
+                ],
+                "result": "tray",
+            },
+        ]
+        for plan in plans:
+            response = preview._create_mesh_response(exporter, plan, verification_level="geometry_verified")
+            self.assertEqual(response["format"], "indexed-triangular-mesh")
+            self.assertEqual(response["units"], "mm")
+            self.assertEqual(response["up_axis"], "Z")
+            self.assertEqual(response["verification_level"], "geometry_verified")
+            self.assertTrue(response["mesh_validation"]["success"])
+            self.assertEqual(response["geometry"]["solid_count"], 1)
+            self.assertGreater(len(response["vertices"]), 0)
+            self.assertGreater(len(response["triangles"]), 0)
+
+    def test_container_drain_repair_recovers_from_intersect_mistake(self):
+        from backend.cad_runtime.agent.cad_agent_v34 import CADAgentV34
+        from backend.cad_runtime.exporters.stl_exporter import STLExporter
+
+        prompt = (
+            "Make an open-top container measuring 50 x 30 x 20 mm "
+            "with 3 mm walls and a 4 mm floor. "
+            "Cut a vertical drain of diameter 8 mm at X=0 and Y=0 through the floor."
+        )
+        bad_attempt_1 = {
+            "operations": [
+                {"create_box": {"id": "body", "length": 50, "width": 30, "height": 20}},
+                {"hollow_box": {"target": "body", "wall_thickness": 3, "bottom_thickness": 4}},
+                {"create_cylinder": {"id": "drain", "radius": 4, "height": 24}},
+                {"place_on_top": {"target": "drain", "reference": "body"}},
+                {"intersect": {"target": "body", "tool": "drain"}},
+            ],
+            "result": "body",
+        }
+
+        agent = CADAgentV34(
+            plan_generator=lambda _p, _f: bad_attempt_1,
+            tool_generator=lambda _m: '{"steps":[]}',
+        )
+        report = agent.create(prompt)
+        self.assertTrue(report["success"])
+        self.assertEqual(report["status"], "verified")
+        self.assertEqual(report["attempt_count"], 2)
+
+        mesh_resp = preview._create_mesh_response(STLExporter(), report["final_plan"])
+        self.assertTrue(mesh_resp["mesh_validation"]["success"])
+        self.assertAlmostEqual(mesh_resp["geometry"]["dimensions_mm"]["x"], 50.0, places=2)
+        self.assertAlmostEqual(mesh_resp["geometry"]["dimensions_mm"]["y"], 30.0, places=2)
+        self.assertAlmostEqual(mesh_resp["geometry"]["dimensions_mm"]["z"], 20.0, places=2)
+
 
 if __name__ == "__main__":
     unittest.main()

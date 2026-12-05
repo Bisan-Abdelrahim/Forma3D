@@ -60,8 +60,21 @@ class PreviewServerTests(unittest.TestCase):
                 if origin:
                     self.assertEqual(reply_headers["Access-Control-Allow-Origin"], origin)
                 self.assertEqual(body, self.create_preview.return_value)
-                self.create_preview.assert_called_once_with("fixture")
+                self.create_preview.assert_called_once_with("fixture", output_format="stl")
                 self.create_preview.reset_mock()
+
+    def test_mesh_json_content_negotiation(self):
+        mesh_payload = {"format": "indexed-triangular-mesh", "units": "mm", "up_axis": "Z", "vertices": [], "triangles": []}
+        self.create_preview.return_value = mesh_payload
+        code, reply_headers, body = self.post(
+            {"instruction": "fixture"},
+            Origin=self.origin,
+            Accept="application/vnd.forma3d.mesh+json",
+        )
+        self.assertEqual(code, 200)
+        self.assertEqual(reply_headers.get_content_type(), "application/vnd.forma3d.mesh+json")
+        self.assertEqual(json.loads(body), mesh_payload)
+        self.create_preview.assert_called_once_with("fixture", output_format="mesh")
 
     def test_rejects_invalid_instructions_before_generation(self):
         invalid = [

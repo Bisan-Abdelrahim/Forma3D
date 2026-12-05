@@ -46,7 +46,7 @@ export class HistoryService {
             : null,
 
         topology: object.isMesh ? {
-          index: Array.from(object.geometry.index.array),
+          index: object.geometry.index ? Array.from(object.geometry.index.array) : null,
           uv: object.geometry.attributes.uv ? Array.from(object.geometry.attributes.uv.array) : null
         } : null,
         position: object.position.toArray(),
@@ -101,7 +101,8 @@ export class HistoryService {
       if (saved.vertexPositions) {
         object.geometry.setAttribute('position', new THREE.Float32BufferAttribute(saved.vertexPositions, 3));
         if (saved.topology) {
-          object.geometry.setIndex(saved.topology.index);
+          if (saved.topology.index) object.geometry.setIndex(saved.topology.index);
+          else object.geometry.setIndex(null);
           if (saved.topology.uv) object.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(saved.topology.uv, 2));
           object.geometry.clearGroups();
         }

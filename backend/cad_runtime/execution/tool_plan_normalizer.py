@@ -17,6 +17,12 @@ def normalize_tool_plan(plan):
     if not isinstance(plan, dict):
         raise ValueError("Expected a tool plan object")
 
+    repairs = []
+
+    if set(plan) == {"tool", "arguments"}:
+        plan = {"steps": [plan]}
+        repairs.append({"type": "single_tool_wrapped"})
+
     if set(plan) != {"steps"}:
         raise ValueError("Expected only the steps key")
 
@@ -29,7 +35,6 @@ def normalize_tool_plan(plan):
         raise ValueError("Expected 1 to 6 steps")
 
     normalized = []
-    repairs = []
 
     # Convert alternative syntax to canonical syntax.
 

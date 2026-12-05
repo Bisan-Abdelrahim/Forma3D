@@ -53,7 +53,7 @@ export class InputController {
         document.activeElement === this.editor.viewport.renderer.domElement &&
         (
           this.editor.mesh.editMode ||
-          this.editor.state.selectedObject?.userData.type === 'Cube'
+          this.editor.mesh.isEditableMesh(this.editor.state.selectedObject)
         )
       ) {
         event.preventDefault();

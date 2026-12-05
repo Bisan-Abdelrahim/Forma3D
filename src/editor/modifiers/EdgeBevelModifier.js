@@ -1,16 +1,21 @@
 import * as THREE from 'three';
 import { faceLoop } from '../QuadTopology.js';
+import { isIndependentQuadMesh } from '../MeshTopology.js';
+import { bevelGeneralMesh } from './GeneralBevel.js';
 
 const edgeKey = (a, b) => a < b ? `${a}:${b}` : `${b}:${a}`;
 
-// Selective, single-segment proportional chamfer on a closed quad surface.
-// Faces can form a concave object, but individual source faces must be flat
-// and convex. Stable corner IDs keep adjacent bevels and their end caps welded.
+// Selective, single-segment chamfer on closed quad surfaces and general closed manifold meshes.
+// Faces can form a concave object; stable corner IDs keep adjacent bevels and their end caps welded.
 export class EdgeBevelModifier {
   apply(geometry, {edges: selection, amount = 0} = {}) {
     if (!Number.isFinite(amount) || amount < 0 || amount > 0.45) throw new Error('Bevel amount must be 0..0.45');
-    const positions = geometry?.attributes.position, index = geometry?.index;
-    if (!positions || !index || positions.count % 4 || index.count !== positions.count / 4 * 6) {
+    const positions = geometry?.attributes?.position, index = geometry?.index;
+    if (!positions) throw new Error('Edge Bevel needs an editable mesh');
+    if (!isIndependentQuadMesh(geometry)) {
+      return bevelGeneralMesh(geometry, { edges: selection, amount });
+    }
+    if (!index || positions.count % 4 || index.count !== positions.count / 4 * 6) {
       throw new Error('Edge Bevel needs an editable quad mesh');
     }
     if (!Array.isArray(selection) || !selection.length) throw new Error('Select at least one edge for Bevel');

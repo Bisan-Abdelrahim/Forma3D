@@ -1,57 +1,79 @@
+
 import { faceLoop } from './QuadTopology.js';
+import {
+  buildTriangleTopology,
+  collectCoplanarRegion,
+  extractFeatureEdges,
+  isIndependentQuadMesh
+} from './MeshTopology.js';
 import * as THREE from 'three';
 
 export class MeshEditor {
-  constructor(editor) { this.editor = editor; }
+  constructor(editor) {
+    this.editor = editor;
+  }
 
   initialize() {
     this.editMode = false;
     this.meshSelectionMode = 'vertex';
     this.editTransformMode = 'translate';
     this.previousObjectTransformMode = 'translate';
+
     this.vertexMarkers = [];
     this.selectedVertexMarkers = new Set();
+
     this.vertexPivot = new THREE.Object3D();
     this.vertexTransform = null;
     this.componentTransformBase = null;
+
     this.componentTransformValues = {
       position: new THREE.Vector3(),
       rotation: new THREE.Euler(),
       scale: new THREE.Vector3(1, 1, 1)
     };
+
     this.edgeMarkers = [];
     this.selectedEdgeMarkers = new Set();
     this.selectedFaceIndices = new Set();
+
     this.vertexMarkerGeometry = new THREE.SphereGeometry(
       0.09, 12, 8
     );
+
     this.vertexMarkerMaterial = new THREE.MeshBasicMaterial({
       color: 0xff8800,
       depthTest: false,
       depthWrite: false
     });
+
     this.selectedVertexMaterial = new THREE.MeshBasicMaterial({
       color: 0x00bfff,
       depthTest: false,
       depthWrite: false
     });
+
     this.edgeMarkerGeometry = new THREE.CylinderGeometry(
       0.065, 0.065, 1, 8
     );
+
     this.edgeMarkerMaterial = new THREE.MeshBasicMaterial({
       color: 0xff8800,
       depthTest: false,
       depthWrite: false,
       side: THREE.DoubleSide
     });
+
     this.selectedEdgeMaterial = new THREE.MeshBasicMaterial({
       color: 0x00bfff,
       depthTest: false,
       depthWrite: false,
       side: THREE.DoubleSide
     });
+
     this.edgeUpDirection = new THREE.Vector3(0, 1, 0);
+
     this.faceHighlightGeometry = new THREE.BufferGeometry();
+
     this.faceHighlightGeometry.setAttribute(
       'position',
       new THREE.BufferAttribute(
@@ -59,6 +81,7 @@ export class MeshEditor {
         3
       )
     );
+
     this.faceHighlightMaterial = new THREE.MeshBasicMaterial({
       color: 0x00bfff,
       transparent: true,
@@ -67,12 +90,13 @@ export class MeshEditor {
       depthTest: false,
       depthWrite: false
     });
+
     this.faceHighlight = new THREE.Mesh(
       this.faceHighlightGeometry,
       this.faceHighlightMaterial
     );
-    this.faceHighlight.renderOrder = 11;
 
+    this.faceHighlight.renderOrder = 11;
   }
 
   get selectedEdgeMarker() {
@@ -81,45 +105,177 @@ export class MeshEditor {
       : null;
   }
 
-  // Extrude and Inset operate on exactly one face.
+  // Extrude and Inset currently operate on the editor's quad-based Cube faces.
+  // CADSolid triangle selection is supported separately.
   get selectedFaceIndex() {
-    return this.selectedFaceIndices.size === 1
-      ? this.selectedFaceIndices.values().next().value
-      : null;
+    const topology = this.getMeshTopology();
+
+    if (
+      !topology?.quadFaceTopology ||
+      this.selectedFaceIndices.size !== 1
+    ) {
+      return null;
+    }
+
+    return this.selectedFaceIndices.values().next().value;
   }
+
+  // Return a validated triangle-mesh description.
+  // Supports indexed and non-indexed BufferGeometry.
+  getMeshTopology = (object = this.editor.state.selectedObject) => {
+    if (
+      !object?.isMesh ||
+      !object.geometry?.getAttribute ||
+      !object.geometry?.getIndex
+    ) {
+      return null;
+    }
+
+    const geometry = object.geometry;
+    const positions = geometry.getAttribute('position');
+    const index = geometry.getIndex();
+
+    if (
+      !positions ||
+      positions.itemSize !== 3 ||
+      positions.count < 3
+    ) {
+      return null;
+    }
+
+    const elementCount = index
+      ? index.count
+      : positions.count;
+
+    if (
+      elementCount < 3 ||
+      elementCount % 3 !== 0
+    ) {
+      return null;
+    }
+
+    // Validate indices.
+    for (let i = 0; i < elementCount; i++) {
+      const vertexIndex = index
+        ? index.getX(i)
+        : i;
+
+      if (
+        !Number.isInteger(vertexIndex) ||
+        vertexIndex < 0 ||
+        vertexIndex >= positions.count
+      ) {
+        return null;
+      }
+    }
+
+    // Preserve the original Cube quad topology.
+    const quadFaceTopology = (
+      object.userData?.type === 'Cube' &&
+      isIndependentQuadMesh(geometry)
+    );
+
+    return {
+      geometry,
+      positions,
+      index,
+      triangleCount: elementCount / 3,
+      quadFaceTopology,
+      faceCount: quadFaceTopology
+        ? positions.count / 4
+        : elementCount / 3
+    };
+  };
+
+  getTriangleVertexIndices = (triangleIndex, topology) => {
+    if (
+      !topology ||
+      !Number.isInteger(triangleIndex) ||
+      triangleIndex < 0 ||
+      triangleIndex >= topology.triangleCount
+    ) {
+      return null;
+    }
+
+    const start = triangleIndex * 3;
+
+    const readIndex = offset => topology.index
+      ? topology.index.getX(offset)
+      : offset;
+
+    return [
+      readIndex(start),
+      readIndex(start + 1),
+      readIndex(start + 2)
+    ];
+  };
+
+  getFaceTriangleIndices = (faceIndex, topology) => {
+    if (
+      !topology ||
+      !Number.isInteger(faceIndex) ||
+      faceIndex < 0 ||
+      faceIndex >= topology.faceCount
+    ) {
+      return [];
+    }
+
+    // A Cube face consists of two triangles.
+    // CADSolid faces are individual triangles.
+    return topology.quadFaceTopology
+      ? [faceIndex * 2, faceIndex * 2 + 1]
+      : [faceIndex];
+  };
+
+  isEditableMesh = object => !!this.getMeshTopology(object);
 
   resetComponentTransform = () => {
     this.componentTransformBase = null;
+
     this.componentTransformValues.position.set(0, 0, 0);
     this.componentTransformValues.rotation.set(0, 0, 0);
     this.componentTransformValues.scale.set(1, 1, 1);
   };
 
   canEditComponentTransform = () => {
-    return this.editMode && this.selectedVertexMarkers.size > 0 &&
+    return (
+      this.editMode &&
+      this.selectedVertexMarkers.size > 0 &&
       this.editor.state.selectedObjects.length === 1 &&
-      this.editor.workflow.transformable(this.editor.state.selectedObject) &&
+      this.editor.workflow.transformable(
+        this.editor.state.selectedObject
+      ) &&
       !this.editor.viewport.transformControls.dragging &&
       !this.editor.modifiers?.transaction &&
-      !this.editor.extrudeTool?.active && !this.editor.insetTool?.active && !this.editor.bevelTool?.active;
+      !this.editor.extrudeTool?.active &&
+      !this.editor.insetTool?.active &&
+      !this.editor.bevelTool?.active
+    );
   };
 
-  updateVertexSelectionGizmo = ({preserveTransform = false} = {}) => {
-    if (!preserveTransform) this.resetComponentTransform();
-    // Refresh vertex colors
+  updateVertexSelectionGizmo = ({ preserveTransform = false } = {}) => {
+    if (!preserveTransform) {
+      this.resetComponentTransform();
+    }
+
+    // Refresh vertex colors.
     for (const marker of this.vertexMarkers) {
       marker.material = this.selectedVertexMarkers.has(marker)
         ? this.selectedVertexMaterial
         : this.vertexMarkerMaterial;
     }
 
-    this.editor.viewport.transformControls.setMode(this.editTransformMode);
+    this.editor.viewport.transformControls.setMode(
+      this.editTransformMode
+    );
 
     if (
       !this.editMode ||
       !this.editor.state.selectedObject ||
       this.selectedVertexMarkers.size === 0 ||
-      this.editor.extrudeTool?.active || this.editor.insetTool?.active || this.editor.bevelTool?.active
+      this.editor.extrudeTool?.active ||
+      this.editor.insetTool?.active ||
+      this.editor.bevelTool?.active
     ) {
       this.editor.viewport.transformControls.detach();
       this.vertexPivot.removeFromParent();
@@ -136,30 +292,45 @@ export class MeshEditor {
     center.divideScalar(this.selectedVertexMarkers.size);
 
     const object = this.editor.state.selectedObject;
+
     object.updateWorldMatrix(true, false);
     center.applyMatrix4(object.matrixWorld);
 
     // A scene-level pivot avoids inheriting nonuniform object/group scale.
-    if (this.vertexPivot.parent !== this.editor.viewport.scene) {
+    if (
+      this.vertexPivot.parent !== this.editor.viewport.scene
+    ) {
       this.vertexPivot.removeFromParent();
       this.editor.viewport.scene.add(this.vertexPivot);
     }
 
     this.vertexPivot.position.copy(center);
     this.vertexPivot.scale.setScalar(1);
-    if (this.editor.viewport.transformControls.space === 'local') {
-      object.getWorldQuaternion(this.vertexPivot.quaternion).normalize();
+
+    if (
+      this.editor.viewport.transformControls.space === 'local'
+    ) {
+      object.getWorldQuaternion(
+        this.vertexPivot.quaternion
+      ).normalize();
     } else {
       this.vertexPivot.quaternion.identity();
     }
+
     this.vertexPivot.updateMatrixWorld(true);
 
-    this.editor.viewport.transformControls.attach(this.vertexPivot);
+    this.editor.viewport.transformControls.attach(
+      this.vertexPivot
+    );
+
     this.editor.ui.updateProperties();
   };
 
   selectVertexMarker = (marker, multiSelect = false) => {
-    if (!this.editMode || this.meshSelectionMode !== 'vertex') {
+    if (
+      !this.editMode ||
+      this.meshSelectionMode !== 'vertex'
+    ) {
       return;
     }
 
@@ -214,26 +385,28 @@ export class MeshEditor {
     this.vertexMarkers = [];
   };
 
+  // Kept under its original name for compatibility.
+  // Welds coincident vertices for any triangle mesh.
   showCubeVertices = (object) => {
     this.clearVertexMarkers();
 
-    if (
-      !object ||
-      object.userData.type !== 'Cube'
-    ) {
-      return;
-    }
+    const topology = this.getMeshTopology(object);
 
-    const positions = object.geometry.getAttribute('position');
+    if (!topology) return;
+
+    const positions = topology.positions;
     const vertexGroups = new Map();
 
-    // BoxGeometry has 24 position entries
-    // but only 8 physical corners.
-
+    // Group duplicated coordinates into one editable vertex.
     for (let i = 0; i < positions.count; i++) {
       const x = positions.getX(i);
       const y = positions.getY(i);
       const z = positions.getZ(i);
+
+      if (![x, y, z].every(Number.isFinite)) {
+        this.clearVertexMarkers();
+        return;
+      }
 
       const key = [
         x.toFixed(5),
@@ -251,6 +424,15 @@ export class MeshEditor {
       vertexGroups.get(key).indices.push(i);
     }
 
+    // Scale markers cleanly for large mm-scale CAD models while keeping Cube markers unchanged.
+    let markerScale = 1;
+    if (!topology.quadFaceTopology) {
+      const box = new THREE.Box3().setFromBufferAttribute(positions);
+      const diag = box.getSize(new THREE.Vector3()).length();
+      markerScale = Math.max(0.75, Math.min(12, diag / 6));
+    }
+    this.activeMarkerScale = markerScale;
+
     for (const group of vertexGroups.values()) {
       const marker = new THREE.Mesh(
         this.vertexMarkerGeometry,
@@ -258,7 +440,9 @@ export class MeshEditor {
       );
 
       marker.position.copy(group.position);
+      marker.scale.setScalar(markerScale);
       marker.userData.vertexIndices = group.indices;
+      marker.userData.markerId = this.vertexMarkers.length;
 
       marker.renderOrder = 10;
 
@@ -273,7 +457,8 @@ export class MeshEditor {
       const end = edge.userData.endMarker.position;
 
       const direction = new THREE.Vector3().subVectors(
-        end, start
+        end,
+        start
       );
 
       const length = direction.length();
@@ -295,27 +480,19 @@ export class MeshEditor {
         direction.normalize()
       );
 
-      edge.scale.set(1, length, 1);
+      const radiusScale = this.activeMarkerScale ?? 1;
+      edge.scale.set(radiusScale, length, radiusScale);
     }
   };
 
+  // Preserves Cube edges and extracts unique triangle edges for CADSolid.
   showCubeEdges = () => {
     this.clearEdgeMarkers();
 
-    if (
-      !this.editor.state.selectedObject ||
-      this.editor.state.selectedObject.userData.type !== 'Cube'
-    ) {
-      return;
-    }
+    const object = this.editor.state.selectedObject;
+    const topology = this.getMeshTopology(object);
 
-    const positions =
-      this.editor.state.selectedObject.geometry.getAttribute('position');
-
-    if (positions.count % 4 !== 0) {
-      console.warn('Unsupported cube topology.');
-      return;
-    }
+    if (!topology) return;
 
     const markerByIndex = new Map();
 
@@ -325,48 +502,78 @@ export class MeshEditor {
       }
     }
 
-
-
     const addedEdges = new Set();
 
-    for (let faceStart = 0; faceStart < positions.count; faceStart += 4) {
-      const loop = faceLoop(this.editor.state.selectedObject.geometry, faceStart / 4);
-      for (let edgeIndex = 0; edgeIndex < 4; edgeIndex++) {
-        const aOffset = loop[edgeIndex] - faceStart, bOffset = loop[(edgeIndex + 1) % 4] - faceStart;
-        const startMarker = markerByIndex.get(
-          faceStart + aOffset
-        );
+    const addEdge = (aIndex, bIndex) => {
+      const startMarker = markerByIndex.get(aIndex);
+      const endMarker = markerByIndex.get(bIndex);
 
-        const endMarker = markerByIndex.get(
-          faceStart + bOffset
-        );
+      if (
+        !startMarker ||
+        !endMarker ||
+        startMarker === endMarker
+      ) {
+        return;
+      }
 
-        if (!startMarker || !endMarker) continue;
-        if (startMarker === endMarker) continue;
+      const startId = startMarker.userData.markerId;
+      const endId = endMarker.userData.markerId;
 
-        const startId = this.vertexMarkers.indexOf(startMarker);
-        const endId = this.vertexMarkers.indexOf(endMarker);
+      const key = [startId, endId]
+        .sort((a, b) => a - b)
+        .join(':');
 
-        const key = [startId, endId]
-          .sort((a, b) => a - b)
-          .join(':');
+      if (addedEdges.has(key)) return;
 
-        if (addedEdges.has(key)) continue;
+      addedEdges.add(key);
 
-        addedEdges.add(key);
+      const edge = new THREE.Mesh(
+        this.edgeMarkerGeometry,
+        this.edgeMarkerMaterial
+      );
 
-        const edge = new THREE.Mesh(
-          this.edgeMarkerGeometry,
-          this.edgeMarkerMaterial
-        );
+      edge.userData.startMarker = startMarker;
+      edge.userData.endMarker = endMarker;
 
-        edge.userData.startMarker = startMarker;
-        edge.userData.endMarker = endMarker;
+      edge.renderOrder = 9;
 
-        edge.renderOrder = 9;
+      object.add(edge);
+      this.edgeMarkers.push(edge);
+    };
 
-        this.editor.state.selectedObject.add(edge);
-        this.edgeMarkers.push(edge);
+    if (topology.quadFaceTopology) {
+      // Preserve the original Cube behavior.
+      // Do not expose the diagonal of each quad.
+      for (
+        let face = 0;
+        face < topology.faceCount;
+        face++
+      ) {
+        const faceStart = face * 4;
+        const loop = faceLoop(topology.geometry, face);
+
+        for (let edgeIndex = 0; edgeIndex < 4; edgeIndex++) {
+          const aOffset = loop[edgeIndex] - faceStart;
+
+          const bOffset =
+            loop[(edgeIndex + 1) % 4] - faceStart;
+
+          addEdge(
+            faceStart + aOffset,
+            faceStart + bOffset
+          );
+        }
+      }
+    } else {
+      // CADSolid / general mesh: extract sharp feature edges (hides flat interior diagonals).
+      const triTopo = buildTriangleTopology(topology.geometry);
+      const featureEdges = extractFeatureEdges(triTopo, 0.9995);
+      for (const edge of featureEdges) {
+        const aBuffer = triTopo.physicalToBuffer[edge.a]?.[0];
+        const bBuffer = triTopo.physicalToBuffer[edge.b]?.[0];
+        if (aBuffer !== undefined && bBuffer !== undefined) {
+          addEdge(aBuffer, bBuffer);
+        }
       }
     }
 
@@ -374,7 +581,10 @@ export class MeshEditor {
   };
 
   selectEdgeMarker = (edge, multiSelect = false) => {
-    if (!this.editMode || this.meshSelectionMode !== 'edge') {
+    if (
+      !this.editMode ||
+      this.meshSelectionMode !== 'edge'
+    ) {
       return;
     }
 
@@ -383,7 +593,10 @@ export class MeshEditor {
     }
 
     if (edge) {
-      if (multiSelect && this.selectedEdgeMarkers.has(edge)) {
+      if (
+        multiSelect &&
+        this.selectedEdgeMarkers.has(edge)
+      ) {
         this.selectedEdgeMarkers.delete(edge);
       } else {
         this.selectedEdgeMarkers.add(edge);
@@ -394,8 +607,14 @@ export class MeshEditor {
   };
 
   updateEdgeSelection = () => {
-    if (this.editor.bevelTool?.active && !this.editor.bevelTool.canActivate()) this.editor.bevelTool.setActive(false);
-    // Rebuild the union so shared endpoints remain selected after a toggle.
+    if (
+      this.editor.bevelTool?.active &&
+      !this.editor.bevelTool.canActivate()
+    ) {
+      this.editor.bevelTool.setActive(false);
+    }
+
+    // Rebuild selected vertices from selected edges.
     this.selectedVertexMarkers.clear();
 
     for (const selectedEdge of this.selectedEdgeMarkers) {
@@ -419,44 +638,74 @@ export class MeshEditor {
   };
 
   rebuildEdgeSelection = (pairs) => {
-    this.showCubeVertices(this.editor.state.selectedObject);
-    for (const marker of this.vertexMarkers) marker.visible = false;
-    this.showCubeEdges();
-    const byIndex = new Map();
+    this.showCubeVertices(
+      this.editor.state.selectedObject
+    );
+
     for (const marker of this.vertexMarkers) {
-      for (const index of marker.userData.vertexIndices) byIndex.set(index, marker);
+      marker.visible = false;
     }
-    const edgeKey = (a, b) => [a.uuid, b.uuid].sort().join(':');
-    const byMarkers = new Map(this.edgeMarkers.map(edge => [
-      edgeKey(edge.userData.startMarker, edge.userData.endMarker), edge
-    ]));
+
+    this.showCubeEdges();
+
+    const byIndex = new Map();
+
+    for (const marker of this.vertexMarkers) {
+      for (const index of marker.userData.vertexIndices) {
+        byIndex.set(index, marker);
+      }
+    }
+
+    const edgeKey = (a, b) =>
+      [a.uuid, b.uuid].sort().join(':');
+
+    const byMarkers = new Map(
+      this.edgeMarkers.map(edge => [
+        edgeKey(
+          edge.userData.startMarker,
+          edge.userData.endMarker
+        ),
+        edge
+      ])
+    );
+
     for (const [a, b] of pairs) {
-      const start = byIndex.get(a), end = byIndex.get(b);
-      const edge = start && end ? byMarkers.get(edgeKey(start, end)) : null;
-      if (edge) this.selectedEdgeMarkers.add(edge);
+      const start = byIndex.get(a);
+      const end = byIndex.get(b);
+
+      const edge = start && end
+        ? byMarkers.get(edgeKey(start, end))
+        : null;
+
+      if (edge) {
+        this.selectedEdgeMarkers.add(edge);
+      }
     }
+
     this.updateEdgeSelection();
   };
 
   updateFaceHighlight = () => {
+    const object = this.editor.state.selectedObject;
+    const topology = this.getMeshTopology(object);
+
     if (
-      !this.editor.state.selectedObject ||
+      !topology ||
       this.selectedFaceIndices.size === 0
     ) {
       this.faceHighlight.removeFromParent();
       return;
     }
 
-    const geometry = this.editor.state.selectedObject.geometry;
-    const positions = geometry.getAttribute('position');
-    const index = geometry.getIndex();
+    const selectedTriangles = [];
 
-    // Each editable quad uses 2 triangles = 6 indices.
-    if (
-      !index ||
-      positions.count % 4 !== 0 ||
-      index.count !== positions.count / 4 * 6
-    ) {
+    for (const face of this.selectedFaceIndices) {
+      selectedTriangles.push(
+        ...this.getFaceTriangleIndices(face, topology)
+      );
+    }
+
+    if (selectedTriangles.length === 0) {
       this.faceHighlight.removeFromParent();
       return;
     }
@@ -464,100 +713,201 @@ export class MeshEditor {
     let highlightPositions =
       this.faceHighlightGeometry.getAttribute('position');
 
-    const vertexCount = this.selectedFaceIndices.size * 6;
+    const vertexCount = selectedTriangles.length * 3;
+
     if (highlightPositions.count !== vertexCount) {
-      // Release the old GPU buffer before replacing it with a different size.
       this.faceHighlightGeometry.dispose();
+
       highlightPositions = new THREE.Float32BufferAttribute(
-        new Float32Array(vertexCount * 3), 3
+        new Float32Array(vertexCount * 3),
+        3
       );
-      this.faceHighlightGeometry.setAttribute('position', highlightPositions);
+
+      this.faceHighlightGeometry.setAttribute(
+        'position',
+        highlightPositions
+      );
     }
 
     let offset = 0;
-    for (const face of this.selectedFaceIndices) {
-      const start = face * 6;
-      for (let i = 0; i < 6; i++) {
-        const vertexIndex = index.getX(start + i);
 
+    for (const triangle of selectedTriangles) {
+      const vertices = this.getTriangleVertexIndices(
+        triangle,
+        topology
+      );
+
+      if (!vertices) continue;
+
+      for (const vertexIndex of vertices) {
         highlightPositions.setXYZ(
           offset++,
-          positions.getX(vertexIndex),
-          positions.getY(vertexIndex),
-          positions.getZ(vertexIndex)
+          topology.positions.getX(vertexIndex),
+          topology.positions.getY(vertexIndex),
+          topology.positions.getZ(vertexIndex)
         );
       }
     }
 
-    highlightPositions.needsUpdate = true;
-    this.faceHighlightGeometry.computeBoundingSphere();
+    // Handle skipped malformed faces.
+    if (offset !== highlightPositions.count) {
+      this.faceHighlightGeometry.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute(
+          highlightPositions.array.slice(0, offset * 3),
+          3
+        )
+      );
 
-    if (this.faceHighlight.parent !== this.editor.state.selectedObject) {
-      this.faceHighlight.removeFromParent();
-      this.editor.state.selectedObject.add(this.faceHighlight);
+      highlightPositions =
+        this.faceHighlightGeometry.getAttribute('position');
     }
-  };
 
-  selectFaceByTriangle = (triangleIndex, multiSelect = false) => {
-    if (!this.editMode || this.meshSelectionMode !== 'face') {
+    if (highlightPositions.count === 0) {
+      this.faceHighlight.removeFromParent();
       return;
     }
 
-    const geometry = this.editor.state.selectedObject.geometry;
-    const positions = geometry.getAttribute('position');
-    const index = geometry.getIndex();
+    highlightPositions.needsUpdate = true;
+
+    this.faceHighlightGeometry.computeBoundingSphere();
+
+    if (this.faceHighlight.parent !== object) {
+      this.faceHighlight.removeFromParent();
+      object.add(this.faceHighlight);
+    }
+  };
+
+  selectFaceByTriangle = (
+    triangleIndex,
+    multiSelect = false
+  ) => {
+    if (
+      !this.editMode ||
+      this.meshSelectionMode !== 'face'
+    ) {
+      return;
+    }
+
+    const topology = this.getMeshTopology();
+
+    if (!topology) return;
 
     if (!multiSelect) {
       this.selectedFaceIndices.clear();
     }
 
-    // Every two triangles form one editable quad face.
     if (
       Number.isInteger(triangleIndex) &&
       triangleIndex >= 0 &&
-      triangleIndex < (index?.count ?? 0) / 3 &&
-      index &&
-      positions.count % 4 === 0 &&
-      index.count === positions.count / 4 * 6
+      triangleIndex < topology.triangleCount
     ) {
-      const face = Math.floor(triangleIndex / 2);
-      if (multiSelect && this.selectedFaceIndices.has(face)) {
-        this.selectedFaceIndices.delete(face);
+      if (topology.quadFaceTopology) {
+        // Cube: two triangles make one quad face.
+        const face = Math.floor(triangleIndex / 2);
+        if (
+          multiSelect &&
+          this.selectedFaceIndices.has(face)
+        ) {
+          this.selectedFaceIndices.delete(face);
+        } else {
+          this.selectedFaceIndices.add(face);
+        }
       } else {
-        this.selectedFaceIndices.add(face);
-      }
-    }
-
-    this.selectedVertexMarkers.clear();
-    for (const face of this.selectedFaceIndices) {
-      // Every editable quad retains four independent position entries.
-      const faceStart = face * 4;
-
-      // A Set moves shared physical corners exactly once.
-      for (let i = faceStart; i < faceStart + 4; i++) {
-        const marker = this.vertexMarkers.find(item =>
-          item.userData.vertexIndices.includes(i)
-        );
-
-        if (marker) {
-          this.selectedVertexMarkers.add(marker);
+        // CADSolid / general mesh: select the connected coplanar face region.
+        const triTopo = buildTriangleTopology(topology.geometry);
+        const region = collectCoplanarRegion(triTopo, triangleIndex, 0.9995);
+        const allSelected = multiSelect && region.length > 0 && region.every(t => this.selectedFaceIndices.has(t));
+        for (const t of region) {
+          if (allSelected) this.selectedFaceIndices.delete(t);
+          else this.selectedFaceIndices.add(t);
         }
       }
     }
 
-    for (const tool of [this.editor.extrudeTool, this.editor.insetTool]) {
-      if (tool?.active && !tool.canActivate()) tool.setActive(false);
+    this.syncFaceSelectionFromIndices(topology);
+  };
+
+  selectTrianglesExact = (triangleIndices) => {
+    if (!this.editMode || this.meshSelectionMode !== 'face') return;
+    const topology = this.getMeshTopology();
+    if (!topology) return;
+
+    this.selectedFaceIndices.clear();
+    for (const t of triangleIndices ?? []) {
+      if (Number.isInteger(t) && t >= 0 && t < topology.triangleCount) {
+        this.selectedFaceIndices.add(t);
+      }
     }
+    this.syncFaceSelectionFromIndices(topology);
+  };
+
+  syncFaceSelectionFromIndices = (topology) => {
+
+    this.selectedVertexMarkers.clear();
+
+    const markerByIndex = new Map();
+
+    for (const marker of this.vertexMarkers) {
+      for (const index of marker.userData.vertexIndices) {
+        markerByIndex.set(index, marker);
+      }
+    }
+
+    for (const face of this.selectedFaceIndices) {
+      for (
+        const triangle of this.getFaceTriangleIndices(
+          face,
+          topology
+        )
+      ) {
+        const vertices = this.getTriangleVertexIndices(
+          triangle,
+          topology
+        );
+
+        if (!vertices) continue;
+
+        for (const vertexIndex of vertices) {
+          const marker = markerByIndex.get(vertexIndex);
+
+          if (marker) {
+            this.selectedVertexMarkers.add(marker);
+          }
+        }
+      }
+    }
+
+    // Extrude/Inset are quad-Cube operations.
+    for (const tool of [
+      this.editor.extrudeTool,
+      this.editor.insetTool
+    ]) {
+      if (tool?.active && !tool.canActivate()) {
+        tool.setActive(false);
+      }
+    }
+
     this.updateVertexSelectionGizmo();
     this.updateFaceHighlight();
-    if (this.editor.extrudeTool?.active || this.editor.insetTool?.active) this.editor.viewport.transformControls.detach();
+
+    if (
+      this.editor.extrudeTool?.active ||
+      this.editor.insetTool?.active
+    ) {
+      this.editor.viewport.transformControls.detach();
+    }
+
     this.editor.ui.updateButtons();
   };
 
   setMeshSelectionMode = (mode) => {
     if (
       !this.editMode ||
-      (this.editor.viewport.transformControls.dragging || !!this.editor.modifiers?.transaction) ||
+      (
+        this.editor.viewport.transformControls.dragging ||
+        !!this.editor.modifiers?.transaction
+      ) ||
       mode === this.meshSelectionMode
     ) {
       return;
@@ -571,10 +921,18 @@ export class MeshEditor {
       return;
     }
 
-    if (this.editor.extrudeTool?.active) this.editor.extrudeTool.setActive(false);
-    if (this.editor.insetTool?.active) this.editor.insetTool.setActive(false);
-    if (this.editor.bevelTool?.active) this.editor.bevelTool.setActive(false);
-    // Reset previous mode selection
+    if (this.editor.extrudeTool?.active) {
+      this.editor.extrudeTool.setActive(false);
+    }
+
+    if (this.editor.insetTool?.active) {
+      this.editor.insetTool.setActive(false);
+    }
+
+    if (this.editor.bevelTool?.active) {
+      this.editor.bevelTool.setActive(false);
+    }
+
     this.selectedVertexMarkers.clear();
 
     this.clearEdgeMarkers();
@@ -598,114 +956,222 @@ export class MeshEditor {
 
   captureVertexTransform = () => {
     const object = this.editor.state.selectedObject;
+
     if (
       !this.editMode ||
       !object ||
       this.selectedVertexMarkers.size === 0 ||
-      this.editor.viewport.transformControls.object !== this.vertexPivot
+      this.editor.viewport.transformControls.object !==
+        this.vertexPivot
     ) {
       return null;
     }
 
     object.updateWorldMatrix(true, false);
-    if (Math.abs(object.matrixWorld.determinant()) < 1e-12) return null;
+
+    if (Math.abs(object.matrixWorld.determinant()) < 1e-12) {
+      return null;
+    }
+
     this.vertexPivot.updateMatrixWorld(true);
+
     return {
       object,
+
       position: this.vertexPivot.position.clone(),
+
       quaternion: this.vertexPivot.quaternion.clone(),
+
       objectWorld: object.matrixWorld.clone(),
+
       objectInverse: object.matrixWorld.clone().invert(),
+
       pivotInverse: this.vertexPivot.matrixWorld.clone().invert(),
-      vertices: [...this.selectedVertexMarkers].map(marker => ({
-        marker, position: marker.position.clone()
-      }))
+
+      vertices: [...this.selectedVertexMarkers].map(
+        marker => ({
+          marker,
+          position: marker.position.clone()
+        })
+      )
     };
   };
 
   beginVertexTransform = () => {
     this.vertexTransform = this.captureVertexTransform();
+
     if (!this.vertexTransform) return;
+
     this.resetComponentTransform();
+
     this.editor.ui.updateProperties();
   };
 
   endVertexTransform = () => {
     if (!this.vertexTransform) return;
+
     this.componentTransformBase = this.vertexTransform;
     this.vertexTransform = null;
-    // Bake the deformation into geometry and reset the gizmo's rotation/scale.
-    if (this.editMode) this.updateVertexSelectionGizmo({preserveTransform: true});
+
+    // Bake deformation into geometry.
+    if (this.editMode) {
+      this.updateVertexSelectionGizmo({
+        preserveTransform: true
+      });
+    }
   };
 
-  setComponentTransformValue = (property, axis, value) => {
-    if (!this.canEditComponentTransform() || !['position', 'rotation', 'scale'].includes(property) ||
-      !['x', 'y', 'z'].includes(axis) || !Number.isFinite(value)) return false;
-    const transform = this.componentTransformBase ?? this.captureVertexTransform();
-    if (!transform) return false;
-    const before = this.editor.history.takeSnapshot();
-    const values = this.componentTransformValues;
-    const previous = {
-      position: values.position.clone(), rotation: values.rotation.clone(), scale: values.scale.clone()
-    };
-    values[property][axis] = property === 'rotation' ? THREE.MathUtils.degToRad(value) : value;
-    this.vertexPivot.position.copy(transform.position)
-      .add(values.position.clone().applyQuaternion(transform.quaternion));
-    this.vertexPivot.quaternion.copy(transform.quaternion)
-      .multiply(new THREE.Quaternion().setFromEuler(values.rotation));
-    this.vertexPivot.scale.copy(values.scale);
-    this.vertexTransform = transform;
-    if (!this.updateSelectedVertexGeometry()) {
-      this.vertexTransform = null;
-      for (const key of ['position', 'rotation', 'scale']) values[key].copy(previous[key]);
-      this.updateVertexSelectionGizmo({preserveTransform: true});
+  setComponentTransformValue = (
+    property,
+    axis,
+    value
+  ) => {
+    if (
+      !this.canEditComponentTransform() ||
+      !['position', 'rotation', 'scale'].includes(property) ||
+      !['x', 'y', 'z'].includes(axis) ||
+      !Number.isFinite(value)
+    ) {
       return false;
     }
+
+    const transform =
+      this.componentTransformBase ??
+      this.captureVertexTransform();
+
+    if (!transform) return false;
+
+    const before = this.editor.history.takeSnapshot();
+
+    const values = this.componentTransformValues;
+
+    const previous = {
+      position: values.position.clone(),
+      rotation: values.rotation.clone(),
+      scale: values.scale.clone()
+    };
+
+    values[property][axis] =
+      property === 'rotation'
+        ? THREE.MathUtils.degToRad(value)
+        : value;
+
+    this.vertexPivot.position
+      .copy(transform.position)
+      .add(
+        values.position.clone().applyQuaternion(
+          transform.quaternion
+        )
+      );
+
+    this.vertexPivot.quaternion
+      .copy(transform.quaternion)
+      .multiply(
+        new THREE.Quaternion().setFromEuler(
+          values.rotation
+        )
+      );
+
+    this.vertexPivot.scale.copy(values.scale);
+
+    this.vertexTransform = transform;
+
+    if (!this.updateSelectedVertexGeometry()) {
+      this.vertexTransform = null;
+
+      for (const key of [
+        'position',
+        'rotation',
+        'scale'
+      ]) {
+        values[key].copy(previous[key]);
+      }
+
+      this.updateVertexSelectionGizmo({
+        preserveTransform: true
+      });
+
+      return false;
+    }
+
     this.endVertexTransform();
+
     this.editor.history.recordAction(before);
+
     return true;
   };
 
   updateSelectedVertexGeometry = () => {
     const transform = this.vertexTransform;
-    if (!this.editMode || !transform || transform.object !== this.editor.state.selectedObject) {
+
+    if (
+      !this.editMode ||
+      !transform ||
+      transform.object !== this.editor.state.selectedObject
+    ) {
       return;
     }
 
     this.vertexPivot.updateMatrixWorld(true);
-    // Convert the gizmo's world transform back into geometry coordinates.
+
+    // Convert gizmo world transform into geometry coordinates.
     const delta = transform.objectInverse.clone()
       .multiply(this.vertexPivot.matrixWorld)
       .multiply(transform.pivotInverse)
       .multiply(transform.objectWorld);
-    if (!delta.elements.every(Number.isFinite)) return false;
-    const identity = delta.elements.every((value, i) =>
-      Math.abs(value - (i % 5 === 0 ? 1 : 0)) < 1e-12
+
+    if (!delta.elements.every(Number.isFinite)) {
+      return false;
+    }
+
+    const identity = delta.elements.every(
+      (value, i) =>
+        Math.abs(value - (i % 5 === 0 ? 1 : 0)) < 1e-12
     );
 
-    const updates = transform.vertices.map(({marker, position}) => ({
-      marker, position: identity ? position.clone() : position.clone().applyMatrix4(delta)
-    }));
-    if (!updates.every(({position}) => position.toArray().every(value => Number.isFinite(Math.fround(value))))) return false;
+    const updates = transform.vertices.map(
+      ({ marker, position }) => ({
+        marker,
+        position: identity
+          ? position.clone()
+          : position.clone().applyMatrix4(delta)
+      })
+    );
 
-    // These are relative values for the last edit, not object Euler angles.
+    if (
+      !updates.every(({ position }) =>
+        position.toArray().every(
+          value => Number.isFinite(Math.fround(value))
+        )
+      )
+    ) {
+      return false;
+    }
+
+    // Relative values for the last edit.
     const frameInverse = transform.quaternion.clone().invert();
-    this.componentTransformValues.position.copy(this.vertexPivot.position)
-      .sub(transform.position).applyQuaternion(frameInverse);
+
+    this.componentTransformValues.position
+      .copy(this.vertexPivot.position)
+      .sub(transform.position)
+      .applyQuaternion(frameInverse);
+
     this.componentTransformValues.rotation.setFromQuaternion(
-      frameInverse.multiply(this.vertexPivot.quaternion), 'XYZ'
+      frameInverse.multiply(this.vertexPivot.quaternion),
+      'XYZ'
     );
-    this.componentTransformValues.scale.copy(this.vertexPivot.scale);
+
+    this.componentTransformValues.scale.copy(
+      this.vertexPivot.scale
+    );
 
     const geometry = transform.object.geometry;
     const positions = geometry.getAttribute('position');
 
-    // Always start from the drag's original positions, including when returning
-    // to the starting transform. Shared corners and duplicate entries stay welded.
-    for (const {marker, position} of updates) {
+    // Update all duplicated entries belonging to selected vertices.
+    for (const { marker, position } of updates) {
       marker.position.copy(position);
 
-      // Keep duplicate BoxGeometry entries together.
       for (const index of marker.userData.vertexIndices) {
         positions.setXYZ(
           index,
@@ -722,27 +1188,70 @@ export class MeshEditor {
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
 
-    // Refresh edges after moving their endpoints.
+    // Refresh edges.
     if (this.meshSelectionMode === 'edge') {
       this.updateEdgeMarkers();
     }
 
-    // Refresh face highlight after deformation.
+    // Refresh face highlight.
     if (this.meshSelectionMode === 'face') {
       this.updateFaceHighlight();
     }
+
     return true;
   };
 
   toggleEditMode = () => {
     if (this.editor.readOnly) return;
-    if (!this.editor.modifiers?.transaction && this.editor.bevelTool?.active) this.editor.bevelTool.setActive(false);
-    if (!this.editor.modifiers?.transaction && this.editor.insetTool?.active) this.editor.insetTool.setActive(false);
-    if (!this.editor.modifiers?.transaction && this.editor.bendTool?.active) this.editor.bendTool.setActive(false);
-    if (!this.editor.modifiers?.transaction && this.editor.extrudeTool?.active) this.editor.extrudeTool.setActive(false);
-    if (!this.editor.modifiers?.transaction && this.editor.taperTool?.active) this.editor.taperTool.setActive(false);
-    if (!this.editor.modifiers?.transaction && this.editor.skewTool?.active) this.editor.skewTool.setActive(false);
-    if ((this.editor.viewport.transformControls.dragging || !!this.editor.modifiers?.transaction)) return;
+
+    if (
+      !this.editor.modifiers?.transaction &&
+      this.editor.bevelTool?.active
+    ) {
+      this.editor.bevelTool.setActive(false);
+    }
+
+    if (
+      !this.editor.modifiers?.transaction &&
+      this.editor.insetTool?.active
+    ) {
+      this.editor.insetTool.setActive(false);
+    }
+
+    if (
+      !this.editor.modifiers?.transaction &&
+      this.editor.bendTool?.active
+    ) {
+      this.editor.bendTool.setActive(false);
+    }
+
+    if (
+      !this.editor.modifiers?.transaction &&
+      this.editor.extrudeTool?.active
+    ) {
+      this.editor.extrudeTool.setActive(false);
+    }
+
+    if (
+      !this.editor.modifiers?.transaction &&
+      this.editor.taperTool?.active
+    ) {
+      this.editor.taperTool.setActive(false);
+    }
+
+    if (
+      !this.editor.modifiers?.transaction &&
+      this.editor.skewTool?.active
+    ) {
+      this.editor.skewTool.setActive(false);
+    }
+
+    if (
+      this.editor.viewport.transformControls.dragging ||
+      !!this.editor.modifiers?.transaction
+    ) {
+      return;
+    }
 
     if (this.editMode) {
       this.editMode = false;
@@ -754,14 +1263,18 @@ export class MeshEditor {
       );
 
       if (this.editor.state.selectedObject) {
-        this.editor.viewport.transformControls.attach(this.editor.state.selectedObject);
+        this.editor.viewport.transformControls.attach(
+          this.editor.state.selectedObject
+        );
       }
 
     } else {
-      if (this.editor.state.selectedObjects.length !== 1 || !this.editor.workflow.transformable(this.editor.state.selectedObject)) return;
+      const selectedObject = this.editor.state.selectedObject;
+
       if (
-        !this.editor.state.selectedObject ||
-        this.editor.state.selectedObject.userData.type !== 'Cube'
+        this.editor.state.selectedObjects.length !== 1 ||
+        !this.editor.workflow.transformable(selectedObject) ||
+        !this.isEditableMesh(selectedObject)
       ) {
         return;
       }
@@ -774,9 +1287,14 @@ export class MeshEditor {
       this.editTransformMode = 'translate';
 
       this.editor.viewport.transformControls.detach();
-      this.editor.viewport.transformControls.setMode('translate');
 
-      this.showCubeVertices(this.editor.state.selectedObject);
+      this.editor.viewport.transformControls.setMode(
+        'translate'
+      );
+
+      this.showCubeVertices(
+        this.editor.state.selectedObject
+      );
     }
 
     this.editor.ui.updateProperties();

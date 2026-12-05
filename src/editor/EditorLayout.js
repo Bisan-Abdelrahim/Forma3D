@@ -42,6 +42,7 @@ export function editorLayout(showCadPreview = false) {
           <button id="group">${icon('group')}<span>Group Selection</span><small>2+ objects</small></button>
           <button id="ungroup">${icon('group')}<span>Ungroup</span></button>
           <hr><button id="duplicate"><span class="menu-symbol">⧉</span><span>Duplicate</span></button>
+          <button id="export-stl"><span class="menu-symbol">⬇</span><span>Export STL (3D Print)</span></button>
           <button id="delete" class="danger"><span class="menu-symbol">×</span><span>Delete</span></button>
           <p class="menu-note">Ctrl + click objects to select several.</p>
         </div>
@@ -95,7 +96,7 @@ export function editorLayout(showCadPreview = false) {
         <details class="panel-section" id="shape-tools-panel"><summary>Shape tools <small id="active-shape-tool">Choose a tool</small></summary>
           <div class="shape-tool-groups">
           <div id="object-tools" class="shape-tools"><button id="skew-tool" aria-pressed="false">Skew</button><button id="taper-tool" aria-pressed="false">Taper</button><button id="bend-tool" aria-pressed="false">Bend</button></div>
-          <div id="bevel-tools" class="shape-tools"><button id="bevel-tool" aria-pressed="false" title="Chamfer all edges of an unsubdivided cube">Bevel</button></div>
+          <div id="bevel-tools" class="shape-tools"><button id="bevel-tool" aria-pressed="false" title="Chamfer edges of the selected mesh">Bevel</button></div>
           <div id="face-tools" class="shape-tools" hidden><button id="inset-tool" aria-pressed="false">Inset</button><button id="extrude-tool" aria-pressed="false">Extrude</button></div>
           </div>
           <div id="tool-options"><div id="skew-axes" hidden><label>Tilt<select id="skew-axis"><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select></label><label>Along<select id="skew-relativeTo"><option value="x">X</option><option value="y" selected>Y</option><option value="z">Z</option></select></label></div>
@@ -105,21 +106,11 @@ export function editorLayout(showCadPreview = false) {
         </details>
       </div>
       <section id="ai-panel" aria-labelledby="ai-title">
-        <div class="ai-heading"><h2 id="ai-title">AI Assistant</h2><span class="local-badge">Ollama</span></div>
-        <div class="ai-welcome"><p>Create or edit an object with a short instruction.</p></div>
-        <p id="ai-status" role="status" aria-live="polite">Ready for your instruction.</p>
-        <div class="ai-composer"><label class="sr-only" for="ai-instruction">AI instruction</label><textarea id="ai-instruction" rows="3" maxlength="2000" placeholder="Create a cube 4 units wide…"></textarea><div class="composer-footer"><span>Enter to send · Shift+Enter for newline</span><button id="ai-send" title="Send instruction to local Ollama" aria-label="Send AI instruction">${icon('send')}</button></div></div>
-        <p class="ai-footnote">Runs locally. One action at a time.</p>
-        ${showCadPreview ? `<section class="panel-section cad-preview" aria-labelledby="cad-title">
-          <h2 id="cad-title">CAD Agent preview</h2>
-          <button id="cad-send" type="button" aria-describedby="cad-status">Generate CAD preview</button>
-          <p id="cad-status" role="status">Send the instruction above to the CAD service for a separate STL preview.</p>
-          <div id="cad-result" hidden>
-            <div id="cad-viewport"></div>
-            <p id="cad-dimensions"></p>
-            <a id="cad-download" download="forma3d-preview.stl">Download STL</a>
-          </div>
-        </section>` : ''}
+        <div class="ai-heading"><h2 id="ai-title">AI CAD Assistant</h2><span class="local-badge">Stage 3 CAD</span></div>
+        <div class="ai-welcome"><p>Describe a 3D part in millimeters to generate an editable, 3D-printable model.</p></div>
+        <p id="ai-status" role="status" aria-live="polite">Ready for your CAD instruction.</p>
+        <div class="ai-composer"><label class="sr-only" for="ai-instruction">AI CAD instruction</label><textarea id="ai-instruction" rows="3" maxlength="2000" placeholder="Create a centered plate measuring 60 x 40 x 10 mm…"></textarea><div class="composer-footer"><span>Enter to generate · Shift+Enter for newline</span><button id="ai-send" title="Generate 3D CAD model" aria-label="Generate 3D CAD model">${icon('send')}</button></div></div>
+        <p class="ai-footnote">Powered by Forma3D Stage 3 CAD · Verified watertight geometry in mm.</p>
       </section>
     </aside>
   </main>`;

@@ -425,6 +425,104 @@ class CADAgentV34(ToolAssistedCADAgent):
 
             return None
 
+    def repair_container(self, requirements, feedback):
+
+        plan = feedback.get("previous_plan")
+
+        if not isinstance(plan, dict):
+            return None
+
+        operations = plan.get("operations", [])
+
+        if not isinstance(operations, list) or len(operations) < 2:
+            return None
+
+        first, second = operations[:2]
+
+        if (
+            not isinstance(first, dict)
+            or not isinstance(second, dict)
+            or set(first) != {"create_box"}
+            or set(second) != {"hollow_box"}
+        ):
+            return None
+
+        box = first["create_box"]
+        hollow = second["hollow_box"]
+
+        if not isinstance(box, dict) or not isinstance(hollow, dict):
+            return None
+
+        if set(box) != {"id", "length", "width", "height"}:
+            return None
+
+        if set(hollow) != {"target", "wall_thickness", "bottom_thickness"}:
+            return None
+
+        c = requirements["container"]
+
+        if not all(
+            type(box[k]) in (int, float) and box[k] == c[k]
+            for k in ("length", "width", "height")
+        ):
+            return None
+
+        body_id = box["id"]
+        if not isinstance(body_id, str) or not body_id:
+            return None
+
+        if (
+            hollow["target"] != body_id
+            or type(hollow["wall_thickness"]) not in (int, float)
+            or type(hollow["bottom_thickness"]) not in (int, float)
+            or hollow["wall_thickness"] != c["wall_thickness"]
+            or hollow["bottom_thickness"] != c["floor_thickness"]
+        ):
+            return None
+
+        base_plan = {
+            "operations": [deepcopy(first), deepcopy(second)],
+            "result": body_id
+        }
+
+        validation = self.controller.registry.call(
+            "execute_plan",
+            {"plan": base_plan}
+        )
+        if not validation["success"] or not validation["result"]["success"]:
+            return None
+
+        tool_plan = {
+            "steps": [
+                {
+                    "tool": "cylindrical_cut",
+                    "arguments": {
+                        "diameter": c["drain_diameter"],
+                        "x": c["drain_x"],
+                        "y": c["drain_y"]
+                    }
+                }
+            ]
+        }
+
+        entry = {
+            "type": "deterministic_container_drain_repair",
+            "tool_plan": tool_plan,
+            "success": False
+        }
+        self.placement_repair_history.append(entry)
+
+        print("\nMODE: CONTAINER DRAIN SOLVER REPAIR")
+
+        try:
+            execution = self.controller.execute(tool_plan, base_plan)
+            entry["success"] = True
+            entry["tool_trace"] = execution["tool_trace"]
+            return execution["final_plan"]
+        except Exception as error:
+            entry["error"] = str(error)
+            return None
+
     def generate(self, prompt, feedback):
 
         if isinstance(feedback, dict):
@@ -434,6 +532,17 @@ class CADAgentV34(ToolAssistedCADAgent):
             if requirements.get("design_type") == "plate_with_boss":
 
                 repaired = self.repair_boss(
+                    requirements,
+                    feedback
+                )
+
+                if repaired is not None:
+
+                    return repaired
+
+            if requirements.get("design_type") == "container_with_drain":
+
+                repaired = self.repair_container(
                     requirements,
                     feedback
                 )

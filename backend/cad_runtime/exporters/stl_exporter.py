@@ -43,6 +43,13 @@ class STLExporter:
             process=True
         )
 
+        return self.validate_mesh_object(
+            mesh,
+            geometry
+        )
+
+    def validate_mesh_object(self, mesh, geometry):
+
         if not isinstance(mesh, trimesh.Trimesh):
             raise ValueError("Expected triangular mesh")
 
@@ -60,6 +67,10 @@ class STLExporter:
         )
 
         cad_volume = float(geometry["volume"])
+
+        if not math.isfinite(cad_volume) or cad_volume <= 0:
+            raise ValueError("Invalid CAD volume")
+
         mesh_volume = float(mesh.volume)
 
         volume_error = (
@@ -141,6 +152,102 @@ class STLExporter:
                 volume_error * 100
             )
         }
+
+    def mesh_from_shape(self, shape):
+
+        if shape is None:
+            raise ValueError("CAD shape is missing")
+
+        # Inspect original CAD geometry.
+
+        geometry = self.inspector.inspect(shape)
+
+        if not geometry["is_valid"]:
+            raise ValueError("Invalid CAD geometry")
+
+        if geometry["solid_count"] != 1:
+            raise ValueError("Expected one solid")
+
+        cad_volume = float(geometry["volume"])
+
+        if not math.isfinite(cad_volume) or cad_volume <= 0:
+            raise ValueError("Invalid CAD volume")
+
+        # Tessellate directly from Build123d.
+        # No temporary STL file is required.
+
+        vertices, faces = shape.tessellate(
+            self.linear_tolerance,
+            self.angular_tolerance
+        )
+
+        if not vertices or not faces:
+            raise ValueError("CAD tessellation is empty")
+
+        # Convert Build123d vectors to NumPy coordinates.
+
+        vertex_data = np.asarray(
+            [
+                [vertex.X, vertex.Y, vertex.Z]
+                for vertex in vertices
+            ],
+            dtype=np.float64
+        )
+
+        face_data = np.asarray(
+            faces,
+            dtype=np.int64
+        )
+
+        if (
+            vertex_data.ndim != 2
+            or vertex_data.shape[1] != 3
+        ):
+            raise ValueError("Invalid vertex array")
+
+        if (
+            face_data.ndim != 2
+            or face_data.shape[1] != 3
+        ):
+            raise ValueError("Invalid triangular faces")
+
+        if (
+            not np.isfinite(vertex_data).all()
+            or np.any(face_data < 0)
+            or np.any(face_data >= len(vertex_data))
+        ):
+            raise ValueError("Invalid mesh coordinates or indices")
+
+        # Create indexed triangular mesh.
+        # process=True merges duplicated vertices.
+
+        mesh = trimesh.Trimesh(
+            vertices=vertex_data,
+            faces=face_data,
+            process=True
+        )
+
+        # Reuse all existing mesh validation checks.
+
+        validation = self.validate_mesh_object(
+            mesh,
+            geometry
+        )
+
+        if not validation["success"]:
+
+            failed_checks = [
+                name
+                for name, passed in validation["checks"].items()
+                if not passed
+            ]
+
+            raise ValueError(
+                "CAD mesh validation failed: "
+                + ", ".join(failed_checks)
+            )
+
+        return mesh, geometry, validation
 
     def export_verified(self, report, output_path):
 

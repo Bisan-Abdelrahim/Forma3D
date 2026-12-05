@@ -1,18 +1,57 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CadPreview } from '../src/editor/CadPreview.js';
+import { CadPreview, validateMeshResponse } from '../src/editor/CadPreview.js';
 import { editorLayout } from '../src/editor/EditorLayout.js';
 
-// A single binary facet exercises the transport and viewer boundary without a CAD engine.
-function stlResponse() {
-  const bytes = new ArrayBuffer(134);
-  const view = new DataView(bytes);
-  view.setUint32(80, 1, true);
-  [0, 0, 1, 0, 0, 0, 2, 3, 0, 0, 0, 4].forEach((n, i) => view.setFloat32(84 + 4 * i, n, true));
-  return new Response(bytes, { headers: { 'Content-Type': 'model/stl' } });
+function meshPayload(overrides = {}) {
+  return {
+    format: 'indexed-triangular-mesh',
+    units: 'mm',
+    up_axis: 'Z',
+    verification_level: 'requirement_verified',
+    vertices: [
+      [-10, -5, -2], [10, -5, -2], [10, 5, -2], [-10, 5, -2],
+      [-10, -5, 2], [10, -5, 2], [10, 5, 2], [-10, 5, 2]
+    ],
+    triangles: [
+      [0, 2, 1], [0, 3, 2],
+      [4, 5, 6], [4, 6, 7],
+      [0, 1, 5], [0, 5, 4],
+      [2, 3, 7], [2, 7, 6],
+      [1, 2, 6], [1, 6, 5],
+      [3, 0, 4], [3, 4, 7]
+    ],
+    geometry: {
+      dimensions_mm: { x: 20, y: 10, z: 4 },
+      volume_mm3: 800,
+      solid_count: 1
+    },
+    mesh_validation: {
+      success: true,
+      checks: {
+        finite_vertices: true,
+        triangular_faces: true,
+        watertight: true,
+        consistent_winding: true,
+        valid_volume: true,
+        positive_volume: true,
+        single_connected_body: true,
+        nondegenerate_faces: true,
+        dimensions_preserved: true,
+        volume_preserved: true
+      }
+    },
+    ...overrides
+  };
 }
 
-function setup(t, draw) {
+function meshResponse(overrides = {}) {
+  return new Response(JSON.stringify(meshPayload(overrides)), {
+    headers: { 'Content-Type': 'application/vnd.forma3d.mesh+json' }
+  });
+}
+
+function setup(t) {
   const fields = new Map();
   const previous = globalThis.document;
   globalThis.document = {
@@ -22,84 +61,106 @@ function setup(t, draw) {
     }
   };
   t.after(() => { if (previous) globalThis.document = previous; else delete globalThis.document; });
-  const editor = { events: new AbortController(), listen: (button, type, callback) => { button[type] = callback; } };
-  const preview = new CadPreview(editor, 'http://localhost.test/api/cad/preview', draw);
-  preview.bind();
-  preview.input.value = '  test prompt  ';
-  preview.result.hidden = true;
+
+  const added = [];
+  const editor = {
+    events: new AbortController(),
+    listen: (button, type, callback) => { button[type] = callback; },
+    objects: {
+      addCADSolid(mesh) {
+        const obj = { name: `CADSolid ${added.length + 1}`, mesh };
+        added.push(obj);
+        return obj;
+      }
+    }
+  };
+  const preview = new CadPreview(editor, 'http://localhost.test/api/cad/preview');
+  preview.bind({ bindTrigger: true });
+  preview.input.value = '  Create a centered box measuring 20 x 10 x 4 mm.  ';
   t.after(() => preview.dispose());
-  return preview;
+  return { preview, editor, added };
 }
 
-test('CAD preview is opt-in and retains the existing Ollama action', () => {
-  assert.doesNotMatch(editorLayout(), /id="cad-send"/);
-  assert.match(editorLayout(true), /id="cad-send"/);
-  assert.match(editorLayout(true), /id="ai-send"/);
+test('editor layout uses Stage 3 CAD AI with no Ollama UI and includes Export STL', () => {
+  const html = editorLayout();
+  assert.match(html, /id="ai-send"/);
+  assert.match(html, /Stage 3 CAD/);
+  assert.match(html, /id="export-stl"/);
+  assert.doesNotMatch(html, /ollama/i);
+  assert.doesNotMatch(html, /id="cad-send"/);
 });
 
-test('CAD button sends only the instruction and exposes the STL with CAD-axis dimensions', async t => {
-  let drawCalls = 0, released = 0;
-  const preview = setup(t, (_host, geometry) => {
-    assert.equal(geometry.attributes.position.count, 3);
-    drawCalls++;
-    return () => { released++; };
-  });
-  const fetchMock = t.mock.method(globalThis, 'fetch', async () => stlResponse());
+test('Stage 3 CAD request sends instruction with mesh Accept header and adds CADSolid to the editor', async t => {
+  const { preview, added } = setup(t);
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => meshResponse());
+
   await preview.send.click();
+
   const [url, options] = fetchMock.mock.calls[0].arguments;
   assert.equal(url, preview.url);
   assert.equal(options.method, 'POST');
   assert.equal(options.credentials, 'omit');
-  assert.deepEqual(JSON.parse(options.body), { instruction: 'test prompt' });
-  assert.equal(preview.result.hidden, false);
-  assert.equal(preview.dimensions.textContent, 'X 2 mm · Y 3 mm · Z 4 mm');
-  assert.match(preview.download.href, /^blob:/);
+  assert.equal(options.headers.Accept, 'application/vnd.forma3d.mesh+json');
+  assert.deepEqual(JSON.parse(options.body), { instruction: 'Create a centered box measuring 20 x 10 x 4 mm.' });
+  assert.equal(added.length, 1);
+  assert.equal(added[0].name, 'CADSolid 1');
+  assert.match(preview.status.textContent, /CADSolid 1 added to the scene · X 20 mm · Y 10 mm · Z 4 mm/);
   assert.equal(preview.send.disabled, false);
-  await preview.generate();
-  assert.equal(drawCalls, 2);
-  assert.equal(released, 1);
-  fetchMock.mock.mockImplementation(async () => Response.json({ error: 'Unverified' }, { status: 422 }));
-  await preview.generate();
-  assert.equal(preview.result.hidden, true);
-  assert.equal(preview.download.href, undefined);
-  preview.dispose();
-  assert.equal(released, 2);
-  assert.equal(preview.download.href, undefined);
 });
 
-test('CAD errors and malformed STL cannot make a download or change the project', async t => {
-  const preview = setup(t, () => assert.fail('should not draw'));
+test('CAD errors and malformed/unverified mesh payloads are rejected cleanly', async t => {
+  const { preview, added } = setup(t);
   const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json({ error: 'Verification failed.' }, { status: 422 }));
   await preview.generate();
   assert.match(preview.status.textContent, /Verification failed/);
-  fetchMock.mock.mockImplementation(async () => new Response(new ArrayBuffer(100), { headers: { 'content-type': 'model/stl' } }));
+  assert.equal(added.length, 0);
+
+  fetchMock.mock.mockImplementation(async () => new Response('not json', {
+    headers: { 'content-type': 'application/vnd.forma3d.mesh+json' }
+  }));
   await preview.generate();
-  assert.match(preview.status.textContent, /invalid binary STL/);
-  assert.equal(preview.result.hidden, true);
-  assert.equal(preview.download.href, undefined);
+  assert.match(preview.status.textContent, /invalid JSON/);
+  assert.equal(added.length, 0);
+
+  fetchMock.mock.mockImplementation(async () => meshResponse({
+    mesh_validation: { success: true, checks: { watertight: false } }
+  }));
+  await preview.generate();
+  assert.match(preview.status.textContent, /validation checks failed/);
+  assert.equal(added.length, 0);
   assert.equal(preview.send.disabled, false);
+
+  assert.throws(() => validateMeshResponse(meshPayload({ triangles: [[0, 1, 999]] })), /invalid triangle indices/);
 });
 
-test('CAD requests respect read-only projects, in-flight duplicates and editor teardown', async t => {
-  const preview = setup(t, () => assert.fail('should not draw'));
+test('Stage 3 CAD requests respect read-only projects, Edit Mode, in-flight duplicates and editor teardown', async t => {
+  const { preview, editor, added } = setup(t);
   let finish;
   const fetchMock = t.mock.method(globalThis, 'fetch', () => new Promise(resolve => { finish = resolve; }));
-  preview.editor.readOnly = true;
+
+  editor.readOnly = true;
   preview.updateButton();
   assert.equal(preview.send.disabled, true);
   await preview.generate();
   assert.equal(fetchMock.mock.callCount(), 0);
-  preview.editor.readOnly = false;
+
+  editor.readOnly = false;
+  editor.mesh = { editMode: true };
   preview.updateButton();
+  await preview.generate();
+  assert.equal(fetchMock.mock.callCount(), 0);
+  assert.match(preview.status.textContent, /Exit Edit Mode/);
+
+  editor.mesh.editMode = false;
   const pending = preview.generate();
   await preview.generate();
   assert.equal(fetchMock.mock.callCount(), 1);
-  preview.editor.disposed = true;
-  preview.editor.events.abort();
+
+  editor.disposed = true;
+  editor.events.abort();
   preview.dispose();
   assert.equal(fetchMock.mock.calls[0].arguments[1].signal.aborted, true);
-  finish(stlResponse());
+  finish(meshResponse());
   await pending;
-  assert.equal(preview.result.hidden, true);
-  assert.equal(preview.download.href, undefined);
+  assert.equal(added.length, 0);
 });

@@ -15,7 +15,7 @@ export class ModifierService {
 
   beginPreview(name, object = this.editor.state.selectedObject) {
     if (this.editor.readOnly || !this.editor.workflow.transformable(object) || this.editor.state.selectedObjects.length > 1 || this.transaction || !this.modifiers.has(name) || !object?.isMesh ||
-        object.userData.type !== 'Cube' || (['extrude','inset','edgeBevel'].includes(name) ? !this.editor.mesh.editMode : this.editor.mesh.editMode) ||
+        !this.editor.mesh.isEditableMesh(object) || (['extrude','inset','edgeBevel'].includes(name) ? !this.editor.mesh.editMode : this.editor.mesh.editMode) ||
         this.editor.viewport.transformControls.dragging) throw new Error('Cannot start modifier drag');
     this.transaction = { name, object, original: object.geometry,
       before: this.editor.history.takeSnapshot() };
@@ -59,10 +59,8 @@ export class ModifierService {
       throw new Error(`Unknown modifier: ${name}`);
     }
 
-    // Temporary restriction until History supports
-    // arbitrary mesh geometry.
-    if (!object?.isMesh || object.userData.type !== 'Cube') {
-      throw new Error('Modifiers currently support cubes only');
+    if (!object?.isMesh || !this.editor.mesh.isEditableMesh(object)) {
+      throw new Error('Modifiers require an editable mesh');
     }
 
     // Avoid modifying geometry while editing vertices.

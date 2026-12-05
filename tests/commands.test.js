@@ -214,6 +214,12 @@ test('selection exits edit mode cleanly and supports vertex multiselect', () => 
   assert.equal(mesh.vertexPivot.parent, null);
   assert.equal(e.transformControls.object, e.objects[0]);
   e.click('add-sphere'); e.click('edit-mode');
+  assert.equal(mesh.editMode, true);
+  e.click('edit-mode');
+  e.app.selection.setSelection([e.objects[0], e.objects.at(-1)]);
+  e.app.workflow.group();
+  assert.equal(e.app.state.selectedObject.isGroup, true);
+  e.click('edit-mode');
   assert.equal(mesh.editMode, false);
 });
 
@@ -1036,7 +1042,12 @@ test('manual taper shares drag lifecycle, one history action, axis lock, cancel 
     {action:'taper', target:'selected', axis:'y', end:'bad', amount:0},
     {action:'taper', target:'selected', axis:'z', end:'positive', amount:1, code:'no'},
   ]) assert.throws(() => validateCommand(command));
-  e.click('add-sphere'); assert.throws(() => e.executeCommand({action:'taper', target:'selected', axis:'y', end:'positive', amount:1}));
+  e.click('add-sphere');
+  const sphereBefore = e.takeSnapshot();
+  e.executeCommand({action:'taper', target:'selected', axis:'y', end:'positive', amount:0.5});
+  assert.notDeepEqual(e.takeSnapshot().objects, sphereBefore.objects);
+  e.app.workflow.toggle(e.app.state.selectedObject, 'locked');
+  assert.throws(() => e.executeCommand({action:'taper', target:e.objects.at(-1).userData.editorId, axis:'y', end:'positive', amount:1}));
 });
 
 
@@ -1249,7 +1260,11 @@ test('Bevel is a closed oriented quad surface and preserves its input', () => {
     assert.deepEqual(result.boundingBox.min.toArray(),[-1,-1,-1]);assert.deepEqual(result.boundingBox.max.toArray(),[1,1,1]);
   }
   assert.throws(()=>modifier.apply(new THREE.BoxGeometry(),{amount:0.5}));
-  assert.throws(()=>modifier.apply(new THREE.BoxGeometry(2,2,2,2,2,2),{amount:0.2}));
+  const subBevel = modifier.apply(new THREE.BoxGeometry(2,2,2,2,2,2),{amount:0.2});
+  assert.ok(subBevel.index.count > 36);
+  const open = new THREE.BoxGeometry(2,2,2); open.setIndex(Array.from(open.index.array).slice(0, -6));
+  assert.throws(()=>modifier.apply(open,{amount:0.2}));
+  subBevel.dispose(); open.dispose();
 });
 
 test('manual Bevel supports cancel/history/duplicate/editing and rejects detailed meshes safely', () => {

@@ -1,11 +1,17 @@
 import * as THREE from 'three';
 import { facePoints } from '../QuadTopology.js';
+import { isIndependentQuadMesh } from '../MeshTopology.js';
+import { bevelGeneralMesh } from './GeneralBevel.js';
 
-// One-segment all-edge chamfer of a closed convex six-quad/eight-corner mesh.
-// Emit quads throughout, including three quads per triangular corner patch.
+// One-segment all-edge chamfer.
+// Preserves independent-quad Cube output and supports general closed manifold meshes (CADSolid, Sphere, Cylinder).
 export class BevelModifier {
   apply(geometry, {amount = 0} = {}) {
     if (!Number.isFinite(amount) || amount < 0 || amount > 0.45) throw new Error('Bevel amount must be 0..0.45');
+    if (!geometry?.attributes?.position) throw new Error('Invalid geometry');
+    if (!isIndependentQuadMesh(geometry)) {
+      return bevelGeneralMesh(geometry, { edges: null, amount });
+    }
     if (!geometry?.index || geometry.index.count !== 36 || geometry.attributes.position.count !== 24) throw new Error('Bevel currently needs an unsubdivided cube (Skew/Taper are supported)');
     const faces = Array.from({length:6},(_,f)=>facePoints(geometry,f));
     const box = new THREE.Box3().setFromBufferAttribute(geometry.attributes.position);

@@ -1,9 +1,8 @@
-import { requestCommand } from '../ai.js';
 
 export class AIController {
-  constructor(editor, request = requestCommand) {
-      this.editor = editor;
-      this.request = request;
+  constructor(editor, request = null) {
+    this.editor = editor;
+    this.request = request;
   }
 
   bind() {
@@ -11,11 +10,12 @@ export class AIController {
     this.aiSend = document.querySelector('#ai-send');
     this.aiStatus = document.querySelector('#ai-status');
     this.aiBusy = false;
-    this.editor.listen(this.aiSend,
+    this.editor.listen(
+      this.aiSend,
       'click',
       this.sendAIInstruction
     );
-    this.editor.listen(this.aiInput,'keydown', event => {
+    this.editor.listen(this.aiInput, 'keydown', event => {
       if (
         event.key === 'Enter' &&
         !event.shiftKey &&
@@ -28,27 +28,56 @@ export class AIController {
   }
 
   renderMessage(message) {
-    if(this.disposed||this.editor.disposed)return;
-    const container=document.querySelector('#ai-history');if(!container)return;
-    const row=document.createElement('p');row.className=`ai-message ai-message-${message.role}`;
-    row.textContent=`${message.role}${message.local?' (local, not stored)':''}: ${message.content}`;
-    container.appendChild(row);container.scrollTop=container.scrollHeight;
+    if (this.disposed || this.editor.disposed) return;
+    const container = document.querySelector('#ai-history');
+    if (!container) return;
+    const row = document.createElement('p');
+    row.className = `ai-message ai-message-${message.role}`;
+    row.textContent = `${message.role}${message.local ? ' (local, not stored)' : ''}: ${message.content}`;
+    container.appendChild(row);
+    container.scrollTop = container.scrollHeight;
   }
-  async loadHistory(){
-    if(!this.editor.projectId||!this.editor.conversations)return;
-    const note=document.querySelector('#ai-history-note');
-    try{
-      const [history,models]=await Promise.all([this.editor.conversations.history(this.editor.projectId),this.editor.conversations.models()]);
-      if(this.disposed||this.editor.disposed)return;
+
+  async loadHistory() {
+    if (!this.editor.projectId || !this.editor.conversations) return;
+    const note = document.querySelector('#ai-history-note');
+    try {
+      const [history, models] = await Promise.all([
+        this.editor.conversations.history(this.editor.projectId),
+        this.editor.conversations.models()
+      ]);
+      if (this.disposed || this.editor.disposed) return;
       document.querySelector('#ai-history')?.replaceChildren();
-      history.messages.forEach(message=>this.renderMessage(message));
-      if(note)note.textContent=`User messages are stored in Supabase. Assistant messages and execution records require a trusted backend. ${models.length} registered AI model(s).`;
-    }catch(error){if(!this.disposed&&note)note.textContent=`Conversation history unavailable: ${error.message}. Local Ollama remains available.`;}
+      history.messages.forEach(message => this.renderMessage(message));
+      if (note) {
+        note.textContent = `User messages are stored in Supabase. Assistant messages and execution records require a trusted backend. ${models.length} registered AI model(s).`;
+      }
+    } catch (error) {
+      if (!this.disposed && note) {
+        note.textContent = `Conversation history unavailable: ${error.message}. Stage 3 CAD generation remains available.`;
+      }
+    }
   }
 
   sendAIInstruction = async () => {
     if (this.disposed) return;
-    if (this.editor.readOnly) { this.aiStatus.textContent='This project is read-only.'; return; }
+
+    // Default production path: route directly to the Forma3D Stage 3 CAD backend.
+    if (!this.request) {
+      if (!this.editor.cadPreview) {
+        if (this.aiStatus) {
+          this.aiStatus.textContent = 'Stage 3 CAD service URL is not configured.';
+        }
+        return;
+      }
+      return this.editor.cadPreview.generate();
+    }
+
+    if (this.editor.readOnly) {
+      this.aiStatus.textContent = 'This project is read-only.';
+      return;
+    }
+
     const instruction = this.aiInput.value.trim();
 
     if (!instruction || instruction.length > 2000) {
@@ -75,17 +104,29 @@ export class AIController {
     this.aiSend.disabled = true;
     this.aiInput.disabled = true;
 
-    this.aiStatus.textContent = 'Waiting for Ollama...';
+    this.aiStatus.textContent = 'Running Forma3D Stage 3 AI...';
 
     const sceneContext = this.editor.commands.getSceneContext();
     const snapshot = JSON.stringify(this.editor.history.takeSnapshot());
 
     try {
-      if(this.editor.projectId&&this.editor.conversations){
-        try{const message=await this.editor.conversations.appendUser(this.editor.projectId,instruction,sceneContext);this.renderMessage(message);}
-        catch(error){const note=document.querySelector('#ai-history-note');if(!this.disposed&&note)note.textContent=`Your message was not stored: ${error.message}. The local command can still run.`;}
+      if (this.editor.projectId && this.editor.conversations) {
+        try {
+          const message = await this.editor.conversations.appendUser(
+            this.editor.projectId,
+            instruction,
+            sceneContext
+          );
+          this.renderMessage(message);
+        } catch (error) {
+          const note = document.querySelector('#ai-history-note');
+          if (!this.disposed && note) {
+            note.textContent = `Your message was not stored: ${error.message}. The command can still run.`;
+          }
+        }
       }
-      if(this.disposed||this.editor.disposed)return;
+      if (this.disposed || this.editor.disposed) return;
+
       const command = await this.request(
         instruction,
         sceneContext,
@@ -102,18 +143,20 @@ export class AIController {
       }
 
       const result = this.editor.commands.executeCommand(command);
-      this.renderMessage({role:'assistant',content:`Executed validated ${command.action} command in this browser.`,local:true});
+      this.renderMessage({
+        role: 'assistant',
+        content: `Executed validated ${command.action} command in this browser.`,
+        local: true
+      });
 
       this.aiStatus.textContent =
         `Success: ${command.action}` +
         (result ? ` - ${result.name}` : '');
-
     } catch (error) {
       if (this.disposed || this.editor.disposed) return;
 
       this.aiStatus.textContent =
         `Error: ${error.message}`;
-
     } finally {
       this.aiBusy = false;
       if (!this.disposed && !this.editor.disposed) {

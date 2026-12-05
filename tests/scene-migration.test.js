@@ -44,6 +44,7 @@ test('hardening migration executes against the original schema and enforces the 
   await db.exec(schema.replace('create extension if not exists pgcrypto with schema extensions;','-- unavailable optional extension in WASM test engine'));
   await db.exec(await readFile(new URL('../supabase/migrations/20261121_scene_commit.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../supabase/migrations/20261123_scene_commit_hardening.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../supabase/migrations/20261207_allow_cadsolid_scene_objects.sql',import.meta.url),'utf8'));
   await db.query('insert into auth.users(id) values ($1),($2),($3),($4)',[A,B,C,D]);
   const as=async(user,fn,role='authenticated')=>db.transaction(async tx=>{
    await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[user??'']);
@@ -245,6 +246,14 @@ test('hardening migration executes against the original schema and enforces the 
    finally {await db.exec('drop trigger reject_test_receipt on public.scene_commits; drop function forma_private.reject_test_receipt();');}
    await commit(id,path,[],1);assert.equal((await state(id)).scene_revision,2);
   });
+  await t.test('CADSolid objects commit cleanly through commit_forma_scene',async()=>{
+   const id=await project(),cadId=crypto.randomUUID();
+   const scene={objects:[{persistentId:cadId,parentId:null,type:'CADSolid',name:'CADSolid 1',position:[0,0,0],rotation:[0,0,0,'XYZ'],scale:[1,1,1],id:2,visible:true,locked:false,dimensions:{}}]};
+   await commit(id,await upload(id),sceneObjectRows(scene));
+   const rows=(await db.query('select object_type,name from public.scene_objects where project_id=$1',[id])).rows;
+   assert.deepEqual(rows,[{object_type:'CADSolid',name:'CADSolid 1'}]);
+  });
+
   await t.test('optional PNG previews save once and remain attached when a later save omits a preview',async()=>{
    const id=await project(),thumbnail=`${id}/thumbnails/${crypto.randomUUID()}.png`;
    await upload(id,{path:thumbnail,metadata:{mimetype:'image/png',size:200}});

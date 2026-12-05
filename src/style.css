@@ -119,6 +119,8 @@ legend { padding: 0; margin-bottom: 5px; font-size: 11px; color: #727f86; text-t
 .axis-field input::-webkit-inner-spin-button { opacity: 0; width: 8px; }
 .axis-field:hover input::-webkit-inner-spin-button { opacity: 1; }
 .axis-field input:disabled { opacity: .42; }
+.uniform-scale-toggle { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); cursor: pointer; margin-top: 2px; }
+.uniform-scale-toggle input { width: auto; margin: 0; }
 .shape-tool-groups { display: grid; grid-template-columns: repeat(2,1fr); gap: 6px; padding: 0 14px 10px; }
 .shape-tools { display: contents; }
 .shape-tool-groups:has(#object-tools[hidden]) #bevel-tool { grid-column: 1 / -1; }
