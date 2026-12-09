@@ -18,7 +18,7 @@ notification service, activity feed or collaboration dashboard.
 - With no match, the modal displays **No Forma3D account found.** and **Invite by
   Email**. The email action is also available directly.
 - The existing creation RPC creates a pending invitation; no browser code writes
-  memberships. Resend text includes the actual inviter name, project name, role
+  memberships. Brevo text includes the actual inviter name, project name, role
   and secure link. Existing verified accounts receive a sign-in flow; others are
   asked to create a Forma3D account and verify their email.
 - Workspace navigation has an invitation bell sourced exclusively from
@@ -61,8 +61,8 @@ review its actual installation record/export before using a fresh database.
 Prerequisites: original schema, scene hardening, verified invitation foundation,
 then `20261205_invitation_delivery_helpers.sql` if not already applied.
 
-Review/apply **only the new** `20261206_simplified_invitations.sql` next. Existing
-migrations are unchanged. It reuses the existing private attempts table; no new
+The required foundation and `20261206_simplified_invitations.sql` are reported
+already applied by the project owner. Do not rerun them. Existing migrations are unchanged. It reuses the existing private attempts table; no new
 application/notification table is created. The migration:
 
 1. Removes the project FK from rate evidence while retaining the UUID as audit
@@ -117,7 +117,7 @@ The SQL was read/statically checked only, not executed or concurrency-tested.
   response cannot erase a newer flow (audit L-03).
 - Accepted/declined success is separate from project navigation or list refresh.
   A post-commit failure offers recovery without claiming acceptance failed (M-03).
-- Resend success means provider acceptance, not inbox arrival. Failures/timeouts
+- Brevo success means provider acceptance, not inbox arrival. Failures/timeouts
   attempt pending-only revocation; false/failed compensation instructs the owner
   to review actual invitation/member status, including an already-answered race.
   There is still no outbox/reconciliation worker (deliberately out of scope).
@@ -131,8 +131,8 @@ Server-only secrets, never VITE variables:
 
 | Name | Value |
 | --- | --- |
-| RESEND_API_KEY | Resend sending API key |
-| INVITATION_FROM_EMAIL | Verified sender, e.g. Forma3D <invites@your-domain> |
+| BREVO_API_KEY | Brevo sending API key |
+| INVITATION_FROM_EMAIL | Brevo-verified sender email, e.g. invites@your-domain (sender name is Forma3D) |
 | APP_BASE_URL | Exact HTTPS frontend origin (local Vite origin for local tests) |
 
 Also verify built-in server SUPABASE_URL, SUPABASE_ANON_KEY and
@@ -140,13 +140,13 @@ SUPABASE_SERVICE_ROLE_KEY. The current handler uses those legacy-named variables
 Keep secret files ignored; existing .env.local ignore rules apply. CORS permits
 only APP_BASE_URL's origin and is additional to authentication/authorization.
 
-1. Review actual foundation functions/grants, pending-email index, absence of
-   members_add, and the new SQL prerequisites. Apply reviewed missing migrations
-   manually once. Never rerun schema.sql or old migrations.
-2. Configure Resend verified domain/sender and server secrets. Disable link click
+1. Confirm the existing foundation and invitation grants remain in place. The
+   required migrations are already applied; never rerun schema.sql or old files.
+   The alias correction described below is already applied manually too.
+2. Confirm the sender is verified/approved in Brevo and configure server secrets. Disable link click
    tracking where possible; invitation tokens intentionally appear in email text.
 3. Deploy the updated existing function only:
-   `npx supabase functions deploy send-project-invitation --project-ref YOUR_PROJECT_REF`.
+   `npx supabase functions deploy send-project-invitation --project-ref nixgwplyssesrqrenury`.
    Keep JWT gateway verification and handler getUser checks enabled.
 4. Configure Auth Site URL and allow `/login?next=%2Finvitation` at the actual
    frontend origin; keep SPA rewrites for /invitation and existing routes.
@@ -159,7 +159,7 @@ only APP_BASE_URL's origin and is additional to authentication/authorization.
 References: [Supabase secrets](https://supabase.com/docs/guides/functions/secrets),
 [deployment](https://supabase.com/docs/guides/functions/deploy),
 [Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes),
-[Resend API](https://resend.com/docs/api-reference/emails/send-email).
+[Brevo API](https://developers.brevo.com/reference/send-transac-email).
 
 ## Local tests and release checks
 
@@ -208,3 +208,61 @@ No previous migration, original schema, security-audit report, editor modeling
 service or scene-save implementation was changed in this refinement. The audit
 is historical; its H-01/M-01 corrections are pending SQL review/application, and
 best-effort delivery recovery and operation deadlines remain operational limits.
+
+
+## Brevo replacement — 2026-12-08
+
+This provider change modifies only handler.js, collaboration.test.js and this
+README, plus adds `supabase/migrations/20261208_invitation_row_alias.sql` as a
+source-control record of an already-applied SQL correction. No SQL, deployment,
+real email send or database-structure change was performed.
+
+The existing function posts directly to
+`https://api.brevo.com/v3/smtp/email` with `api-key`, Accept and Content-Type headers.
+No SDK or dependency is added. Its payload uses sender `{name:"Forma3D",email:...}`,
+recipient objects in `to`, and the unchanged plain-text invitation in `textContent`.
+INVITATION_FROM_EMAIL may remain a legacy display-name <email> string; the address
+is extracted and the sender name is always Forma3D. A bare email is preferred.
+The invitation-specific key is carried in the documented payload custom headers
+as IdempotencyKey; it is not a guarantee of whole-workflow exactly-once delivery.
+
+Success requires both a successful HTTP response and a nonempty string messageId.
+Brevo HTTP errors (including 400/401/403/429/5xx), transport timeout, malformed JSON
+or a missing messageId all follow existing best-effort revocation. Provider error
+bodies, keys and tokens are not exposed to the caller. No automatic resend is
+introduced. Provider acceptance still does not prove arrival in the inbox.
+Search, caller JWT, ownership checks, quotas, recipient lookup, validation and
+accept/decline/notification behavior remain unchanged. User search does not
+require a Brevo key; email sending does. RESEND_API_KEY is no longer read.
+
+Keep BREVO_API_KEY only in Supabase Edge Function secrets; it is already configured
+according to the requested setup and must not be copied into source/Vite variables.
+Confirm INVITATION_FROM_EMAIL matches an approved Brevo sender and APP_BASE_URL
+matches the frontend origin (including local port while testing). Preserve all
+built-in Supabase server variables and JWT verification. No keys are requested.
+
+Deploy manually from the repository root when ready:
+
+```sh
+npx supabase functions deploy send-project-invitation --project-ref nixgwplyssesrqrenury
+```
+
+This command was not run. No frontend rebuild is required specifically for this
+server-only provider change. Verify one controlled existing/new-recipient email
+and a delivery failure after deployment before enabling broader use.
+
+The new alias migration uses CREATE OR REPLACE with the same function signature,
+security mode, search_path, owner authorization and query. Only the PL/pgSQL-
+ambiguous `found` subquery alias becomes `invitation_row`. Existing ownership and
+EXECUTE ACLs are retained. The live correction is already present: do not rerun
+old migrations; reconcile this source migration with your normal deployment
+history/review process rather than treating it as a missing production change.
+It was not executed locally or remotely. Tests compare its body to the previous
+source function with that alias-only substitution, without executing SQL.
+
+Verification for this provider change: all 24 collaboration tests passed; the
+remaining non-SQL regression suite also passed. The migration-execution and live
+Supabase suites were excluded by name as above. Production build passed, with an
+approximately 536 kB editor chunk warning in the current checkout. Syntax and
+whitespace checks passed. Brevo responses are injected in tests: no real email
+was sent and no deployed Brevo configuration or database function was tested.

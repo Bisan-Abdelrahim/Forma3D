@@ -551,3 +551,317 @@ on a disposable Supabase project after reviewing/applying both migrations:
 
 Supabase references: [Storage access control](https://supabase.com/docs/guides/storage/security/access-control),
 [Storage schema](https://supabase.com/docs/guides/storage/schema/design).
+
+
+## Public projects, profiles and Explore — 2026-12-09
+
+### Audit and implementation boundary
+
+Before implementation the actual schema, all current migrations (including
+CADSolid scene commits), project_members and helper policies, SceneService and
+SceneSerializer, profile services/forms, router, project dialog/cards, editor
+startup, thumbnail signing and private Storage rules were inspected. There was
+no projects.visibility or profiles.bio column and no public project viewer or
+safe discovery API. The existing gallery tables are publishing/version metadata,
+not project privacy, so they are not duplicated or repurposed. The original
+can_read_project is a membership boundary shared by invitations, comments,
+activity, conversations, measurements and history. It is intentionally unchanged.
+
+Everything here is local and requires review/manual activation. No live SQL,
+Supabase changes or deployment was performed. SQL tests run only in isolated
+PGlite/PostgreSQL using auth/storage stand-ins; they are not hosted validation.
+Brevo, authentication, invitations and existing scene save/load are retained.
+
+### Data and RLS changes
+
+New additive migration: `supabase/migrations/20261209_public_projects.sql`.
+
+- projects.visibility defaults to private, NOT NULL with private/public CHECK.
+  Existing rows receive private. A restrictive INSERT policy requires private
+  even when a custom client supplies a visibility value. No direct visibility
+  UPDATE grant is added. set_project_visibility locks and authorizes the owner;
+  Editors, Viewers and outsiders cannot change it.
+- profiles.bio defaults to an empty string, with a 1,000-character limit and
+  existing self-update RLS. Account forms support editing it. Directory SELECT
+  grants are tightened to id/username/full_name/bio. Private avatar_path and
+  account timestamps are retrieved only through get_my_forma_profile for the
+  authenticated caller. Auth/profile services use that RPC and reject identity
+  changes. No email, Auth tokens or internal Auth rows enter discovery responses.
+- Separate authenticated SELECT policies add public reads to projects, active
+  current scene_objects, current scene_commits and current scene/thumbnail Storage
+  paths. Browser scene write grants and immutable Storage policies are unchanged.
+  A malformed legacy object revision cannot trigger an unsafe numeric cast.
+- project_versions, members, invitations, comments, activity, AI conversations,
+  messages/actions, measurements and reports keep their membership-only policies.
+  Old snapshots, tombstones and historical receipts are not made public. Public
+  means readable by authenticated Forma3D users; anonymous scene access is denied.
+- my_projects is a security_invoker view filtered by existing can_read_project,
+  with explicit JSON membership metadata. ProjectService.list uses it so Explore
+  results do not become fake Shared With Me entries. No project records are cloned
+  just to display them in another section.
+- search_public_projects/search_public_people/get_public_profile/get_public_project
+  return allowlisted public fields only. Project search is public-only even for
+  owners. Search is case-insensitive, debounced 300 ms, literal (not client-built
+  SQL), with 24 displayed results plus one lookahead and bounded offsets. Counts
+  on public profiles include public projects only.
+- Definer functions have empty search_path and explicit execution grants. They
+  always check auth.uid() and the appropriate visibility/ownership scope. No
+  browser administrative secret is introduced. Basic safe directory fields remain
+  readable as before, while private profile-column grants are reduced.
+
+### Frontend and read-only viewer
+
+Protected routes: /explore, /u/:username, /view/:projectId. Explore joins the existing
+Navy/Teal/Sky Blue/Beige/White workspace navigation. Public profiles show username,
+full name, bio, public count and public projects, with an own-profile edit link.
+Private avatar photos remain private: public profiles use initials because the
+existing storage infrastructure does not support public photo consent/sharing.
+
+Project cards show Private/Public. Owners have a Visibility action in the project
+menu. Existing name/description edits remain available according to existing roles.
+Public cards link to /view, not /editor. Direct /editor navigation by an unrelated
+public reader is redirected before EditorApp loads. Accepted collaborators retain
+their existing editor/read-only experience according to their actual membership.
+
+PublicSceneViewer is a separate small Three.js renderer using OrbitControls and
+existing JSON validation/load format, with no EditorApp, TransformControls,
+geometry-edit tools, AI, delete, project settings or save handlers. It shows the
+saved scene, or an honest no-scene message, plus owner/project information and an
+independent-copy confirmation. It disposes controls, animation, buffers/materials,
+resize observer and renderer on navigation. A labeled local fixture verified full
+cube rendering, copy confirmation/cancel, profile navigation, people/empty search,
+zero canvases after leaving and no captured console errors. Hosted/large-scene
+GPU behavior and mobile layout still require manual smoke tests.
+
+### Independent copy and transaction semantics
+
+New Edge Function: `supabase/functions/duplicate-public-project/`.
+
+- Authenticates the bearer user and allows only APP_BASE_URL's origin. No secret
+  or source/destination path is accepted from the browser; only projectId is used.
+- Reads the public source through the caller's RLS-aware client, downloads only
+  its current project-scoped files, and validates actual scene JSON (25 MiB cap)
+  using the same plain-JavaScript validator as the editor. It supports Cube,
+  Sphere, Cylinder, CADSolid and one-level Group and remaps every persistent UUID
+  and parent reference. Full saved geometry/materials remain in an independent blob.
+- Uses the server-only administrative Storage client to upload unique, immutable
+  destination files before a project row exists. This is essential: browser upload
+  RLS correctly refuses an unknown destination project. Optional PNG thumbnails
+  are separately copied after signature/size validation. No public bucket is used.
+- Calls commit_public_project_copy with the original caller JWT. The transaction
+  locks and rechecks that the source is still public and has the same revision and
+  path, creates one private project owned by auth.uid(), and invokes the existing
+  commit_forma_scene at revision 0. All database writes roll back together if any
+  validation/commit fails. The destination starts with its own revision 1/receipt.
+- Copies name, description and category plus the saved scene only. No memberships,
+  invitations, comments, activity, ownership or old version/commit rows are copied.
+  New project paths and object UUIDs cannot alias original mutable scene records.
+- Never deletes uploaded files on ambiguous failure: a commit may have succeeded.
+  Source changes/unpublishing return a retryable conflict; the user is instructed
+  to inspect My Projects before creating another copy.
+
+Storage uploads cannot participate in a PostgreSQL transaction. Therefore failed
+or abandoned requests can leave immutable orphan uploads. Existing trusted Storage
+cleanup must retain current/commit/version references; do not delete Storage rows
+with SQL. SQL alone checks file metadata, not S3 bytes: the trusted Edge path
+validates the source bytes. The direct RPC can never modify the source or assign
+another user's ownership; existing commit path/identity/revision checks still apply.
+This is not a new version-history or real-time editing implementation.
+
+### Manual activation steps — not performed
+
+1. Review the new migration against the target's actual policies/ACLs and confirm
+   prerequisites: existing scene hardening, CADSolid commit support, invitation
+   foundation, avatar privacy setup and PostgreSQL security_invoker-view support.
+   Never rerun schema.sql or old migrations. Existing user-applied invitation
+   migrations and alias correction are not modified by this feature.
+2. Build/stage the matching frontend first, then coordinate migration application
+   and frontend deployment in a maintenance window: the new profile RPC and
+   my_projects view are required, and tightened profile-column grants intentionally
+   make the old direct private-profile SELECT incompatible. Apply only
+   20261209_public_projects.sql once in SQL Editor after review. Reload the API
+   schema cache (the migration includes the notification). Review migration tracking.
+3. Configure the existing server APP_BASE_URL to the exact frontend origin.
+   The new function uses built-in SUPABASE_URL, SUPABASE_ANON_KEY and
+   SUPABASE_SERVICE_ROLE_KEY. No new frontend secret, database or dependency is needed.
+   Never put an administrative key in a VITE variable.
+4. Deploy the new function manually from the project root:
+
+   ```sh
+   npx supabase functions deploy duplicate-public-project --remote=nixgwplyssesrqrenury
+   ```
+
+   Keep JWT gateway verification and the handler's Auth verification. The existing
+   Brevo send-project-invitation function does not need changing/redeploying for
+   this feature. Ensure SPA rewrites cover /explore, /u/* and /view/*, and allow
+   existing login callbacks for your deployment origin.
+5. Deploy the staged frontend and smoke-test with Owner, Editor, Viewer and an
+   unrelated authenticated account. Existing/new projects must remain private;
+   only the owner can publish. Check direct API and Storage access, not just UI.
+6. Publish one saved grouped/deformed/CAD scene, search/open it, inspect it in
+   read-only viewer, duplicate it, edit/save/reopen the private copy, and verify
+   the original snapshot/object rows/permissions are unchanged. Unpublish/delete
+   or save the source while a copy is in progress; stale commits must fail atomically.
+7. Verify public viewers cannot read members/invitations/comments/history or old
+   snapshot files; verify public profile search exposes no private account fields.
+   Re-test profile/avatar edits, existing invitation responses, Brevo delivery,
+   collaborator roles and simultaneous scene-save conflicts after deployment.
+
+### Limits and release checks
+
+- No hosted database/Storage/Auth/Edge/Brevo smoke test or production deployment
+  is claimed. Local Storage rows are metadata stand-ins, not a physical S3 audit.
+- Already downloaded data and issued signed URLs cannot be recalled by changing
+  visibility; public preview links issued by the discovery service expire after
+  60 seconds. Warn owners before publishing; a saved blob includes its saved
+  hidden objects as well as visible objects. Public sharing is not redaction.
+- Storage orphan cleanup, endpoint abuse controls/duplicate quotas and maximum-
+  size Edge memory behavior need operational validation. Large or corrupt source
+  scenes fail closed; do not claim every 25 MiB mesh fits hosted runtime memory.
+- Public read permissions cover the current saved scene only, not earlier private
+  revisions. Public profile photos remain initials; no privacy policy is weakened.
+- Existing snapshot-byte consistency limitations outside the new trusted copy path
+  remain as documented in the scene security review. This does not redesign saving.
+
+Created: PublicProjectService.js; PublicCards.js; ExplorePage.js;
+PublicProfilePage.js; PublicProjectPage.js; viewer/PublicSceneViewer.js;
+supabase/functions/_shared/sceneValidation.js;
+supabase/functions/duplicate-public-project/{index.ts,handler.js};
+supabase/migrations/20261209_public_projects.sql; tests/public-projects.test.js.
+Modified: main.js; Shell.js; ProjectCards.js; ProjectDialog.js; Router.js;
+AuthService.js; ProfileService.js; ProjectService.js; SceneSerializer.js;
+ProfilePage.js; EditorPage.js; styles/platform.css; tests/account.test.js;
+tests/scene-migration.test.js; tests/fixtures/platform-preview.js (local-only public
+profile/Explore/viewer preview data); this document. Previous migrations, Brevo and
+invitation feature files were preserved.
+
+
+Final local checks for this feature: npm test reported 179 tests, 178 passed,
+zero failures and one explicitly skipped hosted Supabase suite. New coverage
+includes real isolated PostgreSQL RLS/ACL/rollback tests and injected Edge Storage
+copy tests; no live database was contacted by those tests. npm run build passed.
+Syntax and whitespace checks passed. The browser fixture makes no Supabase or
+Brevo calls and does not pretend that its copy action is cloud persistence.
+Legacy accounts without usernames must complete their own Profile before their
+username-based public page can be linked; their projects still show the owner
+name fallback. Public avatars remain initials under the existing private policy.
+
+## Creator profiles, following and Explore feed — local implementation
+
+This section supersedes the earlier initials-only public-photo behavior. No SQL
+was executed on hosted Supabase, no function was deployed and no hosted Storage
+configuration was changed. The migration was exercised only in isolated PGlite
+PostgreSQL tests. Source schema/migrations were inspected; deployed drift has not
+been audited as part of this change.
+
+### Behavior and routes
+
+- `/profile` is now the signed-in user's creator profile, with public project,
+  follower and following counts, connection lists, share link, edit/settings
+  actions and a thumbnail grid. Only the owner gets the Private projects tab.
+- `/u/:username` uses the same layout, public projects and Follow/Unfollow.
+  It returns no email, account settings, private project count or private avatar
+  path. Public projects still open `/view/:projectId` with existing duplication.
+- `/settings` contains the existing full name/username/bio editing form, owner
+  email and photo controls; `/settings?tab=security` preserves password reset,
+  account security and sign-out. Edit Profile opens `/settings#profile-form`.
+- Explore has Discover, Following and People. Discover intentionally fetches one
+  bounded page of recent public projects (24 displayed plus one lookahead), not
+  every project. Following uses a server-side public-project/follow filter.
+  Search waits 300 ms after typing, cancels scheduled work and discards stale
+  responses. Empty People searches issue no directory RPC. Project-name search
+  remains available, including filtering within Following. Five suggested
+  creators are selected by latest public update, excluding self/already-followed.
+- Counts/lists refresh on navigation or after this client's follow/unfollow;
+  there is no realtime subscription/background worker or generic social table.
+
+### Required additive migration — review before manual activation
+
+`supabase/migrations/20261210_creator_profiles.sql` requires the existing scene
+hardening, `20261204_profile_avatar_privacy.sql` and
+`20261209_public_projects.sql`. Do not rerun schema.sql or previously applied
+migrations. Review against the actual deployed catalog before applying this
+single-run migration. It creates only:
+
+- `user_follows`: composite primary key, no-self check, profile foreign keys,
+  useful reverse/date indexes and authenticated RLS. Insert/delete always use
+  `auth.uid()` as follower; no UPDATE grant. Follow relationships never enter
+  project authorization helpers and confer no private-project/member access.
+- `profiles.public_avatar_path` and its partial unique index. No direct browser
+  UPDATE or directory column SELECT grant is added for this pointer.
+- Private Storage bucket `forma-avatars`, 2 MiB file limit, JPEG/PNG/WebP MIME
+  allowlist. Uploads use `<owner UUID>/<new UUID>.<jpg|png|webp>`, `upsert:false`.
+  There is no overwrite UPDATE policy. Other authenticated users can read only
+  the profile's currently published picture; unpublished uploads are owner-only.
+  Existing `forma-assets` avatars and other private files are not migrated,
+  copied, or exposed. No bucket is made public.
+- Narrow authenticated-only RPCs with an empty `search_path`: creator summary,
+  connection lists, public feeds, suggested creators, own private project page
+  and avatar publication. Publication verifies expected account, own path,
+  uploaded object, private bucket, MIME and size. Removal clears both current
+  published and legacy private profile references. Existing safe profile/search
+  RPC signatures are retained and extended with the published avatar pointer.
+
+The file does not change collaboration, invitations, Brevo, scene commit or
+duplication functions/policies. No new Edge Function, API key, paid service,
+dependency or frontend framework is needed. The legacy
+`VITE_PROFILE_AVATARS_ENABLED` switch controls only old private-avatar support;
+the new explicit publishing flow does not require that switch to be enabled.
+
+### Manual activation and hosted checks still required
+
+1. Compare existing tables/functions/policies/buckets to the migration's
+   prerequisites. If equivalent follow infrastructure already exists remotely,
+   reconcile it before applying; none was present in the local source schema.
+2. Review/apply only `20261210_creator_profiles.sql` once in Supabase SQL Editor.
+   It creates/configures the new bucket and includes API schema-cache reload.
+   Do not create a public bucket manually. Record the manual migration using
+   your existing migration-tracking process. No automatic deployment was done.
+3. Release the matching frontend after the reviewed migration. No additional
+   Edge deployment or secret is needed for this feature. Existing public-project
+   viewer/duplicate function prerequisites still apply.
+4. With two verified accounts and an anonymous session, test own versus visitor
+   profiles, owner-only editing/email/private tab, follow/unfollow/count/list
+   refresh, duplicate/self/foreign-follower denial, recent Discover ordering,
+   Following filtering, search and suggested creators.
+5. Upload, replace and remove real JPEG/PNG/WebP images; reject unsupported,
+   oversized and foreign-owner files. Confirm the previous legacy avatar remains
+   private, unpublished/new files cannot be read by another user, only the
+   current explicitly published path can be signed, and anonymous requests fail.
+   Check upload MIME/size limits in hosted Storage, actual decoded image bytes,
+   signed-URL expiry/caching, interrupted uploads and concurrent sessions.
+6. Recheck public viewer/duplication, Owner/Editor/Viewer collaboration, invitation
+   acceptance, Brevo delivery and save/reopen/conflicting scene commits.
+
+Signed public avatar URLs last 60 seconds. Already issued URLs/downloaded images
+cannot be recalled instantly on replacement/removal. Old images and failed
+uploads are deliberately retained rather than risking deletion after an
+ambiguous RPC result; a trusted Storage cleanup process may remove unreferenced
+files later, never through SQL against Storage rows. The RPC validates Storage
+metadata, while the browser validates format signatures and preview decoding;
+hosted Storage-byte behavior still requires manual testing. Offset pagination
+is bounded to 10,000 and may shift under concurrent publishing/follow changes.
+
+### Changed files and verification
+
+Created: `src/components/CreatorProfile.js`, `src/pages/ProfileEditPage.js`,
+`src/services/CreatorService.js`, `supabase/migrations/20261210_creator_profiles.sql`,
+`tests/creator-profiles.test.js`.
+
+Modified: `src/main.js`, `src/components/Shell.js`, `src/pages/ProfilePage.js`,
+`src/pages/PublicProfilePage.js`, `src/pages/SettingsPage.js`,
+`src/pages/ExplorePage.js`, `src/services/ProfileService.js`,
+`src/services/PublicProjectService.js`, `src/styles/platform.css`,
+`tests/explore-search.test.js`, `tests/workspace-layout.test.js`,
+`tests/fixtures/platform-preview.js`, `SUPABASE.md`.
+
+Local results: 192 tests, 191 passed, zero failed, one hosted Supabase suite
+explicitly skipped. Production Vite build passed. New tests execute RLS,
+constraints, RPCs and Storage metadata policies in isolated PostgreSQL and cover
+follow authorization/counts, public feed ordering/filtering, private protection,
+legacy avatar isolation, publication/replacement/removal and account switching.
+Existing collaboration, scene persistence and public duplication tests passed.
+Local browser fixture checks covered own/visitor profile, private tab, connection
+navigation, follow, People search, feeds, profile name/bio editing and mobile
+layout without horizontal overflow or console errors. Fixture state is local
+only and is not evidence of hosted email, physical Storage or live Auth behavior.

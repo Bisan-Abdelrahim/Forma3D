@@ -56,7 +56,14 @@ export function invitationHandler({ env, createClient, fetchEmail = fetch }) {
       if (ownership.error || ownership.data !== true) return reply(403,'Only the project owner can invite collaborators.');
       // Durable, per-owner/per-recipient limits happen BEFORE privileged lookup.
       const search=input.action==='search';
-      if(!search&&(!env.RESEND_API_KEY||!env.INVITATION_FROM_EMAIL))return reply(503,'Email delivery is not configured.');
+      if(!search&&(!env.BREVO_API_KEY||!env.INVITATION_FROM_EMAIL))return reply(503,'Email delivery is not configured.');
+      let senderEmail;
+      if(!search){
+        // Also accept the former display-name <email> setting without changing
+        // the fixed Forma3D sender name required by the Brevo API.
+        try{senderEmail=normalizeEmail(env.INVITATION_FROM_EMAIL.match(/<([^<>]+)>\s*$/)?.[1]||env.INVITATION_FROM_EMAIL);}
+        catch{return reply(503,'Email delivery sender is not configured correctly.');}
+      }
       // Search has its own quota; send-by-user-ID resolves the address only after
       // a bounded lookup. This charges a search reservation as well as a send.
       if(search||input.userId){
@@ -96,9 +103,18 @@ export function invitationHandler({ env, createClient, fetchEmail = fetch }) {
       const existing=account.data.length>0;
       link.hash = new URLSearchParams({token,flow:existing?'login':'register'}).toString();
       const inviterName=inviter.data.full_name||inviter.data.username||'The project owner';
-      const response = await fetchEmail('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(15000),headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json','Idempotency-Key':`forma-invitation-${invitationId}`},body:JSON.stringify({from:env.INVITATION_FROM_EMAIL,to:[email],subject:'You have been invited to a Forma3D project',text:`${inviterName} invited you to "${project.data.name}" as ${input.role}.\n\n${existing?'Sign in':'Create a Forma3D account and verify your email'}, then accept or decline the invitation:\n${link.href}\n\nThis invitation expires in 7 days. If you did not expect it, ignore this email.`})});
+      const response = await fetchEmail('https://api.brevo.com/v3/smtp/email',{
+        method:'POST',signal:AbortSignal.timeout(15000),
+        headers:{'api-key':env.BREVO_API_KEY,'Accept':'application/json','Content-Type':'application/json'},
+        body:JSON.stringify({
+          sender:{name:'Forma3D',email:senderEmail},to:[{email}],
+          subject:'You have been invited to a Forma3D project',
+          textContent:`${inviterName} invited you to "${project.data.name}" as ${input.role}.\n\n${existing?'Sign in':'Create a Forma3D account and verify your email'}, then accept or decline the invitation:\n${link.href}\n\nThis invitation expires in 7 days. If you did not expect it, ignore this email.`,
+          headers:{IdempotencyKey:`forma-invitation-${invitationId}`}
+        })
+      });
       const result = await response.json().catch(()=>null);
-      if (!response.ok || !result?.id) throw new Error('delivery');
+      if (!response.ok || typeof result?.messageId!=='string' || !result.messageId.trim()) throw new Error('delivery');
       // Provider acceptance is not proof of inbox delivery. No account-existence flag.
       return reply(200);
     } catch {

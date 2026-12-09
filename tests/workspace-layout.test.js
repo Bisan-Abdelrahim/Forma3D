@@ -21,6 +21,6 @@ test('compact navigation preserves routes, account access and logout without fab
  assert.ok(markup.includes('href="/editor/demo"'));assert.ok(markup.includes('href="/profile"'));
  assert.ok(markup.includes('data-logout'));assert.ok(markup.includes('data-project-count="all" hidden'));
  assert.ok(!markup.includes('<script>'));assert.ok(markup.includes('aria-current="page"'));
- const tabs=accountTabs('security');assert.ok(tabs.includes('href="/settings" data-route aria-current="page"'));
- assert.ok(tabs.includes('href="/profile"'));assert.ok(tabs.includes('aria-label="Account sections"'));
+ const tabs=accountTabs('security');assert.ok(tabs.includes('href="/settings?tab=security" data-route aria-current="page"'));
+ assert.ok(tabs.includes('href="/settings"'));assert.ok(tabs.includes('Edit profile'));assert.ok(tabs.includes('aria-label="Account sections"'));
 });

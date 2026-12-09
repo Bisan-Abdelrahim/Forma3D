@@ -4,6 +4,9 @@ import { mountPageMotion } from '../components/PageMotion.js';
 import {mountNotificationBell} from '../components/NotificationBell.js';
 export function matchRoute(pathname) {
   const path = pathname.replace(/\/$/, '') || '/';
+  if(path==='/explore')return{path,params:{}};
+  const publicRoute=/^\/(u|view)\/([^/]+)$/.exec(path);
+  if(publicRoute){try{return{path:publicRoute[1]==='u'?'/u/:username':'/view/:projectId',params:{[publicRoute[1]==='u'?'username':'projectId']:decodeURIComponent(publicRoute[2])}};}catch{return{path:'404',params:{}};}}
   if (['/','/login','/register','/invitation','/forgot-password','/reset-password','/dashboard','/projects','/profile','/settings','/gallery'].includes(path)) return { path, params: {} };
   const gallery=/^\/gallery\/([^/]+)$/.exec(path);
   if(gallery){try{return{path:'/gallery/:id',params:{id:decodeURIComponent(gallery[1])}};}catch{return{path:'404',params:{}};}}

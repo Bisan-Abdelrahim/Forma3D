@@ -24,17 +24,17 @@ function backend({existing=true,owner=true,confirmed=true,limited=false,createEr
   rpc:async(name,args)=>{calls.push({name,args});if(name==='owns_project')return{data:owner};if(name==='reserve_project_invitation_send'||name==='reserve_collaboration_search')return{data:!limited};if(name==='create_project_invitation'){created=args;return{data:I,error:createError&&new Error(createError)};}if(name==='revoke_project_invitation')return{data:!revokeError,error:revokeError?new Error('denied'):null};throw new Error(name);},
   from(table){assert.ok(['projects','profiles'].includes(table));const q={select(){return q;},eq(){return q;},single:async()=>({data:table==='projects'?{name:'Product study'}:{username:'owner',full_name:'Project Owner'}})};return q;}};
  const admin={rpc:async(name,args)=>{calls.push({name,args,admin:true});assert.equal(name,'forma_invitation_account_lookup');return{data:existing?[{id:I,username:'invited',full_name:'Invited Person',email:'invited@example.com'}]:[],error:lookupError?new Error('lookup unavailable'):null};}};
- const env={APP_BASE_URL:'https://forma.example',SUPABASE_URL:'https://project.supabase.co',SUPABASE_ANON_KEY:'public',SUPABASE_SERVICE_ROLE_KEY:'private',RESEND_API_KEY:'resend-secret',INVITATION_FROM_EMAIL:'Forma <invite@forma.example>'};
- const handler=invitationHandler({env,createClient(url,key,options){if(key==='private'){assert.equal(options.global,undefined);return admin;}assert.match(options.global.headers.Authorization,/^Bearer /);return caller;},fetchEmail:async(url,request)=>{emails.push(JSON.parse(request.body));assert.equal(url,'https://api.resend.com/emails');if(delivery==='timeout')throw new Error('timeout');return Response.json(delivery==='ok'?{id:'mail-1'}:{error:'provider secret failure'},{status:delivery==='ok'?200:500});}});
+ const env={APP_BASE_URL:'https://forma.example',SUPABASE_URL:'https://project.supabase.co',SUPABASE_ANON_KEY:'public',SUPABASE_SERVICE_ROLE_KEY:'private',BREVO_API_KEY:'test-only-brevo-key',INVITATION_FROM_EMAIL:'Forma <invite@forma.example>'};
+ const handler=invitationHandler({env,createClient(url,key,options){if(key==='private'){assert.equal(options.global,undefined);return admin;}assert.match(options.global.headers.Authorization,/^Bearer /);return caller;},fetchEmail:async(url,request)=>{emails.push(JSON.parse(request.body));assert.equal(url,'https://api.brevo.com/v3/smtp/email');assert.equal(request.headers['api-key'],env.BREVO_API_KEY);assert.equal(request.headers.Authorization,undefined);assert.equal(request.headers.Accept,'application/json');assert.equal(request.headers['Content-Type'],'application/json');if(delivery==='timeout')throw new Error('timeout');if(delivery==='malformed')return new Response('invalid JSON',{status:201});if(delivery==='missingId')return Response.json({id:'wrong-provider-field'},{status:201});if(delivery==='blankId')return Response.json({messageId:' '},{status:201});if(typeof delivery==='number')return Response.json({code:'provider_error',message:'sensitive provider detail'},{status:delivery});return Response.json(delivery==='ok'?{messageId:'<mail-1@brevo.example>'}:{code:'provider_error',message:'sensitive provider detail'},{status:delivery==='ok'?201:500});}});
  const request=(body={projectId:P,email:' INVITED@Example.com ',role:'editor'},headers={})=>handler(new Request('https://edge.example',{method:'POST',headers:{authorization:'Bearer caller-jwt',origin:env.APP_BASE_URL,...headers},body:JSON.stringify(body)}));
- return{request,calls,emails,get created(){return created;}};
+ return{request,calls,emails,env,get created(){return created;}};
 }
 
 test('Edge uses caller JWT for invitation RPC, hashes server token, and never returns account existence or tokens',async()=>{
  for(const existing of [true,false]){
   const b=backend({existing}),response=await b.request();assert.equal(response.status,200);assert.deepEqual(await response.json(),{sent:true});
   assert.equal(b.created.p_invitee_email,'invited@example.com');assert.match(b.created.p_token_hash,/^[a-f0-9]{64}$/);
-  const link=new URL(b.emails[0].text.match(/https:\/\/forma\.example\/invitation[^\s]+/)[0]);
+  const link=new URL(b.emails[0].textContent.match(/https:\/\/forma\.example\/invitation[^\s]+/)[0]);
   const params=new URLSearchParams(link.hash.slice(1));assert.equal(params.get('flow'),existing?'login':'register');
   assert.equal(await hashToken(params.get('token')),b.created.p_token_hash);assert.equal(link.search,'');
   assert.equal(b.calls.find(c=>c.name==='create_project_invitation').admin,undefined);
@@ -65,6 +65,48 @@ test('email rejection and timeout revoke newly created invitation without false 
  }
  const b=backend({delivery:'failure',revokeError:true});assert.match((await (await b.request()).json()).error,/Review collaborators/);
  const unavailable=backend({lookupError:true});assert.equal((await unavailable.request()).status,503);assert.equal(unavailable.created,undefined);
+});
+
+test('Brevo request uses Forma3D sender, recipient objects, secure content and messageId contract',async()=>{
+ for(const sender of ['invite@forma.example','Previous name <invite@forma.example>']){
+  const b=backend();b.env.INVITATION_FROM_EMAIL=sender;
+  const response=await b.request();assert.equal(response.status,200);
+  const mail=b.emails[0];assert.deepEqual(mail.sender,{name:'Forma3D',email:'invite@forma.example'});
+  assert.deepEqual(mail.to,[{email:'invited@example.com'}]);
+  assert.equal(mail.headers.IdempotencyKey,`forma-invitation-${I}`);
+  assert.equal(mail.from,undefined);assert.equal(mail.text,undefined);
+  assert.match(mail.textContent,/Project Owner/);assert.match(mail.textContent,/Product study/);
+  assert.match(mail.textContent,/https:\/\/forma\.example\/invitation#token=/);
+  assert.deepEqual(await response.json(),{sent:true});
+ }
+});
+
+test('Brevo HTTP errors and invalid success bodies never report sending success or leak provider details',async()=>{
+ for(const delivery of [400,401,403,429,500,503,'malformed','missingId','blankId']){
+  const b=backend({delivery});const response=await b.request();assert.equal(response.status,502);
+  const body=await response.json();assert.equal(body.sent,undefined);assert.match(body.error,/revoked/);
+  assert.ok(!JSON.stringify(body).includes('sensitive provider detail'));
+  assert.equal(b.calls.filter(call=>call.name==='revoke_project_invitation').length,1);
+ }
+});
+
+test('missing Brevo key or invalid sender fails before creation while search still works',async()=>{
+ const b=backend();delete b.env.BREVO_API_KEY;
+ assert.equal((await b.request()).status,503);assert.equal(b.created,undefined);assert.equal(b.emails.length,0);
+ assert.equal((await b.request({action:'search',projectId:P,query:'invited'})).status,200);
+ const invalid=backend();invalid.env.INVITATION_FROM_EMAIL='invalid sender';
+ assert.equal((await invalid.request()).status,503);assert.equal(invalid.created,undefined);
+});
+
+test('alias-only migration records the live correction without changing the function contract or schema',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const old=await readFile(new URL('../supabase/migrations/20261206_simplified_invitations.sql',import.meta.url),'utf8');
+ const sql=await readFile(new URL('../supabase/migrations/20261208_invitation_row_alias.sql',import.meta.url),'utf8');
+ const body=/function public\.get_project_collaborator_invitations\(p_project_id uuid\)([\s\S]*?)end; \$\$;/;
+ assert.equal(sql.match(body)[1],old.match(body)[1].replace(/to_jsonb\(found\)/,'to_jsonb(invitation_row)').replace(/\) found\)/,') invitation_row)'));
+ assert.match(sql,/create or replace function public\.get_project_collaborator_invitations/);
+ const statements=sql.replace(/--[^\n]*/g,'');
+ assert.ok(!/\b(?:create table|alter table|drop table|grant|revoke)\b/i.test(statements));
 });
 
 test('recipient calls only public invitation RPCs and leaves verified-email/status enforcement to server',async()=>{
@@ -147,7 +189,7 @@ test('owner search returns only safe profile fields, no emails, and does not cre
 test('selected account ID resolves its address on server and emails contain real inviter, project and assigned role',async()=>{
  const b=backend();assert.equal((await b.request({projectId:P,userId:I,email:'attacker@example.com',role:'viewer'})).status,200);
  assert.equal(b.created.p_invitee_email,'invited@example.com');assert.equal(b.created.p_role,'viewer');
- assert.deepEqual(b.emails[0].to,['invited@example.com']);assert.match(b.emails[0].text,/Project Owner/);assert.match(b.emails[0].text,/Product study/);assert.match(b.emails[0].text,/viewer/);
+ assert.deepEqual(b.emails[0].to,[{email:'invited@example.com'}]);assert.match(b.emails[0].textContent,/Project Owner/);assert.match(b.emails[0].textContent,/Product study/);assert.match(b.emails[0].textContent,/viewer/);
  const missing=backend({existing:false});assert.equal((await missing.request({projectId:P,userId:I,role:'editor'})).status,400);assert.equal(missing.created,undefined);
 });
 

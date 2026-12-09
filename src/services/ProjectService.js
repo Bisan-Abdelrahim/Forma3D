@@ -4,7 +4,7 @@ export class ProjectService {
   constructor({ client, auth, provider = getSupabaseClient } = {}) { this.provider=()=>client??provider(); this.auth=auth; this.storageMode='supabase'; }
   async user() { return this.auth.requireUser(); }
   async map(row,user) {
-    const role = row.owner_id===user.id ? 'owner' : row.project_members?.find(member=>member.user_id===user.id)?.role;
+    const role = row.owner_id===user.id ? 'owner' : row.project_members?.find(member=>member.user_id===user.id)?.role??(row.visibility==='public'?'public-viewer':undefined);
     let thumbnailUrl=null;
     if (row.thumbnail_path?.startsWith(`${row.id}/`)) {
       const {data,error}=await this.provider().storage.from('forma-projects').createSignedUrl(row.thumbnail_path,900);
@@ -14,7 +14,7 @@ export class ProjectService {
   }
   async list({search='',filter='all',sort='recent'}={}) {
     const user=await this.user();
-    let query=this.provider().from('projects').select(columns);
+    let query=this.provider().from('my_projects').select('*');
     if (filter==='personal') query=query.eq('owner_id',user.id);
     if (filter==='shared') query=query.neq('owner_id',user.id);
     if (search.trim()) query=query.ilike('name',`%${search.trim().replace(/[%_\\]/g,'\\$&')}%`);
@@ -72,5 +72,9 @@ export class ProjectService {
     const {data,error}=await this.provider().from('project_activity_logs').select('id,action_type,created_at').order('created_at',{ascending:false}).limit(6);
     if (error) throw error;
     return data.map(row=>({id:row.id,text:row.action_type,at:row.created_at}));
+  }
+  async visibility(id,visibility){
+    if(!['private','public'].includes(visibility))throw new Error('Invalid visibility.');
+    await this.user();const{data,error}=await this.provider().rpc('set_project_visibility',{p_project_id:id,p_visibility:visibility});if(error)throw error;return data;
   }
 }

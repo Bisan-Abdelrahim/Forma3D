@@ -45,6 +45,7 @@ test('hardening migration executes against the original schema and enforces the 
   await db.exec(await readFile(new URL('../supabase/migrations/20261121_scene_commit.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../supabase/migrations/20261123_scene_commit_hardening.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../supabase/migrations/20261207_allow_cadsolid_scene_objects.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../supabase/migrations/20261209_public_projects.sql',import.meta.url),'utf8'));
   await db.query('insert into auth.users(id) values ($1),($2),($3),($4)',[A,B,C,D]);
   const as=async(user,fn,role='authenticated')=>db.transaction(async tx=>{
    await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[user??'']);
@@ -102,7 +103,7 @@ test('hardening migration executes against the original schema and enforces the 
     getSession:async()=>({data:{session:user?{user:{id:user}}:null},error:null}),
     getUser:async()=>({data:{user:user?{id:user}:null},error:null})
    },from(table){
-    assert.equal(table,'projects');let payload,returning=false,single=false;const filters=[];
+    assert.ok(['projects','my_projects'].includes(table));let payload,returning=false,single=false;const filters=[];
     const query={insert(value){payload=value;return query;},select(){returning=true;return query;},
      eq(key,value){assert.ok(['id','owner_id'].includes(key));filters.push([key,value]);return query;},
      order(){return query;},limit(){return query;},single(){single=true;return query;},maybeSingle(){single=true;return query;},
@@ -114,7 +115,7 @@ test('hardening migration executes against the original schema and enforces the 
         entries.map(([,value])=>typeof value==='object'&&value!==null?JSON.stringify(value):value));
        return{data:returning?result.rows[0]:null,error:null};
       }
-      const result=await tx.query(`select p.*,(select coalesce(jsonb_agg(jsonb_build_object('user_id',m.user_id,'role',m.role)),'[]') from public.project_members m where m.project_id=p.id) as project_members from public.projects p${filters.length?' where '+filters.map(([key],i)=>`p.${key}=$${i+1}`).join(' and '):''}`,filters.map(([,value])=>value));
+      const result=await tx.query(`select p.*,(select coalesce(jsonb_agg(jsonb_build_object('user_id',m.user_id,'role',m.role)),'[]') from public.project_members m where m.project_id=p.id) as project_members from public.${table} p${filters.length?' where '+filters.map(([key],i)=>`p.${key}=$${i+1}`).join(' and '):''}`,filters.map(([,value])=>value));
       return{data:single?result.rows[0]??null:result.rows,error:null};
      }).catch(error=>({data:null,error})).then(resolve,reject);}
     };return query;

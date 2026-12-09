@@ -14,6 +14,7 @@ export function safeRedirect(value) {
   if(typeof value!=='string'||!value.startsWith('/')||value.startsWith('//')||/[\\\u0000-\u0020]/.test(value))return '/dashboard';
   const url=new URL(value,'https://forma.invalid');
   if(url.origin==='https://forma.invalid'&&url.pathname==='/invitation')return '/invitation';
+  if(url.origin==='https://forma.invalid'&&(/^\/explore$/.test(url.pathname)||/^\/(u|view)\/[a-zA-Z0-9_-]+$/.test(url.pathname)))return url.pathname;
   return url.origin==='https://forma.invalid'&&(/^\/(dashboard|projects|profile|settings)$/.test(url.pathname)||/^\/editor\/[a-zA-Z0-9-]+$/.test(url.pathname))?url.pathname+url.search+url.hash:'/dashboard';
 }
 export function authErrorMessage(error) {
@@ -47,8 +48,9 @@ export class AuthService {
   async requireUser() { const user = await this.getCurrentUser(); if (!user) throw new Error('Please sign in to continue.'); return user; }
   async getProfile() {
     const user = await this.requireUser();
-    const { data, error } = await this.provider().from('profiles').select('id,username,full_name,avatar_path').eq('id',user.id).single();
+    const { data, error } = await this.provider().rpc('get_my_forma_profile');
     if (error) throw error;
+    if(!data||data.id!==user.id)throw new Error('Your profile is unavailable or your account changed.');
     return data;
   }
   async completeProfile(user) {

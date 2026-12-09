@@ -18,11 +18,16 @@ import { mountRecovery } from './pages/RecoveryPage.js';
 import { mountGallery } from './pages/GalleryPage.js';
 import {CollaborationService} from './services/CollaborationService.js';
 import {mountInvitation} from './pages/InvitationPage.js';
+import {PublicProjectService} from './services/PublicProjectService.js';
+import {mountExplore} from './pages/ExplorePage.js';
+import {mountPublicProfile} from './pages/PublicProfilePage.js';
+import {mountPublicProject} from './pages/PublicProjectPage.js';
+import {CreatorService} from './services/CreatorService.js';
 
 const auth = new AuthService();
 const router = new Router({
   root: document.querySelector('#app'),
-  services: { projects: new ProjectService({auth}), auth, profiles:new ProfileService({auth}), conversations: new ConversationService({auth}), collaboration:new CollaborationService({auth}) },
+  services: { projects: new ProjectService({auth}), auth, profiles:new ProfileService({auth}), creators:new CreatorService({auth}), conversations: new ConversationService({auth}), collaboration:new CollaborationService({auth}), publicProjects:new PublicProjectService({auth}) },
   routes: {
     '/': { title:'Ideas take shape here', mount:mountLanding },
     '/login': { title:'Log in', mount:mountAuth },
@@ -33,6 +38,9 @@ const router = new Router({
     '/gallery': { title:'Gallery', mount:mountGallery },
     '/gallery/:id': { title:'Gallery item', mount:mountGallery },
     '/dashboard': { title:'Overview', protected:true, mount:mountDashboard },
+    '/explore':{title:'Explore',protected:true,mount:mountExplore},
+    '/u/:username':{title:'Public profile',protected:true,mount:mountPublicProfile},
+    '/view/:projectId':{title:'Public project',protected:true,mount:mountPublicProject},
     '/projects': { title:'My projects', protected:true, mount:mountProjects },
     '/profile': { title:'My profile', protected:true, mount:mountProfile },
     '/settings': { title:'Account settings', protected:true, mount:mountSettings },

@@ -34,6 +34,14 @@ export function projectDialog({ root, projects, signal, onCreated, onRemoved, on
       finally{busy=false;if(!signal.aborted)button.disabled=false;}
     },{signal});dialog.showModal();
   };
+  const openVisibility=async id=>{
+    if(busy)return;const project=await projects.get(id);if(signal.aborted||project?.role!=='owner')return;opener=document.activeElement;
+    dialog.innerHTML='<form><div class="p-dialog-heading"><h2 id="project-dialog-title">Project visibility</h2><button type="button" data-close aria-label="Close">×</button></div><label>Visibility<select name="visibility"><option value="private">Private — owner and collaborators</option><option value="public">Public — all signed-in Forma3D users</option></select></label><p>Public sharing exposes the latest saved scene and preview. Members, invitations and private version history remain private. Downloaded copies cannot be recalled.</p><p id="dialog-message" role="status"></p><footer><button type="button" class="p-button p-secondary" data-close>Cancel</button><button class="p-button p-primary" type="submit">Save visibility</button></footer></form>';
+    const form=dialog.querySelector('form');form.elements.visibility.value=project.visibility||'private';
+    form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;busy=true;const button=form.querySelector('[type=submit]');button.disabled=true;
+      try{await projects.visibility(project.id,form.elements.visibility.value);if(signal.aborted)return;busy=false;close();await onUpdated();}catch(error){if(!signal.aborted)dialog.querySelector('#dialog-message').textContent=authErrorMessage(error);}finally{busy=false;if(!signal.aborted)button.disabled=false;}
+    },{signal});dialog.showModal();
+  };
   dialog.addEventListener('click',event=>{if(event.target.closest('[data-close]'))close();},{signal});
   root.addEventListener('keydown',event=>{const menu=event.target.closest('.p-action-menu');if(event.key==='Escape'&&menu){menu.open=false;menu.querySelector('summary').focus();event.preventDefault();}},{signal});
   root.addEventListener('pointerdown',event=>{for(const menu of root.querySelectorAll('.p-action-menu[open]'))if(!menu.contains(event.target))menu.open=false;},{signal});
@@ -42,6 +50,7 @@ export function projectDialog({ root, projects, signal, onCreated, onRemoved, on
     if(event.target.closest('[data-create-project]'))run(openForm());
     const remove=event.target.closest('[data-remove]');if(remove)run(openRemove(remove.dataset.remove));
     const edit=event.target.closest('[data-edit]');if(edit)run(openForm(edit.dataset.edit));
+    const visibility=event.target.closest('[data-visibility]');if(visibility)run(openVisibility(visibility.dataset.visibility));
   },{signal});
   return{openCreate:()=>openForm(),dispose(){if(dialog.open)dialog.close();dialog.remove();}};
 }

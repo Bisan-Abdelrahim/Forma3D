@@ -9,8 +9,8 @@ export function invitationInboxMarkup(rows){
   return rows.length?rows.map(row=>{
     const id=row.invitation_id??row.id,status=invitationStatus(row);
     const inviter=row.inviter_full_name||row.inviter_name||row.invited_by_name||row.inviter_username||'Project owner';
-    return `<article class="p-collab-row"><div><strong>${escapeHTML(row.project_name||'Project invitation')}</strong><p>From ${escapeHTML(inviter)} · ${escapeHTML(row.role)}</p><small>Invited ${dateLabel(row.created_at)} · Expires ${dateLabel(row.expires_at)} · ${escapeHTML(status)}</small></div>${status==='pending'&&id?`<button class="p-button p-primary" data-invite-accept="${escapeHTML(id)}">Accept</button><button class="p-button p-secondary" data-invite-decline="${escapeHTML(id)}">Decline</button>`:''}</article>`;
-  }).join(''):'<p>No invitations to show.</p>';
+    return `<article class="p-collab-row p-invitation-row">${avatar({full_name:inviter})}<div class="p-invitation-copy"><p class="p-invitation-from">${escapeHTML(inviter)} invited you</p><strong>${escapeHTML(row.project_name||'Project invitation')}</strong><small><span class="p-invitation-role">${escapeHTML(row.role)}</span> · ${dateLabel(row.created_at)}</small><small>Expires ${dateLabel(row.expires_at)} · ${escapeHTML(status)}</small></div>${status==='pending'&&id?`<div class="p-invitation-actions"><button class="p-button p-primary" data-invite-accept="${escapeHTML(id)}">Accept</button><button class="p-button p-secondary" data-invite-decline="${escapeHTML(id)}">Decline</button></div>`:''}</article>`;
+  }).join(''):'<div class="p-inbox-empty"><span aria-hidden="true">✓</span><strong>You’re all caught up</strong><p>New project invitations will appear here.</p></div>';
 }
 export async function mountInvitationInbox({container,service,signal,onAccepted,onCount=()=>{}}){
   if(!container||!service)return;

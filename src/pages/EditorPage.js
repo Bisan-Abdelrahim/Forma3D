@@ -1,8 +1,9 @@
 import { publicHeader, emptyState } from '../components/Shell.js';
-export async function mountEditor({root,services,params,signal}){
+export async function mountEditor({root,services,params,signal,router}){
   const demo=params.projectId==='demo';
   const project=demo?{name:'Demo workspace'}:await services.projects.get(params.projectId);
   if(signal.aborted)return;
+  if(project?.role==='public-viewer')return router.navigate(`/view/${encodeURIComponent(project.id)}`,{replace:true});
   if(!project){
     document.documentElement.className=document.body.className='platform-route';root.className='platform-app';
     root.innerHTML=`${publicHeader()}<main id="main-content" class="p-container p-missing">${emptyState('Project not accessible.','It may have been removed, or your account does not have permission.','<a class="p-button p-primary" href="/projects" data-route>My projects</a>')}</main>`;return;

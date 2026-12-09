@@ -70,7 +70,7 @@ test('password reset uses Supabase recovery and refuses ordinary or switched-acc
 
 function profileClient(){
  const writes=[],uploads=[];let row={id:A,full_name:'Real Profile',username:'real_user',avatar_path:null,created_at:'2026-01-01'};
- return{writes,uploads,from(table){assert.equal(table,'profiles');let values,filter;
+ return{writes,uploads,rpc:async name=>{assert.equal(name,'get_my_forma_profile');return{data:{...row},error:null};},from(table){assert.equal(table,'profiles');let values,filter;
   const q={select(){return q;},eq(key,id){assert.equal(key,'id');filter=id;return q;},single(){return q;},update(input){values=input;return q;},then(resolve,reject){return Promise.resolve().then(()=>{assert.equal(filter,A);if(values){writes.push(values);row={...row,...values};}return{data:{...row},error:null};}).then(resolve,reject);}};return q;
  },storage:{from(bucket){assert.equal(bucket,'forma-assets');return{upload:async(path,file,options)=>{uploads.push({path,file,options});return{error:null};},createSignedUrl:async(path)=>({data:{signedUrl:`https://storage.example.invalid/${path}`},error:null})};}}};
 }
