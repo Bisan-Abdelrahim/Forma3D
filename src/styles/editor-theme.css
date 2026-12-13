@@ -36,8 +36,10 @@ body.editor-route { background:#233647;color:#f5efeb; }
 .editor-route #ai-status { background:#314d60;border-color:#567c8d80;color:#e2ebf0; }
 .editor-route .ai-composer { background:#233647;border-color:#7898aa; }
 .editor-route #scad-panel .ai-composer { display:grid; gap:8px; }
-.editor-route #scad-file,.editor-route #scad-source { width:100%; min-width:0; }
-.editor-route #scad-source { resize:vertical; font-family:monospace; }
+.editor-route #scad-file,.editor-route #scad-source,.editor-route #scad-manifest { width:100%; min-width:0; }
+.editor-route #scad-source,.editor-route #scad-manifest { resize:vertical; font-family:monospace; }
+.editor-route #scad-design-controls:not([hidden]),.editor-route #scad-parameters { display:grid; gap:6px; min-width:0; }
+.editor-route #scad-parameters label { display:grid; gap:3px; }
 .editor-route #scad-status { margin:0; overflow-wrap:anywhere; }
 .editor-route #ai-instruction { color:#f5efeb; }
 .editor-route #ai-send { background:#c8d9e6;color:#2f4156; }

@@ -214,3 +214,15 @@ class ScadHttpTests(unittest.TestCase):
                 self.assertEqual(body, {"code": "timeout", "error": "Timed out", "execution": {"exit_code": 1}})
                 with scad_http.preview_slot:
                     self.assertEqual(self.request(payload=source)[2]["code"], "busy")
+
+    def test_design_routes_to_assembly_executor_with_overrides(self):
+        design = {"name": "Test assembly"}
+        overrides = {"span": 12}
+        fixture = {"design": design, "components": [], "execution": {"engine": "openscad"}}
+        with (
+            patch.dict(os.environ, {"FORMA3D_ENABLE_SCAD_PREVIEW": "1"}),
+            patch.object(scad_http, "run_design", return_value=fixture) as render,
+        ):
+            self.assertEqual(self.request(payload={"design": design, "overrides": overrides})[2], fixture)
+            render.assert_called_once_with(design, overrides)
+            self.assertEqual(self.request(payload={"design": design, "source": "cube(1);"})[0], 400)

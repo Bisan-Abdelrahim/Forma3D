@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { AdaptiveWorkspace } from './AdaptiveWorkspace.js';
 
 export class SceneViewport {
   constructor(editor) { this.editor = editor; }
@@ -48,10 +49,8 @@ export class SceneViewport {
     this.controls.enableDamping = true;
     this.controls.enableZoom = true;
     this.controls.enablePan = true;
-    this.grid = new THREE.GridHelper(20, 20);
-    this.grid.position.y = -1;
-    this.scene.add(this.grid);
-    this.scene.add(new THREE.AxesHelper(3));
+    this.workspace = new AdaptiveWorkspace(this);
+    this.workspace.setup();
   }
 
   resizeRenderer = () => {
@@ -89,6 +88,7 @@ export class SceneViewport {
     if (this.controls.enabled) {
       this.controls.update();
     }
+    this.workspace.update(performance.now());
 
     this.editor.skewTool?.update();
     this.editor.taperTool?.update();

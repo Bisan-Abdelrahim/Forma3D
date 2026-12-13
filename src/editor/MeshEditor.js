@@ -7,6 +7,7 @@ import {
   isIndependentQuadMesh
 } from './MeshTopology.js';
 import * as THREE from 'three';
+import { viewHeightAt } from './AdaptiveWorkspace.js';
 
 export class MeshEditor {
   constructor(editor) {
@@ -450,6 +451,28 @@ export class MeshEditor {
       this.vertexMarkers.push(marker);
     }
   };
+
+  updateWorkspaceMarkers(camera, viewportHeight) {
+    const object = this.editor.state.selectedObject;
+    if (!object?.isMesh || !this.vertexMarkers.length) return;
+    object.updateWorldMatrix(true, false);
+    this.markerCenter ??= new THREE.Vector3();
+    this.markerDirection ??= new THREE.Vector3();
+    this.markerWorldScale ??= new THREE.Vector3();
+    if (!object.geometry.boundingSphere) object.geometry.computeBoundingSphere();
+    this.markerCenter.copy(object.geometry.boundingSphere.center).applyMatrix4(object.matrixWorld);
+    camera.getWorldDirection(this.markerDirection);
+    const depth = this.markerCenter.sub(camera.position).dot(this.markerDirection);
+    if (depth <= 0 && camera.isPerspectiveCamera) return;
+    object.getWorldScale(this.markerWorldScale);
+    const worldScale = Math.max(...this.markerWorldScale.toArray().map(Math.abs), 1e-6);
+    const markerRadius = this.vertexMarkerGeometry.parameters.radius;
+    const scale = viewHeightAt(camera, depth) / viewportHeight * 4 / (worldScale * markerRadius);
+    if (!Number.isFinite(scale) || scale <= 0 || Math.abs(scale / this.activeMarkerScale - 1) < 0.08) return;
+    this.activeMarkerScale = scale;
+    for (const vertex of this.vertexMarkers) vertex.scale.setScalar(scale);
+    for (const edge of this.edgeMarkers) edge.scale.set(scale, edge.scale.y, scale);
+  }
 
   updateEdgeMarkers = () => {
     for (const edge of this.edgeMarkers) {

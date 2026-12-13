@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { frameWorkspaceObjects, viewHeightAt } from './AdaptiveWorkspace.js';
 
 export class ViewService {
   constructor(editor) {
@@ -52,7 +53,10 @@ export class ViewService {
     v.controls.enableDamping = false;
     v.controls.update();
     const target = v.controls.target.clone();
-    const distance = Math.max(v.camera.position.distanceTo(target), 5);
+    const previousDistance = Math.max(v.camera.position.distanceTo(target), 0.005);
+    const apparentHeight = viewHeightAt(v.camera, previousDistance);
+    const perspectiveSlope = 2 * Math.tan(THREE.MathUtils.degToRad(v.perspectiveCamera.getEffectiveFOV() / 2));
+    const distance = preset === 'perspective' ? apparentHeight / perspectiveSlope : previousDistance;
     let camera;
     if (preset === 'perspective') {
       camera = v.perspectiveCamera;
@@ -61,7 +65,7 @@ export class ViewService {
     } else {
       const directions = { front: [0,0,1], back: [0,0,-1], left: [-1,0,0], right: [1,0,0], top: [0,1,0], bottom: [0,-1,0] };
       camera = v.orthographicCamera;
-      v.orthoHeight = Math.max(2, 2 * distance * Math.tan(THREE.MathUtils.degToRad(v.perspectiveCamera.fov / 2)));
+      v.orthoHeight = apparentHeight;
       camera.zoom = 1;
       camera.up.set(0, preset === 'top' || preset === 'bottom' ? 0 : 1, preset === 'top' ? -1 : preset === 'bottom' ? 1 : 0);
       camera.position.copy(target).add(new THREE.Vector3(...directions[preset]).multiplyScalar(distance));
@@ -72,42 +76,13 @@ export class ViewService {
     v.transformControls.camera = camera;
     camera.lookAt(target);
     v.controls.target.copy(target);
+    v.resizeRenderer();
+    v.workspace?.update(performance.now(), true);
     v.controls.update();
     v.controls.enableDamping = damping;
-    v.resizeRenderer();
   }
-  frameSelected = () => {
-    if (this.busy() || !this.editor.state.selectedObjects.length) return;
-    const box = new THREE.Box3();
-    for (const object of this.editor.state.selectedObjects) box.expandByObject(object);
-    if (box.isEmpty()) return;
-    const sphere = box.getBoundingSphere(new THREE.Sphere());
-    const v = this.editor.viewport, camera = v.camera;
-    const radius = Math.max(sphere.radius, 0.1);
-    const direction = camera.position.clone().sub(v.controls.target).normalize();
-    if (!direction.lengthSq()) direction.set(1, 0.8, 1).normalize();
-    const damping = v.controls.enableDamping;
-    v.controls.enableDamping = false;
-    v.controls.update();
-    v.controls.target.copy(sphere.center);
-    if (camera.isPerspectiveCamera) {
-      const halfVertical = THREE.MathUtils.degToRad(camera.fov / 2);
-      const halfHorizontal = Math.atan(Math.tan(halfVertical) * camera.aspect);
-      const distance = radius / Math.sin(Math.min(halfVertical, halfHorizontal)) * 1.2;
-      camera.position.copy(sphere.center).addScaledVector(direction, distance);
-      camera.far = Math.max(1000, distance + radius * 4);
-    } else {
-      const aspect = Math.max(0.01, this.editor.ui.viewport.clientWidth / this.editor.ui.viewport.clientHeight);
-      v.orthoHeight = radius * 2.4 / Math.min(1, aspect);
-      camera.zoom = 1;
-      const distance = radius * 3 + 5;
-      camera.position.copy(sphere.center).addScaledVector(direction, distance);
-      camera.far = Math.max(1000, distance + radius * 4);
-    }
-    camera.lookAt(sphere.center);
-    camera.updateProjectionMatrix();
-    v.resizeRenderer();
-    v.controls.update();
-    v.controls.enableDamping = damping;
+  frameObjects = (objects) => {
+    if (!this.busy() && objects.length) frameWorkspaceObjects(this.editor, objects);
   };
+  frameSelected = () => this.frameObjects(this.editor.state.selectedObjects);
 }

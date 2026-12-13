@@ -1,4 +1,5 @@
 // Shared JSON validation; no Three.js, DOM, network or credentials.
+import { validateScadScene } from './scadSceneValidation.js';
 const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUUID=value=>typeof value==='string'&&uuidPattern.test(value);
 
@@ -38,5 +39,6 @@ export function validateScene(scene) {
   if (!Number.isSafeInteger(scene.nextObjectId)||scene.nextObjectId<=Math.max(0,...ids)||!scene.nameCounts||['Cube','Sphere','Cylinder','Group'].some(type=>!Number.isSafeInteger(scene.nameCounts[type])||scene.nameCounts[type]<0)||(scene.nameCounts.CADSolid!==undefined&&(!Number.isSafeInteger(scene.nameCounts.CADSolid)||scene.nameCounts.CADSolid<0))) throw new Error('Invalid scene counters.');
   if(scene.camera&&(!finiteArray(scene.camera.position,3)||!finiteArray(scene.camera.up,3)||!finiteArray(scene.camera.target,3)||!Number.isFinite(scene.camera.zoom)||scene.camera.zoom<=0||!Number.isFinite(scene.camera.orthoHeight)||scene.camera.orthoHeight<=0))throw new Error('Invalid camera state.');
   if(scene.camera&&((scene.camera.near!==undefined&&(!Number.isFinite(scene.camera.near)||scene.camera.near<=0))||(scene.camera.far!==undefined&&(!Number.isFinite(scene.camera.far)||scene.camera.far<=(scene.camera.near??0)))||(scene.camera.fov!=null&&(!Number.isFinite(scene.camera.fov)||scene.camera.fov<=0||scene.camera.fov>=180))))throw new Error('Invalid camera clipping planes.');
+  validateScadScene(scene.scad, scene.objects);
   return scene;
 }

@@ -30,6 +30,9 @@ export function serializeScene(editor) {
   const snapshot={format:'forma3d-scene',version:1,objects,nameCounts:{...editor.state.nameCounts},nextObjectId:editor.state.nextObjectId,
     selectedIds:editor.state.selectedObjects.map(object=>object.userData.editorId),
     camera:{near:camera.near,far:camera.far,fov:camera.isPerspectiveCamera?camera.fov:null,orthographic:!!camera.isOrthographicCamera,position:camera.position.toArray(),up:camera.up.toArray(),target:editor.viewport.controls.target?.toArray()??[0,0,0],zoom:camera.zoom,orthoHeight:editor.viewport.orthoHeight??10}};
+  if (editor.state.scadDesigns?.length) {
+    snapshot.scad = { version: 1, designs: structuredClone(editor.state.scadDesigns) };
+  }
   validateScene(snapshot); return snapshot;
 }
 export function restoreScene(editor,snapshot) {
@@ -52,6 +55,7 @@ export function restoreScene(editor,snapshot) {
   editor.selection.selectObject(null);
   for(const object of editor.state.objects){object.removeFromParent();object.geometry?.dispose();[object.material].flat().forEach(material=>material?.dispose());}
   editor.state.objects.length=0;
+  editor.state.scadDesigns=structuredClone(snapshot.scad?.designs??[]);
   built.forEach(object=>{editor.state.objects.push(object);editor.viewport.scene.add(object);});
   snapshot.objects.forEach((saved,index)=>{if(saved.parentId)built.find(object=>object.userData.persistentId===saved.parentId).add(built[index]);});
   for(const type of ['Cube','Sphere','Cylinder','Group']) editor.state.nameCounts[type]=snapshot.nameCounts[type];

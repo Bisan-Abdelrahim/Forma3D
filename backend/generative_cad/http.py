@@ -5,14 +5,16 @@ import logging
 from threading import BoundedSemaphore
 
 from .runner import MAX_SOURCE_BYTES, ScadError, run_preview
+from .design import run_design
 
 
-MAX_REQUEST_BYTES = 6 * MAX_SOURCE_BYTES + 128
+MAX_REQUEST_BYTES = 6 * MAX_SOURCE_BYTES + 96 * 1024
 preview_slot = BoundedSemaphore(1)
 ERROR_STATUSES = {
     "invalid_source": 400, "source_limit": 413, "external_dependency": 422,
     "executable_unavailable": 503, "timeout": 504, "output_limit": 422,
     "render_failed": 422, "empty_geometry": 422, "invalid_mesh": 422,
+    "invalid_manifest": 400, "invalid_parameter": 400,
 }
 
 
@@ -45,10 +47,11 @@ def post_preview(handler):
             return fail(handler, 400, "invalid_request", "Invalid OpenSCAD request JSON.")
         except TimeoutError:
             return fail(handler, 408, "request_timeout", "The OpenSCAD request took too long to upload.")
-        if not isinstance(body, dict) or set(body) != {"source"}:
-            return fail(handler, 400, "invalid_request", "Send exactly one source field.")
+        if not isinstance(body, dict) or set(body) not in ({"source"}, {"design"}, {"design", "overrides"}):
+            return fail(handler, 400, "invalid_request", "Send source or a design with optional overrides.")
         try:
-            result = run_preview(body["source"])
+            result = (run_preview(body["source"]) if "source" in body
+                      else run_design(body["design"], body.get("overrides", {})))
         except ScadError as error:
             return fail(handler, ERROR_STATUSES[error.code], error.code, str(error), error.execution)
         except OSError:

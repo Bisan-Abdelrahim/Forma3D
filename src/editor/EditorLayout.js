@@ -85,7 +85,7 @@ export function editorLayout(showCadPreview = false, showScadPreview = false) {
     </aside>
     <section class="viewport-column" aria-label="3D workspace">
       <div id="viewport"></div>
-      <footer class="viewport-footer"><p id="tool-status" role="status" aria-live="polite"></p><span><kbd>F</kbd> Frame selected</span></footer>
+      <footer class="viewport-footer"><p id="tool-status" role="status" aria-live="polite"></p><div id="workspace-grid">Grid: 1 mm</div><span><kbd>F</kbd> Frame selected</span></footer>
     </section>
     <aside class="inspector" aria-label="Selection and AI assistant">
       <div class="inspector-properties">
@@ -119,7 +119,20 @@ export function editorLayout(showCadPreview = false, showScadPreview = false) {
           <input id="scad-file" type="file" accept=".scad">
           <label for="scad-source">OpenSCAD source</label>
           <textarea id="scad-source" rows="8" spellcheck="false" maxlength="65536"></textarea>
+          <label for="scad-manifest">Design manifest (JSON, optional)</label>
+          <textarea id="scad-manifest" rows="5" spellcheck="false" maxlength="196608"></textarea>
           <button id="scad-generate" type="button">Generate Preview</button>
+          <div id="scad-design-controls" hidden>
+            <p id="scad-link-status"></p>
+            <div id="scad-parameters"></div>
+            <label><input id="scad-replace-edits" type="checkbox"> Replace manually edited geometry on apply</label>
+            <button id="scad-apply" type="button">Apply Parameters</button>
+            <button id="scad-detach" type="button">Detach Design</button>
+            <label for="scad-export-file">Design file</label>
+            <select id="scad-export-file"></select>
+            <button id="scad-download" type="button">Download</button>
+            <p class="ai-footnote">Saved public scenes include their linked design source.</p>
+          </div>
           <p id="scad-status" role="status" aria-live="polite"></p>
         </div>
       </details>` : ''}

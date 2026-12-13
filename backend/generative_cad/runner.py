@@ -120,7 +120,7 @@ def _file_size(path):
         return 0
 
 
-def _execute(executable, workspace, timeout):
+def _execute(executable, workspace, timeout, *, stl_limit=MAX_STL_BYTES, log_limit=MAX_LOG_BYTES):
     output = workspace / "preview.stl"
     log = workspace / "openscad.log"
     started = time.monotonic()
@@ -142,7 +142,7 @@ def _execute(executable, workspace, timeout):
         try:
             while True:
                 exit_code = process.poll()
-                if _file_size(output) > MAX_STL_BYTES or _file_size(log) > MAX_LOG_BYTES:
+                if _file_size(output) > stl_limit or _file_size(log) > log_limit:
                     failure = ("output_limit", "OpenSCAD exceeded its STL or diagnostic output limit.")
                     break
                 if exit_code is not None:
@@ -160,6 +160,7 @@ def _execute(executable, workspace, timeout):
         "duration_ms": round((time.monotonic() - started) * 1000),
         "exit_code": process.returncode,
         "stl_bytes": _file_size(output),
+        "log_bytes": _file_size(log),
     }
     if failure:
         raise ScadError(*failure, execution=execution)
@@ -178,22 +179,39 @@ def _execute(executable, workspace, timeout):
     return output, execution
 
 
-def run_preview(source, *, timeout=EXECUTION_SECONDS):
-    data = validate_source(source)
-    executable = discover_executable()
+def render_component(source, *, library=None, executable=None, timeout=EXECUTION_SECONDS,
+                     stl_limit=MAX_STL_BYTES, log_limit=MAX_LOG_BYTES):
+    """Render prevalidated bytes and an optional internally generated library."""
+    executable = executable or discover_executable()
     with tempfile.TemporaryDirectory(prefix="forma3d-scad-") as directory:
         workspace = Path(directory)
-        (workspace / "input.scad").write_bytes(data)
-        output, execution = _execute(executable, workspace, timeout)
+        (workspace / "input.scad").write_bytes(source)
+        if library is not None:
+            (workspace / "components.scad").write_bytes(library)
+        limits = {}
+        if stl_limit != MAX_STL_BYTES:
+            limits["stl_limit"] = stl_limit
+        if log_limit != MAX_LOG_BYTES:
+            limits["log_limit"] = log_limit
+        output, execution = _execute(executable, workspace, timeout, **limits)
         try:
             mesh = read_mesh(output)
         except (ValueError, TypeError, OSError, IndexError) as error:
             message = str(error) if str(error).startswith(("Mesh ", "The solid ", "OpenSCAD ")) else "OpenSCAD returned an invalid STL mesh."
             raise ScadError("invalid_mesh", message, execution=execution) from error
-        # Phase 2 can add named components to this envelope. Each component
-        # embeds the same verified mesh contract consumed by the current editor.
-        response = {"components": [{"name": "Result", "mesh": mesh}], "execution": execution}
-        encoded = json.dumps(response, allow_nan=False, separators=(",", ":")).encode("utf-8")
-        if len(encoded) > MAX_MESH_BYTES:
-            raise ScadError("output_limit", "The indexed mesh response exceeds 16 MiB.", execution=execution)
-        return response
+        return mesh, execution
+
+
+def enforce_response_limit(response, execution):
+    encoded = json.dumps(response, allow_nan=False, separators=(",", ":")).encode("utf-8")
+    if len(encoded) > MAX_MESH_BYTES:
+        raise ScadError("output_limit", "The indexed mesh response exceeds 16 MiB.", execution=execution)
+    return len(encoded)
+
+
+def run_preview(source, *, timeout=EXECUTION_SECONDS):
+    mesh, execution = render_component(validate_source(source), timeout=timeout)
+    execution.pop("log_bytes")
+    response = {"components": [{"name": "Result", "mesh": mesh}], "execution": execution}
+    enforce_response_limit(response, execution)
+    return response

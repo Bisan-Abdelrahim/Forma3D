@@ -1,6 +1,7 @@
 export class EditorState {
   constructor() {
     this.objects = [];
+    this.scadDesigns = [];
     this.selectedObject = null;
     this.selectedObjects = [];
     this.nameCounts = {

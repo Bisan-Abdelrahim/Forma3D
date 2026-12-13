@@ -163,9 +163,9 @@ If you have connected a Supabase project and want to save scenes containing AI-g
 
 ---
 
-## OpenSCAD Developer Preview (Phase 1)
+## OpenSCAD Developer Preview
 
-The optional developer panel compiles self-contained OpenSCAD source into one verified, editable `CADSolid`. It works in the demo editor independently of model inference and Supabase. Install the OpenSCAD CLI and the Python dependencies from `backend/requirements.txt`. On Windows the service prefers `openscad.com` for console diagnostics and checks PATH and the default Program Files locations. On Linux it looks for `openscad` on PATH. An absolute `FORMA3D_OPENSCAD_EXECUTABLE` overrides discovery on either platform.
+The optional developer panel compiles self-contained OpenSCAD source into one verified, editable `CADSolid`. For multiple components and parameter editing, use the [Phase 2 design manifest and test fixtures](./docs/openscad-phase-2.md). Both workflows work in the demo editor independently of model inference and Supabase. Install the OpenSCAD CLI and the Python dependencies from `backend/requirements.txt`. On Windows the service prefers `openscad.com` for console diagnostics and checks PATH and the default Program Files locations. On Linux it looks for `openscad` on PATH. An absolute `FORMA3D_OPENSCAD_EXECUTABLE` overrides discovery on either platform.
 
 From the repository root, use two PowerShell terminals. Stop earlier copies of the CAD server and Vite if those ports are occupied.
 
@@ -203,9 +203,9 @@ difference() {
 
 Expect a selected `CADSolid` with one through-hole. Undo and redo its insertion, move it, or select **Object → Export STL (3D Print)**. For a failure case, submit `include <external.scad>` or an incomplete statement such as `cube([`.
 
-`POST /api/cad/scad/preview` accepts JSON with one `source` property. Success returns `components` (one named mesh in Phase 1) and execution metadata. Errors include a machine-readable `code`, a displayable `error`, and execution metadata when available. The runner is independent of HTTP and returns Z-up millimeter geometry. The editor applies its existing Y-up conversion at insertion.
+`POST /api/cad/scad/preview` accepts JSON with one `source` property for the single-solid workflow. Success returns one named mesh in `components` and execution metadata. Errors include a machine-readable `code`, a displayable `error`, and execution metadata when available. The runner is independent of HTTP and returns Z-up millimeter geometry. The editor applies its existing Y-up conversion at insertion.
 
-**Local development only.** The route is off by default and shares the server's loopback and browser-origin restrictions. It processes one SCAD request at a time with unique temporary directories, an allowlisted child environment, fixed CLI arguments, a 64 KiB source limit, a 30-second render deadline, and STL, log, triangle, and response size limits. File-loading directives and built-ins are blocked. Child termination uses a POSIX process group or Windows process-tree termination. These controls still run the native executable with the service account's OS privileges. Size polling can overshoot between checks, and self-intersection testing is outside the mesh checks. Use trusted local source. Public workloads require isolated workers with a least-privilege identity, restricted filesystem and network access, enforceable resource quotas, and supervised process cleanup before enabling execution. Phase 1 requires one connected, closed mesh. It rejects assemblies and separate shells, including enclosed voids represented by disconnected surface shells.
+**Local development only.** The route is off by default and shares the server's loopback and browser-origin restrictions. It processes one SCAD request at a time with unique temporary directories, an allowlisted child environment, fixed CLI arguments, a 64 KiB source limit, a 30-second render deadline, and STL, log, triangle, and response size limits. File-loading directives and built-ins are blocked. Child termination uses a POSIX process group or Windows process-tree termination. These controls still run the native executable with the service account's OS privileges. Size polling can overshoot between checks, and self-intersection testing is outside the mesh checks. Use trusted local source. Public workloads require isolated workers with a least-privilege identity, restricted filesystem and network access, enforceable resource quotas, and supervised process cleanup before enabling execution. Each rendered component requires one connected, closed mesh. A raw program with disconnected solids must be expressed as individually declared components.
 
 ---
 

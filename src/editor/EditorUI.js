@@ -945,6 +945,7 @@ export class EditorUI {
     }
 
     this.editor.cadPreview?.updateButton();
+    this.editor.scadPreview?.refreshDesign();
     this.guide.update();
   };
 }

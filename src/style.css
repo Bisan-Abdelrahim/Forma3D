@@ -96,6 +96,7 @@ input::placeholder, textarea::placeholder { color: #828b90; }
 canvas { display: block; }
 .viewport-footer { display: flex; align-items: center; gap: 12px; justify-content: space-between; min-height: 31px; padding: 5px 11px; border-top: 1px solid #d5dbd7; color: #79848a; background: #f0f2ef; font-size: 10px; }
 #tool-status { margin: 0; color: #62737d; font-size: 10px; line-height: 1.5; }
+#workspace-grid { flex-shrink: 0; }
 .viewport-footer > span { flex-shrink: 0; }
 .inspector { display: flex; flex-direction: column; background: #fbfcfa; border-left: 1px solid var(--line); overflow: auto; }
 .inspector-properties { flex: 0 0 auto; }

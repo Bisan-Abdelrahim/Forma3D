@@ -59,6 +59,7 @@ export class HistoryService {
         this.editor.state.selectedObject?.userData.editorId ?? null,
 
       nameCounts: { ...this.editor.state.nameCounts },
+      scadDesigns: structuredClone(this.editor.state.scadDesigns ?? []),
       nextObjectId: this.editor.state.nextObjectId
     };
   };
@@ -68,7 +69,8 @@ export class HistoryService {
 
     if (
       JSON.stringify(before.objects) ===
-      JSON.stringify(after.objects)
+      JSON.stringify(after.objects) &&
+      JSON.stringify(before.scadDesigns ?? []) === JSON.stringify(after.scadDesigns)
     ) {
       return;
     }
@@ -91,6 +93,7 @@ export class HistoryService {
     }
 
     this.editor.state.objects.length = 0;
+    this.editor.state.scadDesigns = structuredClone(snapshot.scadDesigns ?? []);
 
     Object.assign(this.editor.state.nameCounts, snapshot.nameCounts);
     this.editor.state.nextObjectId = snapshot.nextObjectId;

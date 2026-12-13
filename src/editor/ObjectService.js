@@ -149,13 +149,7 @@ export class ObjectService {
     return object;
   };
 
-  // Add an AI-generated, independently verified CAD mesh
-  // directly to the main editor scene.
-  addCADSolid = (meshData) => {
-    const e = this.editor;
-
-    if (e.workflow.busy() || e.readOnly) return;
-
+  createCADSolid = (meshData) => {
     if (
       !meshData ||
       meshData.format !== 'indexed-triangular-mesh' ||
@@ -176,12 +170,18 @@ export class ObjectService {
       ([x, y, z]) => [x, z, -y]
     );
 
-    const before = e.history.takeSnapshot();
-
-    const object = this.createMesh('CADSolid', {
+    return this.createMesh('CADSolid', {
       vertices: editorVertices,
       triangles: meshData.triangles
     });
+  };
+
+  // Insert one verified mesh as a single editor operation.
+  addCADSolid = (meshData) => {
+    const e = this.editor;
+    if (e.workflow.busy() || e.readOnly) return;
+    const before = e.history.takeSnapshot();
+    const object = this.createCADSolid(meshData);
 
     this.giveObjectName(object, 'CADSolid');
 
@@ -236,6 +236,10 @@ export class ObjectService {
       [item.material].flat().forEach(
         material => material?.dispose()
       );
+    }
+    if (e.state.scadDesigns?.length) {
+      const remaining = new Set(e.state.objects.map(item => item.userData.editorId));
+      e.state.scadDesigns = e.state.scadDesigns.filter(entry => entry.links.some(link => remaining.has(link.objectId)));
     }
 
     e.ui.updateOutliner();
