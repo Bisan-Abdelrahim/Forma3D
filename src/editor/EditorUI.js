@@ -339,7 +339,7 @@ export class EditorUI {
 
   mount() {
     document.querySelector('#app').innerHTML =
-      editorLayout(!!this.editor.cadPreview);
+      editorLayout(!!this.editor.cadPreview, !!this.editor.scadPreview);
 
     this.viewport = document.querySelector('#viewport');
     this.outliner = document.querySelector('#outliner');

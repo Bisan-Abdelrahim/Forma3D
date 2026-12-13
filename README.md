@@ -163,6 +163,52 @@ If you have connected a Supabase project and want to save scenes containing AI-g
 
 ---
 
+## OpenSCAD Developer Preview (Phase 1)
+
+The optional developer panel compiles self-contained OpenSCAD source into one verified, editable `CADSolid`. It works in the demo editor independently of model inference and Supabase. Install the OpenSCAD CLI and the Python dependencies from `backend/requirements.txt`. On Windows the service prefers `openscad.com` for console diagnostics and checks PATH and the default Program Files locations. On Linux it looks for `openscad` on PATH. An absolute `FORMA3D_OPENSCAD_EXECUTABLE` overrides discovery on either platform.
+
+From the repository root, use two PowerShell terminals. Stop earlier copies of the CAD server and Vite if those ports are occupied.
+
+**Terminal 1**
+
+```powershell
+$env:FORMA3D_ENABLE_SCAD_PREVIEW = '1'
+# Optional if the installation is not discovered automatically:
+# $env:FORMA3D_OPENSCAD_EXECUTABLE = 'C:\Program Files\OpenSCAD\openscad.com'
+.\backend\.venv\Scripts\python.exe -m backend.preview_server
+```
+
+**Terminal 2**
+
+```powershell
+$env:VITE_SCAD_PREVIEW_URL = 'http://127.0.0.1:8765/api/cad/scad/preview'
+npm.cmd run dev -- --host localhost --port 5173 --strictPort
+```
+
+If the Vite development page stalls loading modules, use a fresh production build for local testing. Run the following in terminal 2 with the same environment variable set and port 5300 available.
+
+```powershell
+npm.cmd run build
+npm.cmd run preview -- --host 127.0.0.1 --port 5300 --strictPort
+```
+
+Open [the demo editor on port 5173](http://localhost:5173/editor/demo) or [the built preview on port 5300](http://127.0.0.1:5300/editor/demo). Expand **OpenSCAD developer preview**, paste the following source or load it as a UTF-8 `.scad` file, and select **Generate Preview**.
+
+```openscad
+difference() {
+    cube([30, 20, 6], center = true);
+    cylinder(h = 10, r = 4, center = true, $fn = 48);
+}
+```
+
+Expect a selected `CADSolid` with one through-hole. Undo and redo its insertion, move it, or select **Object → Export STL (3D Print)**. For a failure case, submit `include <external.scad>` or an incomplete statement such as `cube([`.
+
+`POST /api/cad/scad/preview` accepts JSON with one `source` property. Success returns `components` (one named mesh in Phase 1) and execution metadata. Errors include a machine-readable `code`, a displayable `error`, and execution metadata when available. The runner is independent of HTTP and returns Z-up millimeter geometry. The editor applies its existing Y-up conversion at insertion.
+
+**Local development only.** The route is off by default and shares the server's loopback and browser-origin restrictions. It processes one SCAD request at a time with unique temporary directories, an allowlisted child environment, fixed CLI arguments, a 64 KiB source limit, a 30-second render deadline, and STL, log, triangle, and response size limits. File-loading directives and built-ins are blocked. Child termination uses a POSIX process group or Windows process-tree termination. These controls still run the native executable with the service account's OS privileges. Size polling can overshoot between checks, and self-intersection testing is outside the mesh checks. Use trusted local source. Public workloads require isolated workers with a least-privilege identity, restricted filesystem and network access, enforceable resource quotas, and supervised process cleanup before enabling execution. Phase 1 requires one connected, closed mesh. It rejects assemblies and separate shells, including enclosed voids represented by disconnected surface shells.
+
+---
+
 ## How to Write AI CAD Prompts (Rules & Examples)
 
 All AI prompts in the **AI CAD Assistant (`Stage 3 CAD`)** panel are translated by the fine-tuned Stage 3 model into ordered Build123d CAD operations ([system_prompt.txt](./backend/cad_runtime/prompts/system_prompt.txt)), executed in OpenCASCADE, verified for watertightness/manifoldness/volume, and inserted into the viewport as a first-class editable `CADSolid`.

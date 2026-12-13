@@ -6,14 +6,18 @@ const dimensionFormat = new Intl.NumberFormat(undefined, {
 });
 
 export async function requestCADMesh(url, instruction, signal) {
+  return validateMeshResponse(await requestPreviewPayload(url, { instruction }, signal));
+}
+
+export async function requestPreviewPayload(url, payload, signal, contentType = 'application/vnd.forma3d.mesh+json', onValidation) {
   const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Accept: 'application/vnd.forma3d.mesh+json'
+      Accept: contentType
     },
     credentials: 'omit',
-    body: JSON.stringify({ instruction }),
+    body: JSON.stringify(payload),
     signal
   });
 
@@ -27,13 +31,14 @@ export async function requestCADMesh(url, instruction, signal) {
     );
   }
 
-  const contentType = response.headers
+  onValidation?.();
+  const receivedType = response.headers
     .get('content-type')
     ?.split(';')[0]
     .trim()
     .toLowerCase();
 
-  if (contentType !== 'application/vnd.forma3d.mesh+json') {
+  if (receivedType !== contentType) {
     throw new Error('CAD service returned an unexpected mesh format.');
   }
 
@@ -59,7 +64,7 @@ export async function requestCADMesh(url, instruction, signal) {
     throw new Error('CAD service returned invalid JSON.');
   }
 
-  return validateMeshResponse(mesh);
+  return mesh;
 }
 
 export function validateMeshResponse(mesh) {

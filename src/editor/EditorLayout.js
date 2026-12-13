@@ -24,7 +24,7 @@ export function icon(name) {
   return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] ?? paths.cube}</svg>`;
 }
 
-export function editorLayout(showCadPreview = false) {
+export function editorLayout(showCadPreview = false, showScadPreview = false) {
   return `
   <header id="toolbar">
     <a class="brand" href="#" aria-label="Forma3D editor">${icon('cube')}<strong>Forma3D</strong></a>
@@ -112,6 +112,17 @@ export function editorLayout(showCadPreview = false) {
         <div class="ai-composer"><label class="sr-only" for="ai-instruction">AI CAD instruction</label><textarea id="ai-instruction" rows="3" maxlength="2000" placeholder="Create a centered plate measuring 60 x 40 x 10 mm…"></textarea><div class="composer-footer"><span>Enter to generate · Shift+Enter for newline</span><button id="ai-send" title="Generate 3D CAD model" aria-label="Generate 3D CAD model">${icon('send')}</button></div></div>
         <p class="ai-footnote">Powered by Forma3D Stage 3 CAD · Verified watertight geometry in mm.</p>
       </section>
+      ${showScadPreview ? `<details id="scad-panel" class="panel-section">
+        <summary>OpenSCAD developer preview</summary>
+        <div class="ai-composer">
+          <label for="scad-file">Load a .scad file</label>
+          <input id="scad-file" type="file" accept=".scad">
+          <label for="scad-source">OpenSCAD source</label>
+          <textarea id="scad-source" rows="8" spellcheck="false" maxlength="65536"></textarea>
+          <button id="scad-generate" type="button">Generate Preview</button>
+          <p id="scad-status" role="status" aria-live="polite"></p>
+        </div>
+      </details>` : ''}
     </aside>
   </main>`;
 }

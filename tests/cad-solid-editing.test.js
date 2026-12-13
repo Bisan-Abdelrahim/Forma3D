@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { EditorApp } from '../src/editor/EditorApp.js';
+import { editorLayout } from '../src/editor/EditorLayout.js';
 import { serializeScene, restoreScene } from '../src/services/SceneSerializer.js';
 import { validateFor3DPrinting, encodeBinarySTL } from '../src/editor/ExportService.js';
 import { buildTriangleTopology } from '../src/editor/MeshTopology.js';
@@ -124,7 +125,7 @@ function cadPlateWithHoleMesh(length = 60, width = 40, height = 10, radius = 6, 
   };
 }
 
-function createEditor() {
+function createEditor(options = {}) {
   const elements = new Map();
   const element = () => ({
     style: { setProperty() {} },
@@ -187,6 +188,7 @@ function createEditor() {
   };
 
   const app = new EditorApp({
+    ...options,
     createViewport: editor => {
       const camera = new THREE.PerspectiveCamera(75, 800 / 600, 0.1, 1000);
       camera.position.set(5, 4, 5);
@@ -218,6 +220,65 @@ function createEditor() {
     pointer: x => ({ button: 0, pointerId: 1, clientX: x, preventDefault() {}, stopPropagation() {} })
   };
 }
+
+test('opt-in SCAD panel loads a file, previews in editor coordinates, and preserves history and STL export', async t => {
+  assert.doesNotMatch(editorLayout(true), /id="scad-panel"/);
+  assert.match(editorLayout(true, true), /id="scad-source"/);
+  assert.match(editorLayout(true, true), /id="ai-send"/);
+  const url = 'http://127.0.0.1:8765/api/cad/scad/preview';
+  const { app, find, click } = createEditor({ scadPreviewUrl: url });
+  t.after(() => app.dispose());
+  const source = 'cube([20, 10, 4], center=true);';
+  const file = find('#scad-file');
+  file.files = [new File([source], 'part.scad')];
+  await file.listeners.change();
+  assert.equal(find('#scad-source').value, source);
+  const mesh = cadBoxMesh(20, 10, 4);
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json({
+    components: [{ name: 'Result', mesh }], execution: { engine: 'openscad' }
+  }));
+  await click('scad-generate');
+  const [requestUrl, request] = fetchMock.mock.calls[0].arguments;
+  assert.equal(requestUrl, url);
+  assert.deepEqual(JSON.parse(request.body), { source });
+  const object = app.state.selectedObject;
+  assert.equal(object.name, 'CADSolid 1');
+  assert.match(find('#scad-status').textContent, /added to the scene/);
+  object.geometry.computeBoundingBox();
+  assert.deepEqual(object.geometry.boundingBox.getSize(new THREE.Vector3()).toArray(), [20, 4, 10]);
+  const print = assertWatertightMesh(object, 'OpenSCAD preview');
+  assert.ok(encodeBinarySTL(print.triangles).byteLength > 84);
+  app.history.undo();
+  assert.ok(!app.state.objects.some(item => item.name === object.name));
+  app.history.redo();
+  assert.ok(app.state.objects.some(item => item.name === object.name));
+});
+
+test('SCAD preview surfaces errors, blocks concurrent requests, and skips insertion after edit mode starts', async t => {
+  const { app, find, click } = createEditor({ scadPreviewUrl: 'http://127.0.0.1:8765/api/cad/scad/preview' });
+  t.after(() => app.dispose());
+  find('#scad-source').value = 'cube(3);';
+  const before = app.state.objects.length;
+  let finish;
+  const fetchMock = t.mock.method(globalThis, 'fetch', () => new Promise(resolve => { finish = resolve; }));
+  const pending = click('scad-generate');
+  assert.match(find('#scad-status').textContent, /Running OpenSCAD/);
+  await click('scad-generate');
+  assert.equal(fetchMock.mock.callCount(), 1);
+  finish(Response.json({ code: 'render_failed', error: 'OpenSCAD reported a syntax error.' }, { status: 422 }));
+  await pending;
+  assert.match(find('#scad-status').textContent, /syntax error/);
+  assert.equal(find('#scad-generate').disabled, false);
+  assert.equal(app.state.objects.length, before);
+
+  const latePreview = click('scad-generate');
+  app.mesh.editMode = true;
+  finish(Response.json({ components: [{ name: 'Result', mesh: cadBoxMesh() }] }));
+  await latePreview;
+  assert.match(find('#scad-status').textContent, /Finish the active edit/);
+  assert.equal(app.state.objects.length, before);
+  app.mesh.editMode = false;
+});
 
 function assertWatertightMesh(object, label) {
   const result = validateFor3DPrinting([object]);
