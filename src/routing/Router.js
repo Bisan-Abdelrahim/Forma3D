@@ -35,7 +35,10 @@ export class Router {
         this.currentUserId=id;
         if(changed){
           this.clearPrivate();
-          if(event==='SIGNED_IN'&&['/login','/register'].includes(location.pathname))this.navigate(safeRedirect(new URL(location.href).searchParams.get('next')),{replace:true});
+          if(event==='SIGNED_IN'&&['/login','/register'].includes(location.pathname)){
+            this.services.companion?.signedIn();
+            this.navigate(safeRedirect(new URL(location.href).searchParams.get('next')),{replace:true});
+          }
           else this.render();
         }
       }else if(event==='USER_UPDATED'&&this.isProtectedRoute()&&!location.pathname.startsWith('/editor/'))this.render();
@@ -151,6 +154,7 @@ export class Router {
       const cleanup = await page.mount({ root: this.root, router: this, services: this.services, params: match.params, signal, user, url: new URL(location.href) });
       if (signal.aborted || version !== this.version) { cleanup?.(); return; }
       this.cleanup = cleanup;
+      this.services.companion?.enter(this.root, match.path, signal);
       if(protectedPage&&mode!=='editor-route')mountNotificationBell({root:this.root,service:this.services.collaboration,signal});
       if(mode!=='editor-route')mountPageMotion(this.root,signal);
       if(authPage&&this.services.auth)this.checkAuthPage(signal,version);

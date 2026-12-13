@@ -15,7 +15,13 @@ export async function mountRecovery({root,services,signal,url}) {
       if(signal.aborted)return;
       status.textContent=reset?'Your password was updated. You can return to your dashboard.':'If an account exists for that email, a recovery link has been requested. Check your inbox.';
       form.reset();if(reset)form.hidden=true;
-    }catch(error){if(!signal.aborted)status.textContent=authErrorMessage(error);}
+      services.companion?.react('happy');
+    }catch(error){
+      if(!signal.aborted){
+        status.textContent=authErrorMessage(error);
+        services.companion?.react('sad');
+      }
+    }
     finally{if(!signal.aborted)button.disabled=false;}
   },{signal});
 }

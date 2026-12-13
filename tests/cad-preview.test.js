@@ -108,6 +108,47 @@ test('Stage 3 CAD request sends instruction with mesh Accept header and adds CAD
   assert.equal(preview.send.disabled, false);
 });
 
+test('companion waits for actual CAD insertion, distinguishes failed retries and cancels on teardown', async t => {
+  const { preview, editor, added } = setup(t);
+  const events = [];
+  editor.companion = {
+    beginGeneration() {
+      const token = Symbol();
+      events.push({ token, state: 'thinking' });
+      return token;
+    },
+    finishGeneration(token, state) {
+      events.push({ token, state, inserted: added.length });
+    }
+  };
+  let resolveMesh;
+  t.mock.method(globalThis, 'fetch', () => new Promise(resolve => { resolveMesh = resolve; }));
+  editor.readOnly = true;
+  await preview.generate();
+  assert.equal(events.length, 0);
+  editor.readOnly = false;
+  const pending = preview.generate();
+  await preview.generate();
+  assert.deepEqual(events.map(e => e.state), ['thinking']);
+  resolveMesh(meshResponse());
+  await pending;
+  assert.deepEqual(events[1], { token: events[0].token, state: 'applied', inserted: 1 });
+
+  editor.objects.addCADSolid = () => null;
+  const retry = preview.generate();
+  resolveMesh(meshResponse());
+  await retry;
+  assert.notEqual(events[2].token, events[0].token);
+  assert.deepEqual(events[3], { token: events[2].token, state: 'failed', inserted: 1 });
+
+  const abandoned = preview.generate();
+  preview.dispose();
+  editor.companion = null;
+  resolveMesh(meshResponse());
+  await abandoned;
+  assert.deepEqual(events[5], { token: events[4].token, state: 'cancelled', inserted: 1 });
+});
+
 test('CAD errors and malformed/unverified mesh payloads are rejected cleanly', async t => {
   const { preview, added } = setup(t);
   const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json({ error: 'Verification failed.' }, { status: 422 }));

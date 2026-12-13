@@ -106,8 +106,8 @@ export function editorLayout(showCadPreview = false) {
         </details>
       </div>
       <section id="ai-panel" aria-labelledby="ai-title">
-        <div class="ai-heading"><h2 id="ai-title">AI CAD Assistant</h2><span class="local-badge">Stage 3 CAD</span></div>
-        <div class="ai-welcome"><p>Describe a 3D part in millimeters to generate an editable, 3D-printable model.</p></div>
+        <div class="ai-heading"><h2 id="ai-title">Formi · AI Assistant</h2><span class="local-badge">Stage 3 CAD</span></div>
+        <div class="ai-welcome"><p>Describe your part in millimeters. I’ll turn it into an editable, 3D-printable model.</p></div>
         <p id="ai-status" role="status" aria-live="polite">Ready for your CAD instruction.</p>
         <div class="ai-composer"><label class="sr-only" for="ai-instruction">AI CAD instruction</label><textarea id="ai-instruction" rows="3" maxlength="2000" placeholder="Create a centered plate measuring 60 x 40 x 10 mm…"></textarea><div class="composer-footer"><span>Enter to generate · Shift+Enter for newline</span><button id="ai-send" title="Generate 3D CAD model" aria-label="Generate 3D CAD model">${icon('send')}</button></div></div>
         <p class="ai-footnote">Powered by Forma3D Stage 3 CAD · Verified watertight geometry in mm.</p>

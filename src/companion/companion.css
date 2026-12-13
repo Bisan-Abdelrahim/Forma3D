@@ -1,0 +1,275 @@
+#formi {
+  --owl-size: clamp(103px, 9vw, 144px);
+  position: fixed;
+  z-index: 56;
+  width: var(--owl-size);
+  height: var(--owl-size);
+  color-scheme: light;
+  font: 14px/1.5 "Segoe UI", Arial, sans-serif;
+  color: var(--forma-navy);
+  pointer-events: none;
+}
+#formi[data-page="auth"] { --owl-size: clamp(138px, 13vw, 200px); }
+#formi[data-page="editor"] { --owl-size: clamp(104px, 9vw, 136px); }
+#formi[data-visibility="small"] { --owl-size: 52px; }
+#formi[data-visibility="hidden"] { --owl-size: 36px; }
+#formi button { font: inherit; color: inherit; background: transparent; border: 0; padding: 0; }
+#formi .formi-avatar {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 50%;
+  pointer-events: auto;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+#formi .formi-avatar:hover { background: transparent; }
+#formi.is-moving .formi-avatar { cursor: grabbing; }
+#formi button:focus-visible { outline: 3px solid #79acbf; outline-offset: 3px; }
+#formi .formi-art {
+  pointer-events: none;
+  display: block;
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 5px 4px #182d3f29);
+}
+#formi:is([data-page="auth"], [data-page="editor"]) .formi-art {
+  filter: drop-shadow(0 0 1px #d8f1ffcf) drop-shadow(0 2px 10px #a5cfe832);
+}
+#formi.points-left:is([data-state="point"], [data-state="explain"]) .formi-art { transform: scaleX(-1); }
+#formi .formi-avatar::before {
+  position: absolute;
+  content: "";
+  width: 72%;
+  height: 8%;
+  bottom: 3%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #17314448, transparent 70%);
+}
+#formi .formi-dots {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  bottom: 7%;
+  right: 2%;
+  width: 27px;
+  height: 25px;
+  border: 1px solid #c5d3da;
+  background: #fffefa;
+  border-radius: 15px;
+  color: #345769;
+  font: bold 11px/1 Arial, sans-serif;
+  letter-spacing: 1px;
+  box-shadow: 0 2px 8px #20374620;
+  cursor: pointer;
+}
+#formi .formi-avatar:hover .formi-dots,
+#formi .formi-avatar[aria-expanded="true"] .formi-dots { background: #c8d9e6; }
+#formi .formi-restore,
+#formi:not([data-visibility="full"]) :is(.formi-dots, .formi-art),
+#formi:not([data-visibility="full"]) .formi-avatar::before { display: none; }
+#formi:not([data-visibility="full"]) .formi-avatar {
+  border: 1px solid #abbdc8;
+  background: #fffefa;
+  box-shadow: 0 2px 10px #17314424;
+  cursor: pointer;
+}
+#formi[data-visibility="small"] .formi-avatar {
+  background: #dce9ef url('/formi/poses/idle.png') 50% 5% / 122% auto no-repeat;
+}
+#formi[data-visibility="small"][data-state="coverEyes"] .formi-avatar {
+  background-image: url('/formi/poses/coverEyes.png');
+}
+#formi[data-visibility="small"][data-state="lookAway"] .formi-avatar {
+  background-image: url('/formi/poses/lookAway.png');
+}
+#formi[data-visibility="hidden"] .formi-restore { display: block; font-size: 18px; font-weight: 600; }
+#formi .formi-popover,
+.editor-route .mode-guide.formi-bubble {
+  position: fixed;
+  color-scheme: light;
+  background: #fffefa;
+  border: 1px solid #c1d1d9;
+  border-radius: 16px;
+  box-shadow: 0 7px 28px #122a4021, 0 2px 5px #122a400a;
+  color: #2f4156;
+  padding: 15px 17px;
+  pointer-events: auto;
+  font: 14px/1.5 "Segoe UI", Arial, sans-serif;
+  white-space: normal;
+}
+.editor-route .mode-guide.formi-bubble { z-index: 55; }
+#formi .formi-popover::before,
+.editor-route .mode-guide.formi-bubble::before {
+  content: "";
+  position: absolute;
+  height: 11px;
+  width: 11px;
+  background: #fffefa;
+  border: 0 solid #c1d1d9;
+  transform: rotate(45deg);
+}
+:is(#formi .formi-popover, .editor-route .mode-guide.formi-bubble)[data-side="left"]::before {
+  right: -6px; top: calc(var(--guide-arrow-offset) - 6px); border-width: 1px 1px 0 0;
+}
+:is(#formi .formi-popover, .editor-route .mode-guide.formi-bubble)[data-side="right"]::before {
+  left: -6px; top: calc(var(--guide-arrow-offset) - 6px); border-width: 0 0 1px 1px;
+}
+:is(#formi .formi-popover, .editor-route .mode-guide.formi-bubble)[data-side="top"]::before {
+  bottom: -6px; left: calc(var(--guide-arrow-offset) - 6px); border-width: 0 1px 1px 0;
+}
+:is(#formi .formi-popover, .editor-route .mode-guide.formi-bubble)[data-side="bottom"]::before {
+  top: -6px; left: calc(var(--guide-arrow-offset) - 6px); border-width: 1px 0 0 1px;
+}
+#formi .formi-note > p { margin: 0 20px 0 0; }
+#formi .formi-intro { text-align: center; padding: 2px 3px 4px; }
+#formi .formi-intro h2 {
+  color: var(--forma-navy);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.6px;
+  margin: 0 20px 4px;
+}
+#formi .formi-intro em { font-size: 13px; color: #506b79; }
+#formi .formi-intro p {
+  border-top: 1px solid #d8e2e7;
+  margin: 13px 0 15px;
+  padding-top: 12px;
+  text-wrap: balance;
+}
+#formi .formi-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 20px;
+  background: var(--p-accent);
+  border-radius: 10px;
+  color: white;
+  font-weight: 600;
+  text-decoration: none;
+}
+#formi .formi-start:hover { background: var(--forma-navy); }
+#formi .formi-start:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 3px; }
+/* Reserve a real place for the welcome so it never covers navigation or the hero actions. */
+@media (min-width: 931px) {
+  .p-hero:has(#formi.is-welcoming) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 16px;
+    padding-block: clamp(18px, 3vh, 48px);
+  }
+  .p-hero:has(#formi.is-welcoming) .p-hero-copy { grid-row: 1 / 3; }
+}
+.p-hero:has(#formi.is-welcoming) .p-hero-visual { padding: 16px 20px; }
+.p-hero:has(#formi.is-welcoming) .p-model-art { height: clamp(134px, 23vh, 280px); }
+.p-hero:has(#formi.is-welcoming) .p-prompt-card { margin-block: 12px; padding: 10px 14px; }
+#formi.is-welcoming {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--owl-size);
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: auto;
+  --owl-size: clamp(106px, 12vw, 178px);
+}
+#formi.is-welcoming .formi-avatar {
+  grid-area: 1 / 2;
+  width: var(--owl-size);
+  height: var(--owl-size);
+}
+#formi.is-welcoming.is-pinned .formi-avatar {
+  position: fixed;
+  inset: auto 14px 14px auto;
+  width: clamp(86px, 9vw, 144px);
+  height: clamp(86px, 9vw, 144px);
+}
+#formi.is-welcoming .formi-note {
+  position: relative;
+  grid-area: 1 / 1;
+}
+#formi.is-welcoming .formi-note::before {
+  inset: calc(50% - 6px) -6px auto auto;
+  border-width: 1px 1px 0 0;
+}
+#formi.is-pinned .formi-note::before { display: none; }
+@media (max-width: 930px) {
+  .p-hero:has(#formi) { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 28px; }
+  .p-hero:has(#formi.is-welcoming) .p-hero-visual { order: 1; }
+  .p-hero:has(#formi) .p-hero-actions { margin: 16px 0 10px; }
+  #formi.is-welcoming { max-width: 590px; gap: 8px; }
+}
+@media (max-width: 650px) {
+  .p-hero:has(#formi) h1 { font-size: clamp(36px, 9.8vw, 50px); letter-spacing: -1.9px; margin-bottom: 16px; }
+  .p-hero:has(#formi) .p-hero-description { line-height: 1.6; }
+  #formi.is-welcoming { --owl-size: clamp(74px, 23vw, 110px); }
+  #formi.is-welcoming .formi-note { padding: 13px 10px; }
+  #formi .formi-intro em { font-size: 12px; }
+  #formi .formi-intro p { margin: 9px 0 12px; padding-top: 9px; }
+}
+
+#formi .formi-note .formi-close { position: absolute; right: 6px; top: 7px; }
+#formi .formi-close, .editor-route .formi-bubble .mode-guide-close {
+  background: transparent;
+  border: none;
+  font-size: 20px;
+  color: #476879;
+  width: 27px;
+  height: 27px;
+  min-height: 27px;
+  border-radius: 50%;
+  line-height: 1;
+}
+#formi .formi-close:hover, .editor-route .formi-bubble .mode-guide-close:hover { background: #e3edf2; }
+.editor-route .formi-bubble .mode-guide-header { align-items: center; }
+.editor-route .formi-bubble h3 { font-size: 15px; margin: 0; }
+.editor-route .formi-bubble .mode-guide-text { color: #40596a; font-size: 13px; line-height: 1.48; }
+.editor-route .formi-bubble .mode-guide-footer > span { font-size: 12px; color: #526a79; }
+#formi .formi-retry, .editor-route .formi-bubble .mode-guide-next {
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  background: #406879;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 14px;
+  min-height: 31px;
+}
+#formi .formi-retry { margin-top: 10px; }
+#formi .formi-retry:hover, .editor-route .formi-bubble .mode-guide-next:hover { background: #2f5063; }
+.editor-route .formi-bubble button:focus-visible { outline-color: #2f6478; }
+.editor-route .mode-guide-target { outline: 2px solid #ffdc9b; outline-offset: 3px; border-radius: 4px; }
+#formi #formi-options { padding: 10px; overflow: auto; }
+#formi #formi-options :is(header, label, footer) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 8px;
+  min-height: 36px;
+}
+#formi #formi-options header { padding-block: 1px 8px; margin-bottom: 4px; border-bottom: 1px solid #d6e0e4; }
+#formi #formi-options strong { font-size: 16px; }
+#formi #formi-options :is(label, button:not(.formi-close)):hover { background: #e7eff2; }
+#formi #formi-options label { cursor: pointer; border-radius: 8px; }
+#formi #formi-options input { accent-color: #406879; width: 16px; height: 16px; }
+#formi #formi-options button:not(.formi-close) {
+  width: 100%; justify-content: flex-start; padding: 7px 8px; border-radius: 8px;
+}
+#formi #formi-options footer { gap: 4px; border-top: 1px solid #d6e0e4; margin-top: 4px; padding: 7px 0 0; }
+#formi #formi-options footer button { color: #406879; justify-content: center; font-weight: 600; }
+@media (max-width: 850px), (max-height: 580px) {
+  #formi, #formi[data-page="editor"] { --owl-size: 86px; }
+  .editor-route .mode-guide.formi-bubble { padding: 9px 12px; border-radius: 12px; }
+  .editor-route .formi-bubble .mode-guide-text { font-size: 12px; margin-block: 4px 8px; }
+}
+@media (max-width: 650px) {
+  #formi[data-page="auth"] { --owl-size: 64px; }
+  #formi[data-page="auth"] .formi-dots { width: 21px; height: 19px; font-size: 9px; }
+  #formi .formi-note { font-size: 13px; }
+}

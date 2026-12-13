@@ -198,6 +198,10 @@ export class CadPreview {
         'Generating and verifying Stage 3 CAD geometry...';
     }
 
+    const companion = this.editor.companion;
+    const token = companion?.beginGeneration();
+    // Early returns during navigation dispose this request without a result.
+    let outcome = 'cancelled';
     try {
       if (this.editor.projectId && this.editor.conversations) {
         try {
@@ -244,6 +248,7 @@ export class CadPreview {
       if (!object) {
         throw new Error('Could not add CAD geometry to the editor.');
       }
+      outcome = 'applied';
 
       const dimensions = meshData.geometry.dimensions_mm;
 
@@ -266,7 +271,13 @@ export class CadPreview {
           `${object.name} added to the scene · ${dimensionText}`;
       }
     } catch (error) {
-      if (!this.disposed && !this.editor.disposed && this.status) {
+      if (this.disposed || this.editor.disposed) return;
+      if (error.name === 'AbortError') {
+        if (this.status) this.status.textContent = 'CAD generation cancelled.';
+        return;
+      }
+      outcome = 'failed';
+      if (this.status) {
         this.status.textContent =
           `CAD generation failed: ${error.message}`;
       }
@@ -277,6 +288,7 @@ export class CadPreview {
         this.updateButton();
         if (this.input) this.input.disabled = false;
       }
+      companion?.finishGeneration(token, outcome);
     }
   };
 
