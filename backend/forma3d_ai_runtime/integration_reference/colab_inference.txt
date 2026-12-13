@@ -1,0 +1,527 @@
+
+import unsloth
+import torch
+import json
+import sys
+
+from pathlib import Path
+from unsloth import FastLanguageModel
+
+AGENT_DIR = Path("/content/Forma3D-CAD-Agent")
+
+MODEL_DIR = Path(
+    "/content/drive/MyDrive/Forma3D_Training/"
+    "forma3d_stage3_lora"
+)
+
+sys.path.insert(0, str(AGENT_DIR))
+
+from cad_agent import CADAgent
+
+assert torch.cuda.is_available()
+assert MODEL_DIR.is_dir()
+
+print("GPU:", torch.cuda.get_device_name(0))
+print("Loading Stage 3 model...")
+
+model, tokenizer = FastLanguageModel.from_pretrained(
+    model_name=str(MODEL_DIR),
+    max_seq_length=4096,
+    dtype=None,
+    load_in_4bit=True
+)
+
+FastLanguageModel.for_inference(model)
+
+model.eval()
+
+print("STAGE 3 MODEL LOADED")
+
+system_prompt = (
+    AGENT_DIR
+    / "training"
+    / "sft_dataset_v4"
+    / "system_prompt.txt"
+).read_text(encoding="utf-8")
+
+
+
+from copy import deepcopy
+from datetime import datetime
+import time
+
+
+def real_generator(prompt, feedback):
+
+    user_message = prompt
+
+    if feedback is not None:
+
+        correction_data = {
+            "previous_plan": feedback.get("previous_plan"),
+            "errors": feedback.get("errors")
+        }
+
+        execution = feedback.get("execution")
+
+        if execution is not None:
+
+            correction_data["failed_stage"] = (
+                execution.get("failed_stage")
+            )
+
+            correction_data["failed_operations"] = [
+                row
+                for row in execution.get("operations", [])
+                if row["status"] == "failed"
+            ]
+
+        verification = feedback.get("verification")
+
+        if verification is not None:
+
+            correction_data["verification"] = {
+                "requirements": verification.get(
+                    "requirements"
+                ),
+                "features": verification.get(
+                    "features"
+                ),
+                "material_comparison": verification.get(
+                    "material_comparison"
+                ),
+                "errors": verification.get(
+                    "errors"
+                )
+            }
+
+        user_message += (
+            "\n\nYour previous CAD plan failed validation."
+            "\nReview the original user requirements and "
+            "the following engineering feedback.\n"
+            + json.dumps(correction_data)
+            + "\nCorrect the errors while preserving all "
+            "correct dimensions and operations."
+            "\nReturn one complete corrected JSON CAD plan."
+            "\nDo not return explanations or markdown."
+        )
+
+    messages = [
+        {
+            "role": "system",
+            "content": system_prompt
+        },
+        {
+            "role": "user",
+            "content": user_message
+        }
+    ]
+
+    text = tokenizer.apply_chat_template(
+        messages,
+        tokenize=False,
+        add_generation_prompt=True
+    )
+
+    inputs = tokenizer(
+        text,
+        return_tensors="pt",
+        add_special_tokens=False,
+        truncation=False
+    ).to("cuda")
+
+    input_tokens = inputs["input_ids"].shape[1]
+
+    if input_tokens + 1024 > 4096:
+
+        raise ValueError(
+            f"Context too long: {input_tokens} tokens"
+        )
+
+    start = time.time()
+
+    with torch.inference_mode():
+
+        outputs = model.generate(
+            **inputs,
+            max_new_tokens=1024,
+            do_sample=False,
+            temperature=None,
+            top_p=None,
+            top_k=None,
+            use_cache=True,
+            pad_token_id=tokenizer.eos_token_id
+        )
+
+    generated = outputs[0, input_tokens:]
+
+    response = tokenizer.decode(
+        generated,
+        skip_special_tokens=True
+    ).strip()
+
+    print("\nMODEL RESPONSE:")
+    print(response)
+
+    print("Input tokens:", input_tokens)
+    print("Generated tokens:", len(generated))
+    print("Inference seconds:", round(time.time() - start, 2))
+
+    return response
+
+
+# ==========================================
+# Load the previously verified real AI plan.
+# ==========================================
+
+
+
+from cad_tool_registry import CADToolRegistry
+
+registry = CADToolRegistry()
+
+tool_history = []
+
+TOOL_SYSTEM = """
+You are a CAD engineering tool selector.
+
+Choose a tool to repair a failed cutting operation.
+
+Available tools:
+
+cylindrical_cut:
+- diameter: positive number
+- x: absolute X coordinate
+- y: absolute Y coordinate
+- margin: optional strictly positive number
+
+rectangular_cut:
+- length: positive number
+- width: positive number
+- x: absolute X coordinate
+- y: absolute Y coordinate
+- margin: optional strictly positive number
+
+All measurements are in millimeters.
+
+The host supplies the existing CAD plan
+and a unique cutter ID.
+
+The tools calculate the cutter height
+and Z coordinate automatically.
+
+Omit margin unless necessary.
+The default margin is 1 mm.
+
+Return exactly one JSON object:
+
+{"tool":"tool_name","arguments":{...}}
+
+Do not return a CAD plan.
+Do not include explanations.
+"""
+
+
+def request_tool_call(message):
+
+    messages = [
+        {
+            "role": "system",
+            "content": TOOL_SYSTEM
+        },
+        {
+            "role": "user",
+            "content": message
+        }
+    ]
+
+    text = tokenizer.apply_chat_template(
+        messages,
+        tokenize=False,
+        add_generation_prompt=True
+    )
+
+    inputs = tokenizer(
+        text,
+        return_tensors="pt",
+        add_special_tokens=False,
+        truncation=False
+    ).to("cuda")
+
+    input_tokens = inputs["input_ids"].shape[1]
+
+    if input_tokens + 512 > 4096:
+
+        raise ValueError("Tool context too long")
+
+    with torch.inference_mode():
+
+        outputs = model.generate(
+            **inputs,
+            max_new_tokens=512,
+            do_sample=False,
+            temperature=None,
+            top_p=None,
+            top_k=None,
+            use_cache=True,
+            pad_token_id=tokenizer.eos_token_id
+        )
+
+    return tokenizer.decode(
+        outputs[0, input_tokens:],
+        skip_special_tokens=True
+    ).strip()
+
+
+def detect_cut_failure(feedback):
+
+    if feedback is None:
+        return None
+
+    plan = feedback.get("previous_plan")
+
+    execution = feedback.get("execution")
+
+    if not isinstance(plan, dict):
+        return None
+
+    if not isinstance(execution, dict):
+        return None
+
+    operations = plan.get("operations", [])
+
+    for error in execution.get("errors", []):
+
+        if not isinstance(error, dict):
+            continue
+
+        if error.get("operation") != "subtract":
+            continue
+
+        message = error.get("message", "").lower()
+
+        if (
+            "does not intersect" not in message
+            and "did not remove material" not in message
+        ):
+            continue
+
+        step = error.get("step")
+
+        # V1 supports a failed final subtraction.
+
+        if type(step) is not int:
+            continue
+
+        if step != len(operations):
+            continue
+
+        failed = operations[step - 1].get(
+            "subtract", {}
+        )
+
+        target = failed.get("target")
+
+        if target != plan.get("result"):
+            continue
+
+        return {
+            "base_plan": {
+                "operations": deepcopy(
+                    operations[:step - 1]
+                ),
+                "result": target
+            },
+            "failed_operation": failed,
+            "errors": execution["errors"]
+        }
+
+    return None
+
+
+def repair_with_tool(prompt, context):
+
+    base_plan = context["base_plan"]
+
+    # Generate a unique cutter ID.
+
+    used_ids = set()
+
+    for operation in base_plan["operations"]:
+
+        for params in operation.values():
+
+            if isinstance(params, dict):
+
+                if "id" in params:
+
+                    used_ids.add(params["id"])
+
+    index = 1
+
+    cutter_id = f"repair_cutter_{index}"
+
+    while cutter_id in used_ids:
+
+        index += 1
+
+        cutter_id = f"repair_cutter_{index}"
+
+    message = (
+        "Original user request:\n"
+        + prompt
+        + "\nExisting CAD plan:\n"
+        + json.dumps(base_plan)
+        + "\nFailed operation:\n"
+        + json.dumps(context["failed_operation"])
+        + "\nEngineering errors:\n"
+        + json.dumps(context["errors"])
+        + "\nSelect a tool to repair the failed cut."
+    )
+
+    feedback = None
+
+    for number in range(1, 4):
+
+        print("\nTOOL ATTEMPT:", number)
+
+        current_message = message
+
+        if feedback is not None:
+
+            current_message += (
+                "\nPrevious tool call was rejected:\n"
+                + json.dumps(feedback)
+                + "\nCorrect the call."
+            )
+
+        entry = {
+            "attempt": number,
+            "success": False
+        }
+
+        tool_history.append(entry)
+
+        try:
+
+            raw = request_tool_call(current_message)
+
+            entry["raw"] = raw
+
+            print("RAW TOOL CALL:", raw)
+
+            call = json.loads(raw)
+
+            assert isinstance(call, dict)
+
+            assert set(call) == {
+                "tool", "arguments"
+            }
+
+            name = call["tool"]
+
+            assert name in [
+                "cylindrical_cut",
+                "rectangular_cut"
+            ]
+
+            assert isinstance(
+                call["arguments"], dict
+            )
+
+            arguments = deepcopy(
+                call["arguments"]
+            )
+
+            required = {"x", "y"}
+
+            if name == "cylindrical_cut":
+                required.add("diameter")
+            else:
+                required.update(["length", "width"])
+
+            assert required <= set(arguments)
+
+            assert set(arguments) <= (
+                required | {"margin"}
+            )
+
+            arguments["plan"] = deepcopy(base_plan)
+
+            arguments["cutter_id"] = cutter_id
+
+            response = registry.call(
+                name,
+                arguments
+            )
+
+            entry["tool_call"] = call
+            entry["response"] = response
+
+            if not response["success"]:
+
+                raise ValueError(
+                    response["error"]
+                )
+
+            updated_plan = response[
+                "result"
+            ]["updated_plan"]
+
+            entry["success"] = True
+
+            print("TOOL CALL ACCEPTED")
+
+            return updated_plan
+
+        except Exception as error:
+
+            feedback = {
+                "previous_call": entry.get("raw"),
+                "error": str(error) or type(error).__name__
+            }
+
+            entry["error"] = feedback["error"]
+
+            print("TOOL CALL REJECTED:", error)
+
+    return None
+
+
+def integrated_generator(prompt, feedback):
+
+    if feedback is None:
+
+        print("\nMODE: DIRECT LLM GENERATION")
+
+        return real_generator(
+            prompt,
+            feedback
+        )
+
+    cut_context = detect_cut_failure(feedback)
+
+    if cut_context is not None:
+
+        print("\nMODE: AUTOMATIC TOOL ASSISTANCE")
+
+        repaired = repair_with_tool(
+            prompt,
+            cut_context
+        )
+
+        if repaired is not None:
+
+            return repaired
+
+    print("\nMODE: STANDARD LLM CORRECTION")
+
+    return real_generator(
+        prompt,
+        feedback
+    )
+
+
+# =====================================
+# Integration tests
+# =====================================

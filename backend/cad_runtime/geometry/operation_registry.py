@@ -15,30 +15,30 @@ OPERATIONS = {
 
     "create_box": operation(
         ["id", "length", "width", "height"],
-        "Creates a rectangular solid. "
-        "Centered at position [x, y, z].",
+        "Creates a rectangular solid initially centered at the origin. "
+        "Use move or place_on_top to position off-center.",
         ["position"],
     ),
 
     "create_cylinder": operation(
         ["id", "radius", "height"],
-        "Creates a cylinder aligned along Z. "
-        "Centered at position [x, y, z].",
+        "Creates a cylinder aligned along Z, initially centered at the origin. "
+        "Use move or place_on_top to position off-center.",
         ["position"],
     ),
 
     "create_sphere": operation(
         ["id", "radius"],
-        "Creates a solid sphere. "
-        "Centered at position [x, y, z].",
+        "Creates a solid sphere initially centered at the origin. "
+        "Use move or place_on_top to position off-center.",
         ["position"],
     ),
 
     "create_cone": operation(
         ["id", "bottom_radius", "top_radius", "height"],
-        "Creates a cone aligned along Z. "
-        "Centered at position [x, y, z]. "
-        "Top radius may be zero for a pointed cone.",
+        "Creates a cone aligned along Z, initially centered at the origin. "
+        "Top radius may be zero for a pointed cone. "
+        "Use move or place_on_top to position off-center.",
         ["position"],
     ),
 
@@ -66,10 +66,9 @@ OPERATIONS = {
 
     "through_hole": operation(
         ["target", "diameter", "location"],
-        "Creates a vertical through hole along Z. "
-        "Location must be center. "
-        "Apply after union for a hole through "
-        "the entire combined model.",
+        "Creates a vertical through hole along Z at the target bounding box center ONLY. "
+        "Location must be center. For off-center holes, create a cylinder, move it to [x, y, center_z], and subtract it. "
+        "Apply after union for a hole through the entire combined model.",
     ),
 
     "rectangular_hole_pattern": operation(
@@ -81,11 +80,10 @@ OPERATIONS = {
             "edge_offset_x",
             "edge_offset_y",
         ],
-        "Creates a rectangular pattern of through holes. "
-        "Both counts must be at least 2. "
+        "Creates a rectangular grid of through holes. "
+        "Both count_x and count_y must be integers >= 2 (never use for a single hole or 1D row). "
         "Maximum total is 100 holes. "
-        "Offsets measure distances from hole centers "
-        "to bounding box edges.",
+        "Offsets measure distances from outer hole centers to bounding box edges.",
     ),
 
     # HOLLOWING
@@ -209,7 +207,10 @@ def describe_operations():
 
 def parameter_schema(param):
     if param in ("id", "target", "tool", "reference"):
-        return {"type": "string"}
+        return {
+            "type": "string",
+            "minLength": 1,
+        }
 
     if param == "location":
         return {
@@ -377,13 +378,18 @@ def validate_operation(name, params):
 # JSON SCHEMA GENERATION
 # =========================
 
-def build_plan_schema():
+def build_plan_schema(allow_position=False):
     operation_schemas = []
 
     for name, spec in OPERATIONS.items():
+        optional_params = [
+            param
+            for param in spec["optional"]
+            if allow_position or param != "position"
+        ]
         properties = {
             param: parameter_schema(param)
-            for param in spec["required"] + spec["optional"]
+            for param in spec["required"] + optional_params
         }
 
         operation_schemas.append({
@@ -412,7 +418,10 @@ def build_plan_schema():
                         },
                         "minItems": 1,
                     },
-                    "result": {"type": "string"},
+                    "result": {
+                        "type": "string",
+                        "minLength": 1,
+                    },
                 },
                 "required": ["operations", "result"],
                 "additionalProperties": False,
@@ -420,10 +429,139 @@ def build_plan_schema():
             {
                 "type": "object",
                 "properties": {
-                    "error": {"type": "string"},
+                    "error": {
+                        "type": "string",
+                        "minLength": 1,
+                    },
                 },
                 "required": ["error"],
                 "additionalProperties": False,
             },
         ]
+    }
+
+
+def build_tool_plan_schema():
+    numeric_or_ref = {
+        "anyOf": [
+            {"type": "number"},
+            {
+                "type": "object",
+                "properties": {
+                    "ref": {
+                        "type": "integer",
+                        "minimum": 1,
+                    }
+                },
+                "required": ["ref"],
+                "additionalProperties": False,
+            },
+        ]
+    }
+
+    return {
+        "type": "object",
+        "properties": {
+            "steps": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 6,
+                "items": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "tool": {"const": "calculate"},
+                                "arguments": {
+                                    "type": "object",
+                                    "properties": {
+                                        "operation": {
+                                            "type": "string",
+                                            "enum": [
+                                                "diameter_to_radius",
+                                                "radius_to_diameter",
+                                                "percentage_to_scale",
+                                                "add",
+                                                "subtract",
+                                                "multiply",
+                                                "divide",
+                                            ],
+                                        },
+                                        "values": {
+                                            "type": "array",
+                                            "items": numeric_or_ref,
+                                            "minItems": 1,
+                                            "maxItems": 2,
+                                        },
+                                    },
+                                    "required": ["operation", "values"],
+                                    "additionalProperties": False,
+                                },
+                            },
+                            "required": ["tool", "arguments"],
+                            "additionalProperties": False,
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "tool": {"const": "cylindrical_cut"},
+                                "arguments": {
+                                    "type": "object",
+                                    "properties": {
+                                        "diameter": numeric_or_ref,
+                                        "x": numeric_or_ref,
+                                        "y": numeric_or_ref,
+                                        "margin": numeric_or_ref,
+                                    },
+                                    "required": ["diameter", "x", "y"],
+                                    "additionalProperties": False,
+                                },
+                            },
+                            "required": ["tool", "arguments"],
+                            "additionalProperties": False,
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "tool": {"const": "rectangular_cut"},
+                                "arguments": {
+                                    "type": "object",
+                                    "properties": {
+                                        "length": numeric_or_ref,
+                                        "width": numeric_or_ref,
+                                        "x": numeric_or_ref,
+                                        "y": numeric_or_ref,
+                                        "margin": numeric_or_ref,
+                                    },
+                                    "required": ["length", "width", "x", "y"],
+                                    "additionalProperties": False,
+                                },
+                            },
+                            "required": ["tool", "arguments"],
+                            "additionalProperties": False,
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "tool": {"const": "place_on_top"},
+                                "arguments": {
+                                    "type": "object",
+                                    "properties": {
+                                        "x": numeric_or_ref,
+                                        "y": numeric_or_ref,
+                                        "overlap": numeric_or_ref,
+                                    },
+                                    "required": ["x", "y", "overlap"],
+                                    "additionalProperties": False,
+                                },
+                            },
+                            "required": ["tool", "arguments"],
+                            "additionalProperties": False,
+                        },
+                    ]
+                },
+            }
+        },
+        "required": ["steps"],
+        "additionalProperties": False,
     }

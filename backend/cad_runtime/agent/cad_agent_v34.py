@@ -1,4 +1,5 @@
 
+import json
 import re
 import math
 
@@ -12,6 +13,11 @@ from ..agent.compound_verification import (
     GeometryFeatureVerifierV3
 )
 from ..geometry.geometry_inspector import GeometryInspector
+from ..validation.general_requirements import (
+    GeneralRequirementExtractor,
+    GeneralGeometryVerifier,
+)
+from ..validation.deterministic_repair import DeterministicPlanRepairer
 
 
 N = r"([-+]?(?:\d+(?:\.\d+)?|\.\d+))"
@@ -101,6 +107,10 @@ def normalize_wording(prompt):
 
 class RequirementExtractorV34(RequirementExtractorV3):
 
+    def __init__(self):
+        super().__init__()
+        self.general_extractor = GeneralRequirementExtractor()
+
     def extract(self, prompt):
 
         normalized = normalize_wording(prompt)
@@ -123,7 +133,10 @@ class RequirementExtractorV34(RequirementExtractorV3):
 
         if not match:
 
-            return super().extract(normalized)
+            legacy = super().extract(normalized)
+            if legacy.get("status") == "extracted":
+                return legacy
+            return self.general_extractor.extract(prompt)
 
         values = list(map(float, match.groups()))
 
@@ -140,9 +153,10 @@ class RequirementExtractorV34(RequirementExtractorV3):
         if not valid:
 
             return {
-                "status": "unsupported",
+                "status": "invalid_requirements",
                 "requirements": [],
-                "features": []
+                "features": [],
+                "message": "Invalid plate or cylindrical boss dimensions/coordinates."
             }
 
         return {
@@ -173,7 +187,14 @@ class GeometryFeatureVerifierV34(
     GeometryFeatureVerifierV3
 ):
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.general_verifier = GeneralGeometryVerifier()
+
     def verify(self, shape, extracted):
+
+        if extracted.get("design_type") == "general_spec":
+            return self.general_verifier.verify(shape, extracted)
 
         if extracted.get("design_type") != "plate_with_boss":
 
@@ -267,13 +288,19 @@ class GeometryFeatureVerifierV34(
 
 class CADAgentV34(ToolAssistedCADAgent):
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, enable_deterministic_repair=True, **kwargs):
 
         super().__init__(*args, **kwargs)
 
         self.extractor = RequirementExtractorV34()
 
         self.verifier = GeometryFeatureVerifierV34()
+
+        self.enable_deterministic_repair = bool(enable_deterministic_repair)
+
+        self.deterministic_repairer = DeterministicPlanRepairer(
+            registry=self.controller.registry
+        )
 
         self.placement_repair_history = []
 
@@ -523,9 +550,49 @@ class CADAgentV34(ToolAssistedCADAgent):
             entry["error"] = str(error)
             return None
 
+    def _is_previously_failed(self, plan, feedback):
+        failed_sigs = set(feedback.get("failed_plan_signatures") or [])
+        if not failed_sigs:
+            return False
+        try:
+            sig = json.dumps(plan, sort_keys=True, separators=(",", ":"))
+        except (TypeError, ValueError):
+            return False
+        return sig in failed_sigs
+
+    def repair_deterministic(self, requirements, feedback):
+        if requirements.get("status") != "extracted":
+            return None
+
+        entry = {
+            "type": "deterministic_requirement_repair",
+            "design_type": requirements.get("design_type"),
+            "success": False,
+        }
+        self.placement_repair_history.append(entry)
+
+        try:
+            repaired = self.deterministic_repairer.repair_from_requirements(
+                requirements
+            )
+            if repaired is None:
+                entry["error"] = "No deterministic repair rule available"
+                return None
+
+            if self._is_previously_failed(repaired, feedback):
+                entry["error"] = "Repaired plan matched an earlier failed attempt"
+                return None
+
+            entry["success"] = True
+            print("\nMODE: DETERMINISTIC REQUIREMENT REPAIR")
+            return repaired
+        except Exception as error:
+            entry["error"] = str(error)
+            return None
+
     def generate(self, prompt, feedback):
 
-        if isinstance(feedback, dict):
+        if isinstance(feedback, dict) and self.enable_deterministic_repair:
 
             requirements = self.extractor.extract(prompt)
 
@@ -536,13 +603,24 @@ class CADAgentV34(ToolAssistedCADAgent):
                     feedback
                 )
 
-                if repaired is not None:
+                if repaired is not None and not self._is_previously_failed(repaired, feedback):
 
                     return repaired
 
             if requirements.get("design_type") == "container_with_drain":
 
                 repaired = self.repair_container(
+                    requirements,
+                    feedback
+                )
+
+                if repaired is not None and not self._is_previously_failed(repaired, feedback):
+
+                    return repaired
+
+            if requirements.get("status") == "extracted":
+
+                repaired = self.repair_deterministic(
                     requirements,
                     feedback
                 )

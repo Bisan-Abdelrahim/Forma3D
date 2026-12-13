@@ -26,7 +26,9 @@ STL_CONTENT_TYPE = "model/stl"
 
 EDITOR_ORIGINS = {
     "http://localhost:5173",
-    "http://127.0.0.1:5173"
+    "http://127.0.0.1:5173",
+     "http://localhost:5300",
+    "http://127.0.0.1:5300",
 }
 
 MAX_REQUEST_BYTES = 16 * 1024
