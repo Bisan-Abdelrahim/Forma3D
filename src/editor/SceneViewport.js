@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { ViewCube } from './ViewCube.js';
 
 export class SceneViewport {
   constructor(editor) { this.editor = editor; }
@@ -52,6 +53,7 @@ export class SceneViewport {
     this.grid.position.y = -1;
     this.scene.add(this.grid);
     this.scene.add(new THREE.AxesHelper(3));
+    this.viewCube = new ViewCube(this.editor).mount(this.editor.ui.viewport);
   }
 
   resizeRenderer = () => {
@@ -68,11 +70,14 @@ export class SceneViewport {
     this.camera.updateProjectionMatrix();
 
     this.renderer.setSize(width, height);
+    this.viewCube?.resize?.();
   };
 
   dispose() {
     if (this.animationFrame !== undefined) cancelAnimationFrame(this.animationFrame);
     this.resizeObserver?.disconnect();
+    this.viewCube?.dispose?.();
+    this.viewCube = null;
     this.transformControls?.detach();
     this.transformControls?.dispose();
     this.controls?.dispose();
@@ -90,6 +95,7 @@ export class SceneViewport {
       this.controls.update();
     }
 
+    this.viewCube?.update();
     this.editor.skewTool?.update();
     this.editor.taperTool?.update();
     this.editor.extrudeTool?.update();

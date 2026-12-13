@@ -67,6 +67,7 @@ export function restoreScene(editor,snapshot) {
     if(view.near!==undefined)viewport.camera.near=view.near;if(view.far!==undefined)viewport.camera.far=view.far;if(view.fov&&viewport.camera.isPerspectiveCamera)viewport.camera.fov=view.fov;
     viewport.camera.position.fromArray(view.position);viewport.camera.up.fromArray(view.up);viewport.camera.zoom=view.zoom;viewport.orthoHeight=view.orthoHeight;
     viewport.controls.object=viewport.camera;viewport.controls.target.fromArray(view.target);viewport.transformControls.camera=viewport.camera;viewport.resizeRenderer();viewport.controls.update();viewport.controls.enableDamping=damping;
+    viewport.viewCube?.cancelTransition?.();viewport.viewCube?.syncFromCamera?.(true);editor.views?._syncProjectionControl?.();
   }
 }
 export function sceneObjectRows(scene) {
