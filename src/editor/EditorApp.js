@@ -112,6 +112,8 @@ export class EditorApp {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.companion?.detachEditor(this);
+    this.companion = null;
     this.events.abort();
     this.ai.disposed = true;
     this.cadPreview?.dispose();

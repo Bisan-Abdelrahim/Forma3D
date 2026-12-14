@@ -9,6 +9,18 @@ Users describe 3D parts in natural language, generate verified watertight CAD ge
 
 ---
 
+## Formi
+
+*A little wonder, endless possibilities.*
+
+Formi is the interactive blue wizard owl that guides creators through Forma3D. **Let's make magic!** opens the demo editor without signing in. On the home page, choose **Meet Formi** in the owl's menu to see the introduction again.
+
+- Drag Formi or use the arrow keys to move the owl. Open the menu to reset its position, reduce motion, minimize or hide it.
+- Formi covers its eyes when a password field has focus and looks away while a password is visible. Only focus and visibility flags control these reactions.
+- The first time you select an editing tool, Formi explains how to use it. Choose **Replay this tip** to reopen the instructions. During CAD generation Formi waits for the result, celebrates a successful insertion or offers a retry on failure.
+
+The animated model lives in [public/formi](public/formi) alongside 19 transparent poses used for reduced motion and as a fallback. The [animation manifest](src/companion/animations.json) maps the states to clips and poses. Display names **Creator** and **Formi** leave the stored conversation roles unchanged.
+
 ## Project Resources & Trained AI Model Downloads
 
 Model weights are excluded from Git (`.gitignore` ignores `/models/` and `*.safetensors`). Download the trained model artifacts from Google Drive:

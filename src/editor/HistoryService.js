@@ -13,6 +13,7 @@ export class HistoryService {
     if (!action) return;
     this.redoHistory.push(action);
     this.restoreSnapshot(action.before);
+    this.editor.companion?.react('curious');
   };
 
   redo = () => {
@@ -21,6 +22,7 @@ export class HistoryService {
     if (!action) return;
     this.undoHistory.push(action);
     this.restoreSnapshot(action.after);
+    this.editor.companion?.react('curious');
   };
 
   takeSnapshot = () => {
@@ -64,7 +66,7 @@ export class HistoryService {
     };
   };
 
-  recordAction = (before) => {
+  recordAction = (before, { cancelled = false } = {}) => {
     const after = this.takeSnapshot();
 
     if (
@@ -80,6 +82,11 @@ export class HistoryService {
 
     this.editor.ui.updateButtons();
     this.onChange?.();
+    // One cue per changed snapshot. AI owns its own terminal feedback.
+    if (!cancelled && !this.editor.ai?.aiBusy && !this.editor.cadPreview?.busy) {
+      const created = after.objects.length > before.objects.length;
+      this.editor.companion?.react(created ? 'magicCasting' : 'encouraging');
+    }
   };
 
   restoreSnapshot = (snapshot) => {

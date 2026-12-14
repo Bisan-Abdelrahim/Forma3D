@@ -208,3 +208,28 @@ test('saving a newly seen mode merges other tabs and disposed guides remove thei
   assert.equal(doc.body.contains(root), false);
   assert.equal(targets.get('#edge-mode').classList.contains('mode-guide-target'), false);
 });
+
+test('deferred owl tips are marked only when shown and can be replayed with auto tips off', () => {
+  const {guide, editor, storage} = fixture();
+  let busy = true;
+  editor.companion = {
+    clearGuide() {},
+    positionGuide(panel) { panel.hidden = busy; return true; }
+  };
+  guide.update();
+  assert.equal(storage.getItem(GUIDE_STORAGE_KEY), null);
+  busy = false;
+  guide.position();
+  assert.deepEqual(JSON.parse(storage.getItem(GUIDE_STORAGE_KEY)), ['object']);
+  guide.activateTransform('translate');
+  assert.equal(guide.current.key, 'transform:object:translate');
+  guide.dismiss();
+  guide.enabled = false;
+  editor.viewport.transformControls.mode = 'rotate';
+  guide.update();
+  assert.equal(guide.current, null);
+  guide.replay();
+  assert.equal(guide.current.key, 'transform:object:rotate');
+  assert.equal(guide.root.hidden, false);
+  guide.dispose();
+});
