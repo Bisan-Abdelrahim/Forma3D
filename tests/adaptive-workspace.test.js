@@ -138,6 +138,25 @@ test('assembly framing excludes helpers and unrelated objects, while scene grid 
   assert.deepEqual(primitive.position.toArray(), [-600, 0, 0]);
 });
 
+test('small CAD parts retain scale and sync the cube across framing and projection changes', () => {
+  const { editor, viewport, add } = viewportFixture();
+  const view = new ViewService(editor);
+  const events = [];
+  viewport.viewCube = {
+    cancelTransition() { events.push('cancel'); },
+    syncFromCamera() { events.push('sync'); }
+  };
+  view.frameObjects([add(0.02, 0.01, 0.01)]);
+  const height = () => viewHeightAt(viewport.camera, viewport.camera.position.distanceTo(viewport.controls.target));
+  const before = height();
+  assert.ok(before > 0 && before < 0.1);
+  view.setProjection('orthographic');
+  assert.ok(Math.abs(height() - before) < 1e-6);
+  view.setProjection('perspective');
+  assert.ok(Math.abs(height() - before) < 1e-6);
+  assert.deepEqual(events, ['cancel', 'sync', 'cancel', 'sync', 'cancel', 'sync']);
+});
+
 test('preset changes preserve apparent scale and edit handles track camera zoom', () => {
   const { editor, viewport, add } = viewportFixture();
   const object = add(500, 200, 100);

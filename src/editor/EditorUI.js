@@ -850,10 +850,18 @@ export class EditorUI {
       'translation-snap',
       'rotation-snap',
       'scale-snap',
-      'view-preset',
+      'view-projection',
       'view-mode'
     ]) {
-      document.getElementById(id).disabled = dragging;
+      const control = document.getElementById(id);
+      if (control) control.disabled = dragging;
+    }
+
+    const projectionControl = document.getElementById('view-projection');
+    if (projectionControl) {
+      projectionControl.value = this.editor.viewport?.camera?.isOrthographicCamera
+        ? 'orthographic'
+        : 'perspective';
     }
 
     const editButton = document.querySelector('#edit-mode');
