@@ -1,0 +1,22 @@
+{
+  "name": "Cutout with through holes",
+  "source": "",
+  "parameters": [
+    {
+      "id": "include",
+      "name": "Include",
+      "type": "boolean",
+      "value": true,
+      "unit": "",
+      "min": false,
+      "max": true
+    }
+  ],
+  "components": [
+    {
+      "id": "main",
+      "name": "Cutout with through holes",
+      "source": "difference() {\n  union() {\nlinear_extrude(10) polygon([[0,0],[60,0],[60,12],[20,12],[20,0]]);\n  }\n  translate([10,0,-1]) cylinder(d=6,h=14,$fn=40);\n  translate([50,0,-1]) cylinder(d=6,h=14,$fn=40);\n}"
+    }
+  ]
+}

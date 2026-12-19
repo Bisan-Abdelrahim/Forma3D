@@ -1,0 +1,22 @@
+{
+  "name": "Cylindrical spacer",
+  "source": "",
+  "parameters": [
+    {
+      "id": "height",
+      "name": "Height",
+      "type": "number",
+      "value": 18,
+      "unit": "mm",
+      "min": 18,
+      "max": 36
+    }
+  ],
+  "components": [
+    {
+      "id": "spacer",
+      "name": "Cylindrical spacer",
+      "source": "difference() {\n  union() {\nlinear_extrude($forma_height) circle(d=36, $fn=72);\n  }\n  cylinder(d=24, h=$forma_height, $fn=72);\n}"
+    }
+  ]
+}

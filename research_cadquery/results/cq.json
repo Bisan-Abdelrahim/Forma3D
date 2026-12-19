@@ -1,0 +1,769 @@
+[
+  {
+    "sample_id": "plate",
+    "generation_seconds": 25.49931570002809,
+    "input_tokens": 60,
+    "output_tokens": 256,
+    "cuda_peak_allocated_bytes": 2096484864,
+    "cuda_peak_reserved_bytes": 2145386496,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nA rectangular mounting plate 60 along X by 40 along Y, 5 thick in Z. Drill four vertical diameter 6 through holes, each center 8 from both adjacent edges at its corner. All dimensions are in millimeters. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0)\n    .lineTo(0.6016, 0)\n    .lineTo(0.6016, 0.4026)\n    .lineTo(0, 0.4026)\n    .close()\n    .moveTo(0.0739, 0.0739)\n    .circle(0.036)\n    .moveTo(0.0739, 0.3286)\n    .circle(0.036)\n    .moveTo(0.5276, 0.0739)\n    .circle(0.036)\n    .moveTo(0.5276, 0.3286)\n    .circle(0.036)\n    .extrude(0.0469)\n)\n\nresult = part_1\n\ncq.exporters.export(result, \"./stlcq/0041/00419600.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "brep_valid": true,
+    "solids": 1,
+    "brep_volume": 0.010595560938769774,
+    "geometry": true,
+    "dimensions": [
+      0.6015999913215637,
+      0.4025999903678894,
+      0.04690000042319298
+    ],
+    "volume": 0.010595761931105875,
+    "bodies": 1,
+    "triangles": 2556,
+    "misses": {
+      "material": [
+        [
+          11.4,
+          8,
+          2
+        ],
+        [
+          8,
+          11.4,
+          2
+        ],
+        [
+          4.6,
+          8,
+          2
+        ],
+        [
+          8,
+          4.6,
+          2
+        ],
+        [
+          11.4,
+          32,
+          2
+        ],
+        [
+          8,
+          35.4,
+          2
+        ],
+        [
+          4.6,
+          32,
+          2
+        ],
+        [
+          8,
+          28.6,
+          2
+        ],
+        [
+          55.4,
+          8,
+          2
+        ],
+        [
+          52,
+          11.4,
+          2
+        ],
+        [
+          48.6,
+          8,
+          2
+        ],
+        [
+          52,
+          4.6,
+          2
+        ],
+        [
+          55.4,
+          32,
+          2
+        ],
+        [
+          52,
+          35.4,
+          2
+        ],
+        [
+          48.6,
+          32,
+          2
+        ],
+        [
+          52,
+          28.6,
+          2
+        ],
+        [
+          30,
+          20,
+          2
+        ]
+      ],
+      "void": []
+    },
+    "step_valid": true,
+    "step_volume": 0.010595560938769757,
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false
+  },
+  {
+    "sample_id": "sleeve",
+    "generation_seconds": 12.584531900007278,
+    "input_tokens": 49,
+    "output_tokens": 134,
+    "cuda_peak_allocated_bytes": 2087631360,
+    "cuda_peak_reserved_bytes": 2145386496,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nA straight cylindrical sleeve standing on the XY plane, outside diameter 30, concentric bore diameter 20 through the full height of 40. All dimensions are in millimeters. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.1529, 0.1529)\n    .circle(0.1517)\n    .moveTo(0.1529, 0.1529)\n    .circle(0.1004)\n    .extrude(0.3984)\n)\n\nresult = part_1\n\ncq.exporters.export(result, \"./stlcq/0068/00689900.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "brep_valid": true,
+    "solids": 1,
+    "brep_volume": 0.016186740832249944,
+    "geometry": true,
+    "dimensions": [
+      0.3034000003244728,
+      0.30334003269672394,
+      0.3984000086784363
+    ],
+    "volume": 0.01618247515018141,
+    "bodies": 1,
+    "triangles": 1264,
+    "misses": {
+      "material": [
+        [
+          25.4,
+          15,
+          20
+        ],
+        [
+          15,
+          25.4,
+          20
+        ],
+        [
+          4.6,
+          15,
+          20
+        ],
+        [
+          15,
+          4.6,
+          20
+        ],
+        [
+          28,
+          15,
+          39
+        ]
+      ],
+      "void": []
+    },
+    "step_valid": true,
+    "step_volume": 0.0161867408322503,
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false
+  },
+  {
+    "sample_id": "shaft",
+    "generation_seconds": 15.259174000006169,
+    "input_tokens": 54,
+    "output_tokens": 212,
+    "cuda_peak_allocated_bytes": 2092661760,
+    "cuda_peak_reserved_bytes": 2145386496,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nA vertical stepped solid shaft. The bottom cylinder is diameter 32 and height 12. On top is a coaxial cylinder diameter 18 and height 28. All dimensions are in millimeters. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.0902, 0.0902)\n    .circle(0.0895)\n    .extrude(0.1172)\n)\n\n# Part 2: join\npart_2 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.0902, 0.0902)\n    .circle(0.0895)\n    .extrude(0.2812)\n)\npart_2 = part_2.translate((0.070312, 0.070312, 0.117188))\n\nresult = part_1\nresult = result.union(part_2)\n\ncq.exporters.export(result, \"./stlcq/0064/00640060.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "brep_valid": true,
+    "solids": 1,
+    "brep_volume": 0.010025613162838846,
+    "geometry": true,
+    "dimensions": [
+      0.2493120103608817,
+      0.24928706721402705,
+      0.39838799834251404
+    ],
+    "volume": 0.010023288593641183,
+    "bodies": 1,
+    "triangles": 1262,
+    "misses": {
+      "material": [
+        [
+          31,
+          16,
+          11.6
+        ],
+        [
+          24.6,
+          16,
+          39
+        ],
+        [
+          16,
+          16,
+          5
+        ]
+      ],
+      "void": []
+    },
+    "step_valid": true,
+    "step_volume": 0.010025613162839288,
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false
+  },
+  {
+    "sample_id": "bracket",
+    "generation_seconds": 77.22069880005438,
+    "input_tokens": 91,
+    "output_tokens": 878,
+    "cuda_peak_allocated_bytes": 2137810944,
+    "cuda_peak_reserved_bytes": 2172649472,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nAn L mounting bracket 40 wide along X. The flat foot is 30 deep along Y and 4 thick. A full width 4 thick upright along the rear (+Y) edge reaches an overall height of 32. One vertical diameter 8 through hole in the foot centered 20 from the left and 12 from the front. All dimensions are in millimeters. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0)\n    .lineTo(0.0569, 0)\n    .lineTo(0.0569, 0.0569)\n    .lineTo(0, 0.0569)\n    .close()\n    .extrude(0.0391)\n)\npart_1 = part_1.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0.0569)\n    .lineTo(0.0569, 0.0569)\n    .lineTo(0.0569, 0.0781)\n    .lineTo(0, 0.0781)\n    .close()\n    .extrude(0.0391)\n)\npart_1 = part_1.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0.0781)\n    .lineTo(0.0569, 0.0781)\n    .lineTo(0.0569, 0.1172)\n    .lineTo(0, 0.1172)\n    .close()\n    .extrude(0.0391)\n)\npart_1 = part_1.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0.1172)\n    .lineTo(0.0569, 0.1172)\n    .lineTo(0.0569, 0.1406)\n    .lineTo(0, 0.1406)\n    .close()\n    .extrude(0.0391)\n)\npart_1 = part_1.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0.1406)\n    .lineTo(0.0569, 0.1406)\n    .lineTo(0.0569, 0.1641)\n    .lineTo(0, 0.1641)\n    .close()\n    .extrude(0.0391)\n)\npart_1 = part_1.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0.1641)\n    .lineTo(0.0569, 0.1641)\n    .lineTo(0.0569, 0.1875)\n    .lineTo(0, 0.1875)\n    .close()\n    .extrude(0.0391)\n)\npart_1 = part_1.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0.0569, 0)\n    .lineTo(0.0569, 0.0569)\n    .lineTo(0.0569, 0.0781)\n    .lineTo(0.0569, 0.1172)\n    .lineTo(0.0569, 0.1406)\n    .lineTo(0.0569, 0.1641)\n    .lineTo(0.0569, 0.1875)\n    .lineTo(0.3984, 0.1875)\n    .lineTo(0.3984, 0)\n    .close()\n    .extrude(0.0391)\n)\npart_1 = part_1.translate((0, 0.039062, 0))\n\nresult = part_1\n\ncq.exporters.export(result, \"./stlcq/0089/00890006.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "brep_valid": true,
+    "solids": 1,
+    "brep_volume": 0.00292077,
+    "geometry": true,
+    "dimensions": [
+      0.3984000086784363,
+      0.1874999925494194,
+      0.03909999877214432
+    ],
+    "volume": 0.0029207698558419933,
+    "bodies": 1,
+    "triangles": 12,
+    "misses": {
+      "material": [
+        [
+          2,
+          28,
+          31
+        ],
+        [
+          38,
+          28,
+          31
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          24.4,
+          12,
+          2
+        ],
+        [
+          20,
+          16.4,
+          2
+        ],
+        [
+          15.6,
+          12,
+          2
+        ],
+        [
+          20,
+          7.6,
+          2
+        ]
+      ],
+      "void": []
+    },
+    "step_valid": true,
+    "step_volume": 0.00292077,
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false
+  },
+  {
+    "sample_id": "flange",
+    "generation_seconds": 15.495469200075604,
+    "input_tokens": 67,
+    "output_tokens": 227,
+    "cuda_peak_allocated_bytes": 2094449152,
+    "cuda_peak_reserved_bytes": 2172649472,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nA circular flange disk diameter 60 and thickness 8 along Z with a central through bore diameter 20. Six diameter 5 vertical through holes equally spaced on a diameter 42 bolt circle, first on the positive X radius. All dimensions are in millimeters. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(30.2, 30.2)\n    .circle(29.9)\n    .moveTo(30.2, 30.2)\n    .circle(10.03)\n    .moveTo(30.2, 30.2)\n    .circle(10.03)\n    .moveTo(30.2, 30.2)\n    .circle(10.03)\n    .moveTo(30.2, 30.2)\n    .circle(10.03)\n    .moveTo(30.2, 30.2)\n    .circle(10.03)\n    .extrude(0.0781)\n)\n\nresult = part_1\n\ncq.exporters.export(result, \"./stlcq/0089/00890005.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "brep_valid": false,
+    "solids": 1,
+    "brep_volume": 95.93647849306123,
+    "geometry": false,
+    "dimensions": [
+      59.799998462200165,
+      59.78817915916443,
+      0.07810000330209732
+    ],
+    "volume": 95.91120306954728,
+    "bodies": 1,
+    "triangles": 2840,
+    "misses": {
+      "material": [
+        [
+          53.9,
+          30.0,
+          4
+        ],
+        [
+          51.0,
+          32.9,
+          4
+        ],
+        [
+          48.1,
+          30.0,
+          4
+        ],
+        [
+          51.0,
+          27.1,
+          4
+        ],
+        [
+          43.4,
+          48.18653347947321,
+          4
+        ],
+        [
+          40.5,
+          51.08653347947321,
+          4
+        ],
+        [
+          37.6,
+          48.18653347947321,
+          4
+        ],
+        [
+          40.5,
+          45.28653347947321,
+          4
+        ],
+        [
+          22.400000000000006,
+          48.18653347947321,
+          4
+        ],
+        [
+          19.500000000000007,
+          51.08653347947321,
+          4
+        ],
+        [
+          16.60000000000001,
+          48.18653347947321,
+          4
+        ],
+        [
+          19.500000000000007,
+          45.28653347947321,
+          4
+        ],
+        [
+          11.9,
+          30.000000000000004,
+          4
+        ],
+        [
+          9.0,
+          32.900000000000006,
+          4
+        ],
+        [
+          6.1,
+          30.000000000000004,
+          4
+        ],
+        [
+          9.0,
+          27.100000000000005,
+          4
+        ],
+        [
+          22.39999999999999,
+          11.813466520526791,
+          4
+        ],
+        [
+          19.499999999999993,
+          14.713466520526792,
+          4
+        ],
+        [
+          16.599999999999994,
+          11.813466520526791,
+          4
+        ],
+        [
+          19.499999999999993,
+          8.913466520526791,
+          4
+        ],
+        [
+          43.4,
+          11.813466520526788,
+          4
+        ],
+        [
+          40.5,
+          14.713466520526788,
+          4
+        ],
+        [
+          37.6,
+          11.813466520526788,
+          4
+        ],
+        [
+          40.5,
+          8.913466520526788,
+          4
+        ],
+        [
+          40.4,
+          30,
+          4
+        ],
+        [
+          30,
+          40.4,
+          4
+        ],
+        [
+          19.6,
+          30,
+          4
+        ],
+        [
+          30,
+          19.6,
+          4
+        ]
+      ],
+      "void": []
+    },
+    "step_valid": false,
+    "step_volume": 95.93647849306839,
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false
+  },
+  {
+    "sample_id": "box",
+    "generation_seconds": 16.15165509993676,
+    "input_tokens": 60,
+    "output_tokens": 214,
+    "cuda_peak_allocated_bytes": 2093171200,
+    "cuda_peak_reserved_bytes": 2172649472,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nAn open top rectangular enclosure with square corners. Outside 50 along X by 36 along Y by 24 high along Z. Four side walls 3 thick and a flat bottom 4 thick. All dimensions are in millimeters. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0)\n    .lineTo(0.5, 0)\n    .lineTo(0.5, 0.3594)\n    .lineTo(0, 0.3594)\n    .close()\n    .moveTo(0.0248, 0.0248)\n    .lineTo(0.4752, 0.0248)\n    .lineTo(0.4752, 0.3346)\n    .lineTo(0.0248, 0.3346)\n    .close()\n    .extrude(0.2422)\n)\n\nresult = part_1\n\ncq.exporters.export(result, \"./stlcq/0022/00220050.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "brep_valid": true,
+    "solids": 1,
+    "brep_volume": 0.009728224576,
+    "geometry": true,
+    "dimensions": [
+      0.5,
+      0.3594000041484833,
+      0.24220000207424164
+    ],
+    "volume": 0.009728225314390394,
+    "bodies": 1,
+    "triangles": 32,
+    "misses": {
+      "material": [
+        [
+          2.6,
+          18,
+          23
+        ],
+        [
+          47.4,
+          18,
+          23
+        ],
+        [
+          25,
+          2.6,
+          23
+        ],
+        [
+          25,
+          33.4,
+          23
+        ],
+        [
+          25,
+          18,
+          3.6
+        ]
+      ],
+      "void": []
+    },
+    "step_valid": true,
+    "step_volume": 0.009728224576,
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false
+  },
+  {
+    "sample_id": "slot",
+    "generation_seconds": 12.270273700007237,
+    "input_tokens": 65,
+    "output_tokens": 160,
+    "cuda_peak_allocated_bytes": 2090057216,
+    "cuda_peak_reserved_bytes": 2172649472,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nA guide block 48 along X, 24 along Y and 12 tall. Cut a centered straight rectangular channel along the entire X length, open at both ends, 8 wide and 5 deep from the top. All dimensions are in millimeters. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0)\n    .lineTo(0.4766, 0)\n    .lineTo(0.4766, 0.2392)\n    .lineTo(0, 0.2392)\n    .close()\n    .extrude(0.1172)\n)\npart_1 = part_1.translate((0, 0, 0.054688))\n\nresult = part_1\n\ncq.exporters.export(result, \"./stlcq/0022/00220056.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "brep_valid": true,
+    "solids": 1,
+    "brep_volume": 0.013361118784,
+    "geometry": true,
+    "dimensions": [
+      0.4765999913215637,
+      0.23919999599456787,
+      0.11719999462366104
+    ],
+    "volume": 0.013361117704055889,
+    "bodies": 1,
+    "triangles": 12,
+    "misses": {
+      "material": [
+        [
+          24,
+          12,
+          6.6
+        ],
+        [
+          24,
+          7.6,
+          10
+        ],
+        [
+          24,
+          16.4,
+          10
+        ]
+      ],
+      "void": []
+    },
+    "step_valid": true,
+    "step_volume": 0.013361118784000002,
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false
+  },
+  {
+    "sample_id": "pocket",
+    "generation_seconds": 28.712187500088476,
+    "input_tokens": 86,
+    "output_tokens": 436,
+    "cuda_peak_allocated_bytes": 2108937216,
+    "cuda_peak_reserved_bytes": 2172649472,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nA 60 X by 30 Y by 10 Z rectangular block. Cut a centered rectangular pocket 20 along X by 12 along Y, depth 4 from the top. Add two vertical diameter 6 through holes on the Y midline at X distances 10 and 50 from the left. All dimensions are in millimeters. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0)\n    .lineTo(0.6016, 0)\n    .lineTo(0.6016, 0.302)\n    .lineTo(0, 0.302)\n    .close()\n    .extrude(0.1016)\n)\n\n# Part 2: cut\npart_2 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0)\n    .lineTo(0.2031, 0)\n    .lineTo(0.2031, 0.1217)\n    .lineTo(0, 0.1217)\n    .close()\n    .extrude(0.0391)\n)\npart_2 = part_2.translate((0, 0.085938, 0.0625))\n\n# Part 3: cut\npart_3 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.0294, 0.0294)\n    .circle(0.0294)\n    .extrude(0.0781)\n)\npart_3 = part_3.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0.0294, 0.2039)\n    .circle(0.0294)\n    .extrude(0.0781)\n)\npart_3 = part_3.translate((0.078125, 0.078125, 0.023438))\n\nresult = part_1\nresult = result.cut(part_2)\nresult = result.cut(part_3)\n\ncq.exporters.export(result, \"./stlcq/0002/00022000.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "brep_valid": true,
+    "solids": 1,
+    "brep_volume": 0.01718801769910777,
+    "geometry": true,
+    "dimensions": [
+      0.6015999913215637,
+      0.3019999861717224,
+      0.10159999877214432
+    ],
+    "volume": 0.017188087437263088,
+    "bodies": 1,
+    "triangles": 1134,
+    "misses": {
+      "material": [
+        [
+          13.4,
+          15,
+          5
+        ],
+        [
+          10,
+          18.4,
+          5
+        ],
+        [
+          6.6,
+          15,
+          5
+        ],
+        [
+          10,
+          11.6,
+          5
+        ],
+        [
+          53.4,
+          15,
+          5
+        ],
+        [
+          50,
+          18.4,
+          5
+        ],
+        [
+          46.6,
+          15,
+          5
+        ],
+        [
+          50,
+          11.6,
+          5
+        ],
+        [
+          30,
+          15,
+          5.6
+        ],
+        [
+          19,
+          15,
+          9
+        ],
+        [
+          30,
+          8,
+          9
+        ]
+      ],
+      "void": []
+    },
+    "step_valid": true,
+    "step_volume": 0.01718801769910675,
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false
+  },
+  {
+    "sample_id": "derived",
+    "generation_seconds": 8.786883600056171,
+    "input_tokens": 57,
+    "output_tokens": 130,
+    "cuda_peak_allocated_bytes": 2087855104,
+    "cuda_peak_reserved_bytes": 2172649472,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nA vertical hollow cylindrical spacer with outer diameter 36. The uniform radial wall is one sixth of the outer diameter. Height equals half the outer diameter. The axial bore goes all the way through. All dimensions are in millimeters. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.1804, 0.1804)\n    .circle(0.179)\n    .moveTo(0.1804, 0.1804)\n    .circle(0.1254)\n    .extrude(0.5)\n)\n\nresult = part_1\n\ncq.exporters.export(result, \"./stlcq/0006/00060006.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "brep_valid": true,
+    "solids": 1,
+    "brep_volume": 0.02562886154057324,
+    "geometry": true,
+    "dimensions": [
+      0.35800000419840217,
+      0.35792924580164254,
+      0.5
+    ],
+    "volume": 0.025622105803548498,
+    "bodies": 1,
+    "triangles": 1264,
+    "misses": {
+      "material": [
+        [
+          30.4,
+          18,
+          9
+        ],
+        [
+          18,
+          30.4,
+          9
+        ],
+        [
+          5.6,
+          18,
+          9
+        ],
+        [
+          18,
+          5.6,
+          9
+        ]
+      ],
+      "void": []
+    },
+    "step_valid": true,
+    "step_volume": 0.025628861540573807,
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false
+  },
+  {
+    "sample_id": "boss",
+    "generation_seconds": 59.76860880001914,
+    "input_tokens": 92,
+    "output_tokens": 926,
+    "cuda_peak_allocated_bytes": 2140523008,
+    "cuda_peak_reserved_bytes": 2172649472,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nA bearing mount with a 60 X by 40 Y by 6 Z rectangular base. Add a centered cylindrical boss diameter 24 rising 14 above the top face. Bore diameter 12 vertically through boss and base. Drill four diameter 4 vertical through holes in the base, one per corner, centers 7 from each adjacent edge. All dimensions are in millimeters. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0)\n    .lineTo(0.0625, 0)\n    .lineTo(0.0625, 0.0398)\n    .lineTo(0.0625, 0.0403)\n    .lineTo(0.0625, 0.0417)\n    .lineTo(0, 0.0417)\n    .close()\n    .extrude(0.0625)\n)\npart_1 = part_1.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0.0625, 0.0398)\n    .lineTo(0.0625, 0.0403)\n    .lineTo(0.0625, 0.0417)\n    .lineTo(0.0625, 0.0417)\n    .threePointArc((0.0625, 0.0403), (0.0625, 0.0398))\n    .close()\n    .extrude(0.0625)\n)\npart_1 = part_1.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0.0625, 0.0398)\n    .lineTo(0.0625, 0.0403)\n    .lineTo(0.0625, 0.0417)\n    .lineTo(0.0625, 0.0417)\n    .threePointArc((0.0625, 0.0403), (0.0625, 0.0398))\n    .close()\n    .extrude(0.0625)\n)\npart_1 = part_1.translate((0, 0, 0.0625))\n\n# Part 2: join\npart_2 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.0118, 0.0118)\n    .circle(0.0117)\n    .extrude(0.1406)\n)\npart_2 = part_2.translate((0.015625, 0.015625, 0.0625))\n\n# Part 3: cut\npart_3 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.0118, 0.0118)\n    .circle(0.0117)\n    .extrude(0.1406)\n)\npart_3 = part_3.translate((0.015625, 0.015625, 0.0625))\n\n# Part 4: cut\npart_4 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.0118, 0.0118)\n    .circle(0.0117)\n    .extrude(0.1406)\n)\npart_4 = part_4.translate((0.015625, 0.015625, 0.0625))\n\n# Part 5: cut\npart_5 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.0118, 0.0118)\n    .circle(0.0117)\n    .extrude(0.1406)\n)\npart_5 = part_5.translate((0.015625, 0.015625, 0.0625))\n\nresult = part_1\nresult = result.union(part_2)\nresult = result.cut(part_3)\nresult = result.cut(part_4)\nresult = result.cut(part_5)\n\ncq.exporters.export(result, \"./stlcq/0002/00020006.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "error": "StdFail_NotDone BRep_API: command not done",
+    "geometry": false,
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false
+  }
+]

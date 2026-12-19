@@ -1,0 +1,22 @@
+{
+  "name": "Square blank seat and vent pin",
+  "source": "module make_feature() {\ndifference(){cube([$forma_stock_length,30,10]);translate([0,14,-1])cube([$forma_stock_length,12,12]);for(x=[10,50])translate([x,15,-1])cylinder(d=6,h=14,$fn=36);}\n}\n\nmodule make_stock() {\ncube([$forma_stock_length,30,10]);\n}\n\nmodule make_display() {\nlinear_extrude(10)polygon([[0,0],[60,0],[60,12],[54,16],[46,16],[0,12]]);\n}\n",
+  "parameters": [
+    {
+      "id": "stock_length",
+      "name": "Stock length",
+      "type": "number",
+      "value": 60,
+      "unit": "mm",
+      "min": 60,
+      "max": 75
+    }
+  ],
+  "components": [
+    {
+      "id": "feature",
+      "name": "Square blank seat and vent pin",
+      "module": "make_feature"
+    }
+  ]
+}

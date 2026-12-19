@@ -1,0 +1,45 @@
+import cadquery as cq
+
+# Part 1: new
+part_1 = (
+    cq.Workplane("XY")
+    .moveTo(0, 0)
+    .lineTo(0.6016, 0)
+    .lineTo(0.6016, 0.302)
+    .lineTo(0, 0.302)
+    .close()
+    .extrude(0.1016)
+)
+
+# Part 2: cut
+part_2 = (
+    cq.Workplane("XY")
+    .moveTo(0, 0)
+    .lineTo(0.2031, 0)
+    .lineTo(0.2031, 0.1217)
+    .lineTo(0, 0.1217)
+    .close()
+    .extrude(0.0391)
+)
+part_2 = part_2.translate((0, 0.085938, 0.0625))
+
+# Part 3: cut
+part_3 = (
+    cq.Workplane("XY")
+    .moveTo(0.0294, 0.0294)
+    .circle(0.0294)
+    .extrude(0.0781)
+)
+part_3 = part_3.union(
+    cq.Workplane("XY")
+    .moveTo(0.0294, 0.2039)
+    .circle(0.0294)
+    .extrude(0.0781)
+)
+part_3 = part_3.translate((0.078125, 0.078125, 0.023438))
+
+result = part_1
+result = result.cut(part_2)
+result = result.cut(part_3)
+
+cq.exporters.export(result, "./stlcq/0002/00022000.stl")

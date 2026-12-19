@@ -1,0 +1,22 @@
+{
+  "name": "Bearing mount",
+  "source": "",
+  "parameters": [
+    {
+      "id": "include",
+      "name": "Include",
+      "type": "boolean",
+      "value": true,
+      "unit": "",
+      "min": false,
+      "max": true
+    }
+  ],
+  "components": [
+    {
+      "id": "mount",
+      "name": "Bearing mount",
+      "source": "difference() {\n  union() {\nlinear_extrude(6) polygon([[0,0],[60,0],[60,40],[0,40]]);\n  }\n  if ($forma_include) {\ntranslate([32,-1,0]) cylinder(d=24,h=14,$fn=40);\n  }\n  translate([32,-1,0]) linear_extrude(14) polygon([[0,0],[24,0],[24,12],[0,12]]);\n  for(x=[7,59]) for(y=[7,33]) {\ntranslate([x,y,-1]) cylinder(d=4,h=20,$fn=32);\n  }\n}"
+    }
+  ]
+}

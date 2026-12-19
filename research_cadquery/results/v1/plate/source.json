@@ -1,0 +1,22 @@
+{
+  "name": "Rectangular mounting plate",
+  "source": "",
+  "parameters": [
+    {
+      "id": "include",
+      "name": "Include",
+      "type": "boolean",
+      "value": true,
+      "unit": "",
+      "min": false,
+      "max": true
+    }
+  ],
+  "components": [
+    {
+      "id": "mounting_plate",
+      "name": "Rectangular mounting plate",
+      "source": "difference() {\n  union() {\ndifference(){cube([60,40,$forma_include ? 5 : 10]);for(x=[8,42])for(y=[8,32])translate([x,y,0])cylinder(d=6,h=12,$fn=40);}\n  }\n}"
+    }
+  ]
+}

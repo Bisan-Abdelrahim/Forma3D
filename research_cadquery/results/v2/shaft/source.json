@@ -1,0 +1,22 @@
+{
+  "name": "Stepped shaft",
+  "source": "",
+  "parameters": [
+    {
+      "id": "height",
+      "name": "Height",
+      "type": "number",
+      "value": 40,
+      "unit": "mm",
+      "min": 40,
+      "max": 54
+    }
+  ],
+  "components": [
+    {
+      "id": "stepped_shaft",
+      "name": "stepped shaft",
+      "source": "n=$forma_height;\ndifference(){union(){cylinder(d=32,h=12,$fn=72);cylinder(d=18,h=n,$fn=72);}"
+    }
+  ]
+}

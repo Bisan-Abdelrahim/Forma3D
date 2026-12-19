@@ -1,0 +1,22 @@
+{
+  "name": "L bracket",
+  "source": "",
+  "parameters": [
+    {
+      "id": "include",
+      "name": "Include",
+      "type": "boolean",
+      "value": true,
+      "unit": "",
+      "min": false,
+      "max": true
+    }
+  ],
+  "components": [
+    {
+      "id": "mounting_bracket",
+      "name": "L bracket",
+      "source": "difference() {\n  union() {\ndifference(){cube([40,30,4]);translate([0,0,-1])cylinder(d=8,h=34,$fn=40);}\n  }\n  if ($forma_include) {\ntranslate([0,0,-1])cylinder(d=8,h=34,$fn=40);\n  }\n}"
+    }
+  ]
+}

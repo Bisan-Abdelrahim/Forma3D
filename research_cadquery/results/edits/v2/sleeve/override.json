@@ -1,0 +1,116 @@
+{
+  "field": "height",
+  "value": 48,
+  "checks": {
+    "sample_id": "sleeve",
+    "level": "simple",
+    "instruction": "A straight cylindrical sleeve standing on the XY plane, outside diameter 30, concentric bore diameter 20 through the full height of 40. All dimensions are in millimeters. Make one solid.",
+    "dimensions": [
+      30,
+      30,
+      48
+    ],
+    "volume": 18849.55592153876,
+    "material": [
+      [
+        25.4,
+        15,
+        24.0
+      ],
+      [
+        15,
+        25.4,
+        24.0
+      ],
+      [
+        4.6,
+        15,
+        24.0
+      ],
+      [
+        15,
+        4.6,
+        24.0
+      ],
+      [
+        28,
+        15,
+        46.8
+      ]
+    ],
+    "void": [
+      [
+        15,
+        15,
+        1.2
+      ],
+      [
+        24.6,
+        15,
+        1.2
+      ],
+      [
+        15.0,
+        24.6,
+        1.2
+      ],
+      [
+        5.4,
+        15,
+        1.2
+      ],
+      [
+        15,
+        5.4,
+        1.2
+      ],
+      [
+        15,
+        15,
+        46.8
+      ],
+      [
+        24.6,
+        15,
+        46.8
+      ],
+      [
+        15.0,
+        24.6,
+        46.8
+      ],
+      [
+        5.4,
+        15,
+        46.8
+      ],
+      [
+        15,
+        5.4,
+        46.8
+      ]
+    ]
+  },
+  "design": {
+    "name": "Cylinder sleeve",
+    "source": "",
+    "parameters": [
+      {
+        "id": "height",
+        "name": "Height",
+        "type": "number",
+        "value": 48,
+        "unit": "mm",
+        "min": 40,
+        "max": 55
+      }
+    ],
+    "components": [
+      {
+        "id": "cylinder_sleeve",
+        "name": "cylinder sleeve",
+        "source": "difference() {\n  union() {\ndifference(){cylinder(d=30,h=$forma_height);cylinder(d=20,h=$forma_height,$fn=72);}\n  }\n}"
+      }
+    ]
+  }
+}

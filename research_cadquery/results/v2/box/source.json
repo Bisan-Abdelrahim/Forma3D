@@ -1,0 +1,28 @@
+{
+  "name": "Square corner open shelf",
+  "source": "",
+  "parameters": [
+    {
+      "id": "height",
+      "name": "Height",
+      "type": "number",
+      "value": 24,
+      "unit": "mm",
+      "min": 24,
+      "max": 36
+    },
+    {
+      "id": "include_feature",
+      "name": "Include functional cutout",
+      "type": "boolean",
+      "value": false
+    }
+  ],
+  "components": [
+    {
+      "id": "square_corner_open_shelf",
+      "name": "square corner open shelf",
+      "source": "n=$forma_height;\ndifference(){union(){cube([50,36,n]);cube([50,36,3]);}for(x=[-1,49])for(y=[-1,35])translate([x,y,-1])cube([4,4,n+2]);if ($forma_include_feature)translate([23,28,-1])cylinder(d=4,h=n+2,$fn=40);}"
+    }
+  ]
+}

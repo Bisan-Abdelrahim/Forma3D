@@ -1,0 +1,144 @@
+{
+  "image": "sha256:6fd729a60047a681ee9f832094ba6f3e870395468f57df9b87c21043a2e38c24",
+  "hashes": {
+    "research_cadquery\\normalize.py": "7f3280649181a2c41e215e3f2ad449c2dacdfd09c054cceb33ce0570f26fee4a",
+    "research_cadquery\\panel.json": "c7857d018a577141dcbf151d2c3342a6627454e593fdc729fd350dbb0c4a0acf",
+    "research_cadquery\\forma.jsonl": "f8ed929c09633b121a683d5321166e1e44ed9f7e364db04a03b091017580b70f",
+    "research_cadquery\\generate.py": "cc605524b8fb3d24268e3acaec32cd29414e005c99387ad7563ffcde9f10feff",
+    "research_cadquery\\run.py": "4a29476a545242c6fdaee19676f73c7919b2e9c1f0b415d1a7660fa1b8b2638e",
+    "research_cadquery\\worker.py": "357a8ef6161914d10bded496f3fddadbd908304438e734de6171f313857be0d3",
+    "research_cadquery\\normalized\\worker.py": "e042c76a3cd742c49afe014c85e8c37e35ff64066382b42d7b04a3cd8d453a61",
+    "research_cadquery\\normalized\\panel.json": "11caaf6c7a3ca656dead1fa1da3a28195e4fe26cfc5ee73b89bc8a75d91b5fd3",
+    "research_cadquery\\normalized\\topology_worker.py": "585d4430dbb215fa66cf2601d35786f49894f0c8a1937c8685654d98b50bb601",
+    "research_cadquery\\results\\cq.json": "84d4aa77b557ee0e2d5cfd68417dd5afbfa4ef73d3e53297ca040366a48aea34",
+    "research_cadquery\\results\\v1.json": "7ad97915dff25fbec5eebbcfc92f5a0f5c993c43ffab9eb31175bde8d3b14d19",
+    "research_cadquery\\results\\v2.json": "0ec8315d64cb2676dec637a9e44b3e9b5d901ad5eb69f2b58e705954554430da"
+  },
+  "factors": {
+    "plate": {
+      "span_mm": 60.0,
+      "mm_per_unit": 80.0,
+      "linear_mm": [
+        60.0,
+        40.0,
+        5.0,
+        6.0,
+        8.0
+      ],
+      "grid_mm": 0.625
+    },
+    "sleeve": {
+      "span_mm": 40.0,
+      "mm_per_unit": 53.333333333333336,
+      "linear_mm": [
+        30.0,
+        20.0,
+        40.0
+      ],
+      "grid_mm": 0.4166666666666667
+    },
+    "shaft": {
+      "span_mm": 40.0,
+      "mm_per_unit": 53.333333333333336,
+      "linear_mm": [
+        32.0,
+        12.0,
+        18.0,
+        28.0
+      ],
+      "grid_mm": 0.4166666666666667
+    },
+    "bracket": {
+      "span_mm": 40.0,
+      "mm_per_unit": 53.333333333333336,
+      "linear_mm": [
+        40.0,
+        30.0,
+        4.0,
+        4.0,
+        32.0,
+        8.0,
+        20.0,
+        12.0
+      ],
+      "grid_mm": 0.4166666666666667
+    },
+    "flange": {
+      "span_mm": 60.0,
+      "mm_per_unit": 80.0,
+      "linear_mm": [
+        60.0,
+        8.0,
+        20.0,
+        5.0,
+        42.0
+      ],
+      "grid_mm": 0.625
+    },
+    "box": {
+      "span_mm": 50.0,
+      "mm_per_unit": 66.66666666666667,
+      "linear_mm": [
+        50.0,
+        36.0,
+        24.0,
+        3.0,
+        4.0
+      ],
+      "grid_mm": 0.5208333333333334
+    },
+    "slot": {
+      "span_mm": 48.0,
+      "mm_per_unit": 64.0,
+      "linear_mm": [
+        48.0,
+        24.0,
+        12.0,
+        8.0,
+        5.0
+      ],
+      "grid_mm": 0.5
+    },
+    "pocket": {
+      "span_mm": 60.0,
+      "mm_per_unit": 80.0,
+      "linear_mm": [
+        60.0,
+        30.0,
+        10.0,
+        20.0,
+        12.0,
+        4.0,
+        6.0,
+        10.0,
+        50.0
+      ],
+      "grid_mm": 0.625
+    },
+    "derived": {
+      "span_mm": 36.0,
+      "mm_per_unit": 48.0,
+      "linear_mm": [
+        36.0
+      ],
+      "grid_mm": 0.375
+    },
+    "boss": {
+      "span_mm": 60.0,
+      "mm_per_unit": 80.0,
+      "linear_mm": [
+        60.0,
+        40.0,
+        6.0,
+        24.0,
+        14.0,
+        12.0,
+        4.0,
+        7.0
+      ],
+      "grid_mm": 0.625
+    }
+  },
+  "rule": "All numeric lengths divided by longest stated or stacked extent / 0.75. Eight decimals; no prequantization. Counts and fractions unchanged. Uniform inverse on final BRep before physical export. Same scorer, panel, prompt template and decoding as original CQ. One attempt.",
+  "diagnostic": "Report XYZ, volume and witness tests, topology handles and grid size. Neither grid agreement nor rescaling earns partial credit."
+}

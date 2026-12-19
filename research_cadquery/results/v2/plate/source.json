@@ -1,0 +1,28 @@
+{
+  "name": "Corner counterseat plate",
+  "source": "",
+  "parameters": [
+    {
+      "id": "thickness",
+      "name": "Thickness",
+      "type": "number",
+      "value": 5,
+      "unit": "mm",
+      "min": 5,
+      "max": 8
+    },
+    {
+      "id": "include_feature",
+      "name": "Include functional cutout",
+      "type": "boolean",
+      "value": false
+    }
+  ],
+  "components": [
+    {
+      "id": "corner_counterseat",
+      "name": "Corner counterseat plate",
+      "source": "n=$forma_thickness;\ndifference(){cube([60,40,n]);for(x=[8,52])for(y=[8,32])translate([x,y,-1])cylinder(d=6,h=n+2,$fn=36);}if ($forma_include_feature) {\ntranslate([24,24,-1])cylinder(d=12,h=n+2,$fn=48);\n}"
+    }
+  ]
+}

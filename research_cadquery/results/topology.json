@@ -1,0 +1,188 @@
+{
+  "v1": [
+    {
+      "sample_id": "plate",
+      "expected": 4,
+      "observed": 4,
+      "match": true
+    },
+    {
+      "sample_id": "sleeve",
+      "expected": 1,
+      "observed": 1,
+      "match": true
+    },
+    {
+      "sample_id": "shaft",
+      "expected": 0,
+      "observed": 0,
+      "match": true
+    },
+    {
+      "sample_id": "bracket",
+      "expected": 1,
+      "observed": 0,
+      "match": false
+    },
+    {
+      "sample_id": "flange",
+      "expected": 7,
+      "observed": null,
+      "match": false
+    },
+    {
+      "sample_id": "box",
+      "expected": 0,
+      "observed": 0,
+      "match": true
+    },
+    {
+      "sample_id": "slot",
+      "expected": 0,
+      "observed": 0,
+      "match": true
+    },
+    {
+      "sample_id": "pocket",
+      "expected": 2,
+      "observed": 0,
+      "match": false
+    },
+    {
+      "sample_id": "derived",
+      "expected": 1,
+      "observed": 1,
+      "match": true
+    },
+    {
+      "sample_id": "boss",
+      "expected": 5,
+      "observed": 2,
+      "match": false
+    }
+  ],
+  "v2": [
+    {
+      "sample_id": "plate",
+      "expected": 4,
+      "observed": 4,
+      "match": true
+    },
+    {
+      "sample_id": "sleeve",
+      "expected": 1,
+      "observed": 1,
+      "match": true
+    },
+    {
+      "sample_id": "shaft",
+      "expected": 0,
+      "observed": null,
+      "match": false
+    },
+    {
+      "sample_id": "bracket",
+      "expected": 1,
+      "observed": null,
+      "match": false
+    },
+    {
+      "sample_id": "flange",
+      "expected": 7,
+      "observed": null,
+      "match": false
+    },
+    {
+      "sample_id": "box",
+      "expected": 0,
+      "observed": 0,
+      "match": true
+    },
+    {
+      "sample_id": "slot",
+      "expected": 0,
+      "observed": null,
+      "match": false
+    },
+    {
+      "sample_id": "pocket",
+      "expected": 2,
+      "observed": null,
+      "match": false
+    },
+    {
+      "sample_id": "derived",
+      "expected": 1,
+      "observed": 1,
+      "match": true
+    },
+    {
+      "sample_id": "boss",
+      "expected": 5,
+      "observed": null,
+      "match": false
+    }
+  ],
+  "cq": [
+    {
+      "sample_id": "plate",
+      "expected": 4,
+      "observed": 4,
+      "match": true
+    },
+    {
+      "sample_id": "sleeve",
+      "expected": 1,
+      "observed": 1,
+      "match": true
+    },
+    {
+      "sample_id": "shaft",
+      "expected": 0,
+      "observed": 0,
+      "match": true
+    },
+    {
+      "sample_id": "bracket",
+      "expected": 1,
+      "observed": 0,
+      "match": false
+    },
+    {
+      "sample_id": "flange",
+      "expected": 7,
+      "observed": null,
+      "match": false
+    },
+    {
+      "sample_id": "box",
+      "expected": 0,
+      "observed": 1,
+      "match": false
+    },
+    {
+      "sample_id": "slot",
+      "expected": 0,
+      "observed": 0,
+      "match": true
+    },
+    {
+      "sample_id": "pocket",
+      "expected": 2,
+      "observed": 0,
+      "match": false
+    },
+    {
+      "sample_id": "derived",
+      "expected": 1,
+      "observed": 1,
+      "match": true
+    },
+    {
+      "sample_id": "boss",
+      "expected": 5,
+      "observed": null,
+      "match": false
+    }
+  ]
+}

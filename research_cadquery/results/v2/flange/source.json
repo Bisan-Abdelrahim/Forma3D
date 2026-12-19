@@ -1,0 +1,28 @@
+{
+  "name": "Six-way blanking insert",
+  "source": "",
+  "parameters": [
+    {
+      "id": "thickness",
+      "name": "Thickness",
+      "type": "number",
+      "value": 8,
+      "unit": "mm",
+      "min": 8,
+      "max": 12
+    },
+    {
+      "id": "include_feature",
+      "name": "Include functional cutout",
+      "type": "boolean",
+      "value": false
+    }
+  ],
+  "components": [
+    {
+      "id": "blanking_insert",
+      "name": "Six-way blanking insert",
+      "source": "difference() {\n  union() {\ndifference(){cylinder(d=60,h=$forma_thickness,$fn=72);translate([0,0,-1])cylinder(d=20,h=$forma_thickness+2,$fn=64);}for(i=[0:5])translate([42*cos(60*i),42*sin(60*i),-1])cylinder(d=5,h=$forma_thickness+2,$fn=32);}\n  if ($forma_include_feature) {\ntranslate([0,0,-1])cylinder(d=20,h=$forma_thickness+2,$fn=64);\n  }\n}"
+    }
+  ]
+}

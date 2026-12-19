@@ -1,0 +1,22 @@
+{
+  "name": "One sixth diameter spacer",
+  "source": "",
+  "parameters": [
+    {
+      "id": "outer_diameter",
+      "name": "Outer diameter",
+      "type": "number",
+      "value": 36,
+      "unit": "mm",
+      "min": 36,
+      "max": 48
+    }
+  ],
+  "components": [
+    {
+      "id": "one_sixth_diameter_spacer",
+      "name": "one sixth diameter spacer",
+      "source": "difference() {\n  union() {\ndifference(){cylinder(d1=$forma_outer_diameter,d2=$forma_outer_diameter/6,h=$forma_outer_diameter/2,$fn=72);translate([0,0,-1])cylinder(d1=$forma_outer_diameter,d2=0,h=$forma_outer_diameter+2,$fn=72);}\n  }\n}"
+    }
+  ]
+}

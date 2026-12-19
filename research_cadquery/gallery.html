@@ -1,0 +1,631 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Forma3D · Geometry audit</title>
+<style>body{background:#f3f6fa;color:#182734;font:16px system-ui;max-width:1240px;margin:4% auto;padding:0 3%}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px}section{background:white;padding:16px;border-radius:12px;min-width:0}h2{margin-top:42px}img,aside{width:100%;aspect-ratio:4/3;object-fit:contain}aside{display:grid;place-content:center;background:#f0f2f5}a{color:#14638a}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}b{color:#a03c24}.pass{color:#087441}p{line-height:1.5}small{color:#415363}summary{cursor:pointer}td,th{text-align:left;padding:8px}</style>
+<h1>Forma3D · Geometry audit</h1><p>10 frozen requests · 3 models · millimeters. Each view fits its own object. Compare measured XYZ values, not apparent image sizes. A valid solid may still fail design checks.</p>
+<table><tr><th>Model<th>Full<th>Valid<th>Median<th>Peak reserved
+<tr><td>V1<td>2/10<td>9/10<td>39.09s<td>2.90 GiB
+<tr><td>V2<td>2/10<td>4/10<td>33.22s<td>2.96 GiB
+<tr><td>CQ<td>0/10<td>8/10<td>15.82s<td>2.02 GiB
+</table>
+<h2>01 · Plate</h2><p>A rectangular mounting plate 60 along X by 40 along Y, 5 thick in Z. Drill four vertical diameter 6 through holes, each center 8 from both adjacent edges at its corner. All dimensions are in millimeters. Make one solid.</p><p>Expected XYZ [60, 40, 5] mm · 11434.51 mm³</p><article>
+<section><b class="fail">V1 · FAIL</b>
+<img alt="v1 plate" src="results/v1/plate/model.png">
+<p>60 × 40 × 5 mm<br>11437 mm³ measured</p>
+<small>54.04s · 132 tokens · finished</small>
+<p>Failed checks — features</p>
+<a href="results/v1/plate/model.stl">model.stl</a> 
+<a href="results/v1/plate/measurements.json">measurements.json</a> 
+<a href="results/v1/plate/scad.log">scad.log</a> 
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;Rectangular mounting plate&quot;,&quot;source&quot;:&quot;&quot;,&quot;parameters&quot;:[{&quot;id&quot;:&quot;include&quot;,&quot;name&quot;:&quot;Include&quot;,&quot;type&quot;:&quot;boolean&quot;,&quot;value&quot;:true,&quot;unit&quot;:&quot;&quot;,&quot;min&quot;:false,&quot;max&quot;:true}],&quot;components&quot;:[{&quot;id&quot;:&quot;mounting_plate&quot;,&quot;name&quot;:&quot;Rectangular mounting plate&quot;,&quot;source&quot;:&quot;difference() {\n  union() {\ndifference(){cube([60,40,$forma_include ? 5 : 10]);for(x=[8,42])for(y=[8,32])translate([x,y,0])cylinder(d=6,h=12,$fn=40);}\n  }\n}&quot;}]}</pre></details></section>
+<section><b class="pass">V2 · PASS</b>
+<img alt="v2 plate" src="results/v2/plate/model.png">
+<p>60 × 40 × 5 mm<br>11437 mm³ measured</p>
+<small>28.55s · 172 tokens · finished</small>
+<p>All geometry checks passed</p>
+<a href="results/v2/plate/model.stl">model.stl</a> 
+<a href="results/v2/plate/measurements.json">measurements.json</a> 
+<a href="results/v2/plate/scad.log">scad.log</a> 
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;Corner counterseat plate&quot;,&quot;source&quot;:&quot;&quot;,&quot;parameters&quot;:[{&quot;id&quot;:&quot;thickness&quot;,&quot;name&quot;:&quot;Thickness&quot;,&quot;type&quot;:&quot;number&quot;,&quot;value&quot;:5,&quot;unit&quot;:&quot;mm&quot;,&quot;min&quot;:5,&quot;max&quot;:8},{&quot;id&quot;:&quot;include_feature&quot;,&quot;name&quot;:&quot;Include functional cutout&quot;,&quot;type&quot;:&quot;boolean&quot;,&quot;value&quot;:false}],&quot;components&quot;:[{&quot;id&quot;:&quot;corner_counterseat&quot;,&quot;name&quot;:&quot;Corner counterseat plate&quot;,&quot;source&quot;:&quot;n=$forma_thickness;\ndifference(){cube([60,40,n]);for(x=[8,52])for(y=[8,32])translate([x,y,-1])cylinder(d=6,h=n+2,$fn=36);}if ($forma_include_feature) {\ntranslate([24,24,-1])cylinder(d=12,h=n+2,$fn=48);\n}&quot;}]}</pre></details></section>
+<section><b class="fail">CQ · FAIL</b>
+<img alt="cq plate" src="results/cq/plate/model.png">
+<p>0.6016 × 0.4026 × 0.0469 mm<br>0.010596 mm³ measured</p>
+<small>25.50s · 256 tokens · finished</small>
+<p>Failed checks — size, volume_ok, features</p>
+<a href="results/cq/plate/model.stl">model.stl</a> 
+<a href="results/cq/plate/model.step">model.step</a> 
+<a href="results/cq/plate/measurements.json">measurements.json</a> 
+<a href="results/cq/plate/cad.log">cad.log</a> 
+<details><summary>Raw prediction</summary><pre>import cadquery as cq
+
+# Part 1: new
+part_1 = (
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0, 0)
+    .lineTo(0.6016, 0)
+    .lineTo(0.6016, 0.4026)
+    .lineTo(0, 0.4026)
+    .close()
+    .moveTo(0.0739, 0.0739)
+    .circle(0.036)
+    .moveTo(0.0739, 0.3286)
+    .circle(0.036)
+    .moveTo(0.5276, 0.0739)
+    .circle(0.036)
+    .moveTo(0.5276, 0.3286)
+    .circle(0.036)
+    .extrude(0.0469)
+)
+
+result = part_1
+
+cq.exporters.export(result, &quot;./stlcq/0041/00419600.stl&quot;)
+</pre></details></section>
+</article>
+<h2>02 · Sleeve</h2><p>A straight cylindrical sleeve standing on the XY plane, outside diameter 30, concentric bore diameter 20 through the full height of 40. All dimensions are in millimeters. Make one solid.</p><p>Expected XYZ [30, 30, 40] mm · 15707.96 mm³</p><article>
+<section><b class="pass">V1 · PASS</b>
+<img alt="v1 sleeve" src="results/v1/sleeve/model.png">
+<p>30 × 30 × 40 mm<br>15688 mm³ measured</p>
+<small>53.08s · 125 tokens · finished</small>
+<p>All geometry checks passed</p>
+<a href="results/v1/sleeve/model.stl">model.stl</a> 
+<a href="results/v1/sleeve/measurements.json">measurements.json</a> 
+<a href="results/v1/sleeve/scad.log">scad.log</a> 
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;Cylindrical sleeve&quot;,&quot;source&quot;:&quot;&quot;,&quot;parameters&quot;:[{&quot;id&quot;:&quot;height&quot;,&quot;name&quot;:&quot;Height&quot;,&quot;type&quot;:&quot;number&quot;,&quot;value&quot;:40,&quot;unit&quot;:&quot;mm&quot;,&quot;min&quot;:40,&quot;max&quot;:60}],&quot;components&quot;:[{&quot;id&quot;:&quot;cylindrical-sleeve&quot;,&quot;name&quot;:&quot;Cylindrical sleeve&quot;,&quot;source&quot;:&quot;difference() {\n  union() {\ndifference(){cylinder(d=30,h=$forma_height,$fn=72);translate([0,0,-1]) cylinder(d=20,h=$forma_height+2,$fn=72);}\n  }\n}&quot;}]}</pre></details></section>
+<section><b class="pass">V2 · PASS</b>
+<img alt="v2 sleeve" src="results/v2/sleeve/model.png">
+<p>30 × 29.84 × 40 mm<br>15518 mm³ measured</p>
+<small>15.24s · 108 tokens · finished</small>
+<p>All geometry checks passed</p>
+<a href="results/v2/sleeve/model.stl">model.stl</a> 
+<a href="results/v2/sleeve/measurements.json">measurements.json</a> 
+<a href="results/v2/sleeve/scad.log">scad.log</a> 
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;Cylinder sleeve&quot;,&quot;source&quot;:&quot;&quot;,&quot;parameters&quot;:[{&quot;id&quot;:&quot;height&quot;,&quot;name&quot;:&quot;Height&quot;,&quot;type&quot;:&quot;number&quot;,&quot;value&quot;:40,&quot;unit&quot;:&quot;mm&quot;,&quot;min&quot;:40,&quot;max&quot;:55}],&quot;components&quot;:[{&quot;id&quot;:&quot;cylinder_sleeve&quot;,&quot;name&quot;:&quot;cylinder sleeve&quot;,&quot;source&quot;:&quot;difference() {\n  union() {\ndifference(){cylinder(d=30,h=$forma_height);cylinder(d=20,h=$forma_height,$fn=72);}\n  }\n}&quot;}]}</pre></details></section>
+<section><b class="fail">CQ · FAIL</b>
+<img alt="cq sleeve" src="results/cq/sleeve/model.png">
+<p>0.3034 × 0.3033 × 0.3984 mm<br>0.016182 mm³ measured</p>
+<small>12.58s · 134 tokens · finished</small>
+<p>Failed checks — size, volume_ok, features</p>
+<a href="results/cq/sleeve/model.stl">model.stl</a> 
+<a href="results/cq/sleeve/model.step">model.step</a> 
+<a href="results/cq/sleeve/measurements.json">measurements.json</a> 
+<a href="results/cq/sleeve/cad.log">cad.log</a> 
+<details><summary>Raw prediction</summary><pre>import cadquery as cq
+
+# Part 1: new
+part_1 = (
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0.1529, 0.1529)
+    .circle(0.1517)
+    .moveTo(0.1529, 0.1529)
+    .circle(0.1004)
+    .extrude(0.3984)
+)
+
+result = part_1
+
+cq.exporters.export(result, &quot;./stlcq/0068/00689900.stl&quot;)
+</pre></details></section>
+</article>
+<h2>03 · Shaft</h2><p>A vertical stepped solid shaft. The bottom cylinder is diameter 32 and height 12. On top is a coaxial cylinder diameter 18 and height 28. All dimensions are in millimeters. Make one solid.</p><p>Expected XYZ [32, 32, 40] mm · 16776.10 mm³</p><article>
+<section><b class="fail">V1 · FAIL</b>
+<img alt="v1 shaft" src="results/v1/shaft/model.png">
+<p>32 × 32 × 40 mm<br>32129 mm³ measured</p>
+<small>44.78s · 118 tokens · finished</small>
+<p>Failed checks — volume_ok, features</p>
+<a href="results/v1/shaft/model.stl">model.stl</a> 
+<a href="results/v1/shaft/measurements.json">measurements.json</a> 
+<a href="results/v1/shaft/scad.log">scad.log</a> 
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;Stepped shaft&quot;,&quot;source&quot;:&quot;&quot;,&quot;parameters&quot;:[{&quot;id&quot;:&quot;height&quot;,&quot;name&quot;:&quot;Height&quot;,&quot;type&quot;:&quot;number&quot;,&quot;value&quot;:40,&quot;unit&quot;:&quot;mm&quot;,&quot;min&quot;:40,&quot;max&quot;:60}],&quot;components&quot;:[{&quot;id&quot;:&quot;stepped-shaft&quot;,&quot;name&quot;:&quot;Stepped shaft&quot;,&quot;source&quot;:&quot;difference() {\n  union() {\ncylinder(d=32,h=$forma_height,$fn=72);translate([0,0,12]) cylinder(d=18,h=$forma_height-12,$fn=72);}\n}&quot;}]}</pre></details></section>
+<section><b class="fail">V2 · FAIL</b>
+<aside>No preview</aside>
+<p>No measurements</p>
+<small>15.61s · 103 tokens · finished</small>
+<p>ValueError OpenSCAD failed</p>
+<a href="results/v2/shaft/measurements.json">measurements.json</a> 
+<a href="results/v2/shaft/scad.log">scad.log</a> 
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;Stepped shaft&quot;,&quot;source&quot;:&quot;&quot;,&quot;parameters&quot;:[{&quot;id&quot;:&quot;height&quot;,&quot;name&quot;:&quot;Height&quot;,&quot;type&quot;:&quot;number&quot;,&quot;value&quot;:40,&quot;unit&quot;:&quot;mm&quot;,&quot;min&quot;:40,&quot;max&quot;:54}],&quot;components&quot;:[{&quot;id&quot;:&quot;stepped_shaft&quot;,&quot;name&quot;:&quot;stepped shaft&quot;,&quot;source&quot;:&quot;n=$forma_height;\ndifference(){union(){cylinder(d=32,h=12,$fn=72);cylinder(d=18,h=n,$fn=72);}&quot;}]}</pre></details></section>
+<section><b class="fail">CQ · FAIL</b>
+<img alt="cq shaft" src="results/cq/shaft/model.png">
+<p>0.2493 × 0.2493 × 0.3984 mm<br>0.010023 mm³ measured</p>
+<small>15.26s · 212 tokens · finished</small>
+<p>Failed checks — size, volume_ok, features</p>
+<a href="results/cq/shaft/model.stl">model.stl</a> 
+<a href="results/cq/shaft/model.step">model.step</a> 
+<a href="results/cq/shaft/measurements.json">measurements.json</a> 
+<a href="results/cq/shaft/cad.log">cad.log</a> 
+<details><summary>Raw prediction</summary><pre>import cadquery as cq
+
+# Part 1: new
+part_1 = (
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0.0902, 0.0902)
+    .circle(0.0895)
+    .extrude(0.1172)
+)
+
+# Part 2: join
+part_2 = (
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0.0902, 0.0902)
+    .circle(0.0895)
+    .extrude(0.2812)
+)
+part_2 = part_2.translate((0.070312, 0.070312, 0.117188))
+
+result = part_1
+result = result.union(part_2)
+
+cq.exporters.export(result, &quot;./stlcq/0064/00640060.stl&quot;)
+</pre></details></section>
+</article>
+<h2>04 · Bracket</h2><p>An L mounting bracket 40 wide along X. The flat foot is 30 deep along Y and 4 thick. A full width 4 thick upright along the rear (+Y) edge reaches an overall height of 32. One vertical diameter 8 through hole in the foot centered 20 from the left and 12 from the front. All dimensions are in millimeters. Make one solid.</p><p>Expected XYZ [40, 30, 32] mm · 9078.94 mm³</p><article>
+<section><b class="fail">V1 · FAIL</b>
+<img alt="v1 bracket" src="results/v1/bracket/model.png">
+<p>40 × 30 × 4 mm<br>4749.9 mm³ measured</p>
+<small>53.11s · 141 tokens · finished</small>
+<p>Failed checks — size, volume_ok, features</p>
+<a href="results/v1/bracket/model.stl">model.stl</a> 
+<a href="results/v1/bracket/measurements.json">measurements.json</a> 
+<a href="results/v1/bracket/scad.log">scad.log</a> 
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;L bracket&quot;,&quot;source&quot;:&quot;&quot;,&quot;parameters&quot;:[{&quot;id&quot;:&quot;include&quot;,&quot;name&quot;:&quot;Include&quot;,&quot;type&quot;:&quot;boolean&quot;,&quot;value&quot;:true,&quot;unit&quot;:&quot;&quot;,&quot;min&quot;:false,&quot;max&quot;:true}],&quot;components&quot;:[{&quot;id&quot;:&quot;mounting_bracket&quot;,&quot;name&quot;:&quot;L bracket&quot;,&quot;source&quot;:&quot;difference() {\n  union() {\ndifference(){cube([40,30,4]);translate([0,0,-1])cylinder(d=8,h=34,$fn=40);}\n  }\n  if ($forma_include) {\ntranslate([0,0,-1])cylinder(d=8,h=34,$fn=40);\n  }\n}&quot;}]}</pre></details></section>
+<section><b class="fail">V2 · FAIL</b>
+<aside>No preview</aside>
+<p>No measurements</p>
+<small>93.38s · 640 tokens · cap reached</small>
+<p>Failed checks — extracted, executed, geometry, size, volume_ok, features</p>
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;L bracket raised rear&quot;,&quot;source&quot;:&quot;module make_bracket() {\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\n}\n\nmodule make_bracket() {\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\n}\n\nmodule make_bracket() {\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\n}\n\nmodule make_bracket() {\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\n}\n\nmodule make_bracket() {\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\n}\n\nmodule make_bracket() {\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\n}\n\nmodule make_bracket() {\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\n}\n\nmodule make_bracket() {\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\n}\n\nmodule make_bracket() {\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\n}\n\nmodule make_bracket() {\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\n}\n\nmodule make_bracket() {\ndifference(){union</pre></details></section>
+<section><b class="fail">CQ · FAIL</b>
+<img alt="cq bracket" src="results/cq/bracket/model.png">
+<p>0.3984 × 0.1875 × 0.0391 mm<br>0.0029208 mm³ measured</p>
+<small>77.22s · 878 tokens · finished</small>
+<p>Failed checks — size, volume_ok, features</p>
+<a href="results/cq/bracket/model.stl">model.stl</a> 
+<a href="results/cq/bracket/model.step">model.step</a> 
+<a href="results/cq/bracket/measurements.json">measurements.json</a> 
+<a href="results/cq/bracket/cad.log">cad.log</a> 
+<details><summary>Raw prediction</summary><pre>import cadquery as cq
+
+# Part 1: new
+part_1 = (
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0, 0)
+    .lineTo(0.0569, 0)
+    .lineTo(0.0569, 0.0569)
+    .lineTo(0, 0.0569)
+    .close()
+    .extrude(0.0391)
+)
+part_1 = part_1.union(
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0, 0.0569)
+    .lineTo(0.0569, 0.0569)
+    .lineTo(0.0569, 0.0781)
+    .lineTo(0, 0.0781)
+    .close()
+    .extrude(0.0391)
+)
+part_1 = part_1.union(
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0, 0.0781)
+    .lineTo(0.0569, 0.0781)
+    .lineTo(0.0569, 0.1172)
+    .lineTo(0, 0.1172)
+    .close()
+    .extrude(0.0391)
+)
+part_1 = part_1.union(
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0, 0.1172)
+    .lineTo(0.0569, 0.1172)
+    .lineTo(0.0569, 0.1406)
+    .lineTo(0, 0.1406)
+    .close()
+    .extrude(0.0391)
+)
+part_1 = part_1.union(
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0, 0.1406)
+    .lineTo(0.0569, 0.1406)
+    .lineTo(0.0569, 0.1641)
+    .lineTo(0, 0.1641)
+    .close()
+    .extrude(0.0391)
+)
+part_1 = part_1.union(
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0, 0.1641)
+    .lineTo(0.0569, 0.1641)
+    .lineTo(0.0569, 0.1875)
+    .lineTo(0, 0.1875)
+    .close()
+    .extrude(0.0391)
+)
+part_1 = part_1.union(
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0.0569, 0)
+    .lineTo(0.0569, 0.0569)
+    .lineTo(0.0569, 0.0781)
+    .lineTo(0.0569, 0.1172)
+    .lineTo(0.0569, 0.1406)
+    .lineTo(0.0569, 0.1641)
+    .lineTo(0.0569, 0.1875)
+    .lineTo(0.3984, 0.1875)
+    .lineTo(0.3984, 0)
+    .close()
+    .extrude(0.0391)
+)
+part_1 = part_1.translate((0, 0.039062, 0))
+
+result = part_1
+
+cq.exporters.export(result, &quot;./stlcq/0089/00890006.stl&quot;)
+</pre></details></section>
+</article>
+<h2>05 · Flange</h2><p>A circular flange disk diameter 60 and thickness 8 along Z with a central through bore diameter 20. Six diameter 5 vertical through holes equally spaced on a diameter 42 bolt circle, first on the positive X radius. All dimensions are in millimeters. Make one solid.</p><p>Expected XYZ [60, 60, 8] mm · 19163.72 mm³</p><article>
+<section><b class="fail">V1 · FAIL</b>
+<aside>No preview</aside>
+<p>No measurements</p>
+<small>41.62s · 82 tokens · finished</small>
+<p>Failed checks — extracted, executed, geometry, size, volume_ok, features</p>
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;Circular flange with bolt holes&quot;,&quot;source&quot;:&quot;&quot;,&quot;parameters&quot;:[{&quot;id&quot;:&quot;include&quot;,&quot;name&quot;:&quot;Include&quot;,&quot;type&quot;:&quot;boolean&quot;,&quot;value&quot;:true,&quot;unit&quot;:&quot;&quot;,&quot;min&quot;:false,&quot;max&quot;:true}],&quot;components&quot;:[{&quot;id&quot;:&quot;flange&quot;,&quot;name&quot;:&quot;Circular flange&quot;,&quot;module&quot;:&quot;circular_flange&quot;,&quot;transform&quot;:{&quot;translation&quot;:[0,0,0],&quot;rotation&quot;:[0,0,0]}}]}</pre></details></section>
+<section><b class="fail">V2 · FAIL</b>
+<img alt="v2 flange" src="results/v2/flange/model.png">
+<p>89 × 77.75 × 10 mm<br>21252 mm³ measured</p>
+<small>43.66s · 224 tokens · finished</small>
+<p>Failed checks — geometry, size, volume_ok, features</p>
+<a href="results/v2/flange/model.stl">model.stl</a> 
+<a href="results/v2/flange/measurements.json">measurements.json</a> 
+<a href="results/v2/flange/scad.log">scad.log</a> 
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;Six-way blanking insert&quot;,&quot;source&quot;:&quot;&quot;,&quot;parameters&quot;:[{&quot;id&quot;:&quot;thickness&quot;,&quot;name&quot;:&quot;Thickness&quot;,&quot;type&quot;:&quot;number&quot;,&quot;value&quot;:8,&quot;unit&quot;:&quot;mm&quot;,&quot;min&quot;:8,&quot;max&quot;:12},{&quot;id&quot;:&quot;include_feature&quot;,&quot;name&quot;:&quot;Include functional cutout&quot;,&quot;type&quot;:&quot;boolean&quot;,&quot;value&quot;:false}],&quot;components&quot;:[{&quot;id&quot;:&quot;blanking_insert&quot;,&quot;name&quot;:&quot;Six-way blanking insert&quot;,&quot;source&quot;:&quot;difference() {\n  union() {\ndifference(){cylinder(d=60,h=$forma_thickness,$fn=72);translate([0,0,-1])cylinder(d=20,h=$forma_thickness+2,$fn=64);}for(i=[0:5])translate([42*cos(60*i),42*sin(60*i),-1])cylinder(d=5,h=$forma_thickness+2,$fn=32);}\n  if ($forma_include_feature) {\ntranslate([0,0,-1])cylinder(d=20,h=$forma_thickness+2,$fn=64);\n  }\n}&quot;}]}</pre></details></section>
+<section><b class="fail">CQ · FAIL</b>
+<img alt="cq flange" src="results/cq/flange/model.png">
+<p>59.8 × 59.79 × 0.0781 mm<br>95.911 mm³ measured</p>
+<small>15.50s · 227 tokens · finished</small>
+<p>Failed checks — geometry, size, volume_ok, features</p>
+<a href="results/cq/flange/model.stl">model.stl</a> 
+<a href="results/cq/flange/model.step">model.step</a> 
+<a href="results/cq/flange/measurements.json">measurements.json</a> 
+<a href="results/cq/flange/cad.log">cad.log</a> 
+<details><summary>Raw prediction</summary><pre>import cadquery as cq
+
+# Part 1: new
+part_1 = (
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(30.2, 30.2)
+    .circle(29.9)
+    .moveTo(30.2, 30.2)
+    .circle(10.03)
+    .moveTo(30.2, 30.2)
+    .circle(10.03)
+    .moveTo(30.2, 30.2)
+    .circle(10.03)
+    .moveTo(30.2, 30.2)
+    .circle(10.03)
+    .moveTo(30.2, 30.2)
+    .circle(10.03)
+    .extrude(0.0781)
+)
+
+result = part_1
+
+cq.exporters.export(result, &quot;./stlcq/0089/00890005.stl&quot;)
+</pre></details></section>
+</article>
+<h2>06 · Box</h2><p>An open top rectangular enclosure with square corners. Outside 50 along X by 36 along Y by 24 high along Z. Four side walls 3 thick and a flat bottom 4 thick. All dimensions are in millimeters. Make one solid.</p><p>Expected XYZ [50, 36, 24] mm · 16800.00 mm³</p><article>
+<section><b class="fail">V1 · FAIL</b>
+<img alt="v1 box" src="results/v1/box/model.png">
+<p>50 × 36 × 12 mm<br>21600 mm³ measured</p>
+<small>36.56s · 178 tokens · finished</small>
+<p>Failed checks — size, volume_ok, features</p>
+<a href="results/v1/box/model.stl">model.stl</a> 
+<a href="results/v1/box/measurements.json">measurements.json</a> 
+<a href="results/v1/box/scad.log">scad.log</a> 
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;Open top enclosure&quot;,&quot;source&quot;:&quot;&quot;,&quot;parameters&quot;:[{&quot;id&quot;:&quot;depth&quot;,&quot;name&quot;:&quot;Depth&quot;,&quot;type&quot;:&quot;number&quot;,&quot;value&quot;:36,&quot;unit&quot;:&quot;mm&quot;,&quot;min&quot;:36,&quot;max&quot;:48},{&quot;id&quot;:&quot;include&quot;,&quot;name&quot;:&quot;Include&quot;,&quot;type&quot;:&quot;boolean&quot;,&quot;value&quot;:false}],&quot;components&quot;:[{&quot;id&quot;:&quot;enclosure&quot;,&quot;name&quot;:&quot;Open top enclosure&quot;,&quot;source&quot;:&quot;difference() {\n  union() {\nlinear_extrude($forma_depth) polygon([[0,0],[50,0],[50,36],[0,36]]);\n  }\n  for(x=[0:49]) {\ntranslate([x,0,0]) cube([4,36,24]);\n  }\n  translate([0,0,-1]) cube([50,36,25]);\n}&quot;}]}</pre></details></section>
+<section><b class="fail">V2 · FAIL</b>
+<img alt="v2 box" src="results/v2/box/model.png">
+<p>50 × 36 × 24 mm<br>42816 mm³ measured</p>
+<small>36.28s · 181 tokens · finished</small>
+<p>Failed checks — volume_ok, features</p>
+<a href="results/v2/box/model.stl">model.stl</a> 
+<a href="results/v2/box/measurements.json">measurements.json</a> 
+<a href="results/v2/box/scad.log">scad.log</a> 
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;Square corner open shelf&quot;,&quot;source&quot;:&quot;&quot;,&quot;parameters&quot;:[{&quot;id&quot;:&quot;height&quot;,&quot;name&quot;:&quot;Height&quot;,&quot;type&quot;:&quot;number&quot;,&quot;value&quot;:24,&quot;unit&quot;:&quot;mm&quot;,&quot;min&quot;:24,&quot;max&quot;:36},{&quot;id&quot;:&quot;include_feature&quot;,&quot;name&quot;:&quot;Include functional cutout&quot;,&quot;type&quot;:&quot;boolean&quot;,&quot;value&quot;:false}],&quot;components&quot;:[{&quot;id&quot;:&quot;square_corner_open_shelf&quot;,&quot;name&quot;:&quot;square corner open shelf&quot;,&quot;source&quot;:&quot;n=$forma_height;\ndifference(){union(){cube([50,36,n]);cube([50,36,3]);}for(x=[-1,49])for(y=[-1,35])translate([x,y,-1])cube([4,4,n+2]);if ($forma_include_feature)translate([23,28,-1])cylinder(d=4,h=n+2,$fn=40);}&quot;}]}</pre></details></section>
+<section><b class="fail">CQ · FAIL</b>
+<img alt="cq box" src="results/cq/box/model.png">
+<p>0.5 × 0.3594 × 0.2422 mm<br>0.0097282 mm³ measured</p>
+<small>16.15s · 214 tokens · finished</small>
+<p>Failed checks — size, volume_ok, features</p>
+<a href="results/cq/box/model.stl">model.stl</a> 
+<a href="results/cq/box/model.step">model.step</a> 
+<a href="results/cq/box/measurements.json">measurements.json</a> 
+<a href="results/cq/box/cad.log">cad.log</a> 
+<details><summary>Raw prediction</summary><pre>import cadquery as cq
+
+# Part 1: new
+part_1 = (
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0, 0)
+    .lineTo(0.5, 0)
+    .lineTo(0.5, 0.3594)
+    .lineTo(0, 0.3594)
+    .close()
+    .moveTo(0.0248, 0.0248)
+    .lineTo(0.4752, 0.0248)
+    .lineTo(0.4752, 0.3346)
+    .lineTo(0.0248, 0.3346)
+    .close()
+    .extrude(0.2422)
+)
+
+result = part_1
+
+cq.exporters.export(result, &quot;./stlcq/0022/00220050.stl&quot;)
+</pre></details></section>
+</article>
+<h2>07 · Slot</h2><p>A guide block 48 along X, 24 along Y and 12 tall. Cut a centered straight rectangular channel along the entire X length, open at both ends, 8 wide and 5 deep from the top. All dimensions are in millimeters. Make one solid.</p><p>Expected XYZ [48, 24, 12] mm · 11904.00 mm³</p><article>
+<section><b class="fail">V1 · FAIL</b>
+<img alt="v1 slot" src="results/v1/slot/model.png">
+<p>1 × 1 × 1 mm<br>1 mm³ measured</p>
+<small>23.16s · 159 tokens · finished</small>
+<p>Failed checks — size, volume_ok, features</p>
+<a href="results/v1/slot/model.stl">model.stl</a> 
+<a href="results/v1/slot/measurements.json">measurements.json</a> 
+<a href="results/v1/slot/scad.log">scad.log</a> 
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;Guide block&quot;,&quot;source&quot;:&quot;&quot;,&quot;parameters&quot;:[{&quot;id&quot;:&quot;length&quot;,&quot;name&quot;:&quot;Length&quot;,&quot;type&quot;:&quot;number&quot;,&quot;value&quot;:48,&quot;unit&quot;:&quot;mm&quot;,&quot;min&quot;:48,&quot;max&quot;:60},{&quot;id&quot;:&quot;include_cut&quot;,&quot;name&quot;:&quot;Include cut&quot;,&quot;type&quot;:&quot;boolean&quot;,&quot;value&quot;:true}],&quot;components&quot;:[{&quot;id&quot;:&quot;guide_block&quot;,&quot;name&quot;:&quot;Guide block&quot;,&quot;source&quot;:&quot;difference() {\n  union() {\ndifference(){cube([readme_length,24,12]);translate([0,0,-1])cube([readme_length,24,13]);}\n  }\n  if ($forma_include_cut) {\ntranslate([0,12,-1])cube([readme_length,8,5]);\n  }\n}&quot;}]}</pre></details></section>
+<section><b class="fail">V2 · FAIL</b>
+<aside>No preview</aside>
+<p>No measurements</p>
+<small>98.67s · 640 tokens · cap reached</small>
+<p>Failed checks — extracted, executed, geometry, size, volume_ok, features</p>
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;Square blank rectangular channel gauging block&quot;,&quot;source&quot;:&quot;module make_block() {\ndifference(){cube([$forma_blank_length,24,12]);translate([0,0,0]){hull()for(x=[-4,4])translate([x,-1,6])cube([8,2,5]);}}\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\nmake_block();\n}\n\nmodule make_feature() {\</pre></details></section>
+<section><b class="fail">CQ · FAIL</b>
+<img alt="cq slot" src="results/cq/slot/model.png">
+<p>0.4766 × 0.2392 × 0.1172 mm<br>0.013361 mm³ measured</p>
+<small>12.27s · 160 tokens · finished</small>
+<p>Failed checks — size, volume_ok, features</p>
+<a href="results/cq/slot/model.stl">model.stl</a> 
+<a href="results/cq/slot/model.step">model.step</a> 
+<a href="results/cq/slot/measurements.json">measurements.json</a> 
+<a href="results/cq/slot/cad.log">cad.log</a> 
+<details><summary>Raw prediction</summary><pre>import cadquery as cq
+
+# Part 1: new
+part_1 = (
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0, 0)
+    .lineTo(0.4766, 0)
+    .lineTo(0.4766, 0.2392)
+    .lineTo(0, 0.2392)
+    .close()
+    .extrude(0.1172)
+)
+part_1 = part_1.translate((0, 0, 0.054688))
+
+result = part_1
+
+cq.exporters.export(result, &quot;./stlcq/0022/00220056.stl&quot;)
+</pre></details></section>
+</article>
+<h2>08 · Pocket</h2><p>A 60 X by 30 Y by 10 Z rectangular block. Cut a centered rectangular pocket 20 along X by 12 along Y, depth 4 from the top. Add two vertical diameter 6 through holes on the Y midline at X distances 10 and 50 from the left. All dimensions are in millimeters. Make one solid.</p><p>Expected XYZ [60, 30, 10] mm · 16474.51 mm³</p><article>
+<section><b class="fail">V1 · FAIL</b>
+<img alt="v1 pocket" src="results/v1/pocket/model.png">
+<p>40 × 12 × 10 mm<br>4659.2 mm³ measured</p>
+<small>21.94s · 160 tokens · finished</small>
+<p>Failed checks — size, volume_ok, features</p>
+<a href="results/v1/pocket/model.stl">model.stl</a> 
+<a href="results/v1/pocket/measurements.json">measurements.json</a> 
+<a href="results/v1/pocket/scad.log">scad.log</a> 
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;Cutout with through holes&quot;,&quot;source&quot;:&quot;&quot;,&quot;parameters&quot;:[{&quot;id&quot;:&quot;include&quot;,&quot;name&quot;:&quot;Include&quot;,&quot;type&quot;:&quot;boolean&quot;,&quot;value&quot;:true,&quot;unit&quot;:&quot;&quot;,&quot;min&quot;:false,&quot;max&quot;:true}],&quot;components&quot;:[{&quot;id&quot;:&quot;main&quot;,&quot;name&quot;:&quot;Cutout with through holes&quot;,&quot;source&quot;:&quot;difference() {\n  union() {\nlinear_extrude(10) polygon([[0,0],[60,0],[60,12],[20,12],[20,0]]);\n  }\n  translate([10,0,-1]) cylinder(d=6,h=14,$fn=40);\n  translate([50,0,-1]) cylinder(d=6,h=14,$fn=40);\n}&quot;}]}</pre></details></section>
+<section><b class="fail">V2 · FAIL</b>
+<img alt="v2 pocket" src="results/v2/pocket/model.png">
+<p>60 × 30 × 10 mm<br>10636 mm³ measured</p>
+<small>30.16s · 225 tokens · finished</small>
+<p>Failed checks — geometry, size, volume_ok, features</p>
+<a href="results/v2/pocket/model.stl">model.stl</a> 
+<a href="results/v2/pocket/measurements.json">measurements.json</a> 
+<a href="results/v2/pocket/scad.log">scad.log</a> 
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;Square blank seat and vent pin&quot;,&quot;source&quot;:&quot;module make_feature() {\ndifference(){cube([$forma_stock_length,30,10]);translate([0,14,-1])cube([$forma_stock_length,12,12]);for(x=[10,50])translate([x,15,-1])cylinder(d=6,h=14,$fn=36);}\n}\n\nmodule make_stock() {\ncube([$forma_stock_length,30,10]);\n}\n\nmodule make_display() {\nlinear_extrude(10)polygon([[0,0],[60,0],[60,12],[54,16],[46,16],[0,12]]);\n}\n&quot;,&quot;parameters&quot;:[{&quot;id&quot;:&quot;stock_length&quot;,&quot;name&quot;:&quot;Stock length&quot;,&quot;type&quot;:&quot;number&quot;,&quot;value&quot;:60,&quot;unit&quot;:&quot;mm&quot;,&quot;min&quot;:60,&quot;max&quot;:75}],&quot;components&quot;:[{&quot;id&quot;:&quot;feature&quot;,&quot;name&quot;:&quot;Square blank seat and vent pin&quot;,&quot;module&quot;:&quot;make_feature&quot;}]}</pre></details></section>
+<section><b class="fail">CQ · FAIL</b>
+<img alt="cq pocket" src="results/cq/pocket/model.png">
+<p>0.6016 × 0.302 × 0.1016 mm<br>0.017188 mm³ measured</p>
+<small>28.71s · 436 tokens · finished</small>
+<p>Failed checks — size, volume_ok, features</p>
+<a href="results/cq/pocket/model.stl">model.stl</a> 
+<a href="results/cq/pocket/model.step">model.step</a> 
+<a href="results/cq/pocket/measurements.json">measurements.json</a> 
+<a href="results/cq/pocket/cad.log">cad.log</a> 
+<details><summary>Raw prediction</summary><pre>import cadquery as cq
+
+# Part 1: new
+part_1 = (
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0, 0)
+    .lineTo(0.6016, 0)
+    .lineTo(0.6016, 0.302)
+    .lineTo(0, 0.302)
+    .close()
+    .extrude(0.1016)
+)
+
+# Part 2: cut
+part_2 = (
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0, 0)
+    .lineTo(0.2031, 0)
+    .lineTo(0.2031, 0.1217)
+    .lineTo(0, 0.1217)
+    .close()
+    .extrude(0.0391)
+)
+part_2 = part_2.translate((0, 0.085938, 0.0625))
+
+# Part 3: cut
+part_3 = (
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0.0294, 0.0294)
+    .circle(0.0294)
+    .extrude(0.0781)
+)
+part_3 = part_3.union(
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0.0294, 0.2039)
+    .circle(0.0294)
+    .extrude(0.0781)
+)
+part_3 = part_3.translate((0.078125, 0.078125, 0.023438))
+
+result = part_1
+result = result.cut(part_2)
+result = result.cut(part_3)
+
+cq.exporters.export(result, &quot;./stlcq/0002/00022000.stl&quot;)
+</pre></details></section>
+</article>
+<h2>09 · Derived</h2><p>A vertical hollow cylindrical spacer with outer diameter 36. The uniform radial wall is one sixth of the outer diameter. Height equals half the outer diameter. The axial bore goes all the way through. All dimensions are in millimeters. Make one solid.</p><p>Expected XYZ [36, 36, 18] mm · 10178.76 mm³</p><article>
+<section><b class="pass">V1 · PASS</b>
+<img alt="v1 derived" src="results/v1/derived/model.png">
+<p>36 × 36 × 18 mm<br>10166 mm³ measured</p>
+<small>15.51s · 115 tokens · finished</small>
+<p>All geometry checks passed</p>
+<a href="results/v1/derived/model.stl">model.stl</a> 
+<a href="results/v1/derived/measurements.json">measurements.json</a> 
+<a href="results/v1/derived/scad.log">scad.log</a> 
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;Cylindrical spacer&quot;,&quot;source&quot;:&quot;&quot;,&quot;parameters&quot;:[{&quot;id&quot;:&quot;height&quot;,&quot;name&quot;:&quot;Height&quot;,&quot;type&quot;:&quot;number&quot;,&quot;value&quot;:18,&quot;unit&quot;:&quot;mm&quot;,&quot;min&quot;:18,&quot;max&quot;:36}],&quot;components&quot;:[{&quot;id&quot;:&quot;spacer&quot;,&quot;name&quot;:&quot;Cylindrical spacer&quot;,&quot;source&quot;:&quot;difference() {\n  union() {\nlinear_extrude($forma_height) circle(d=36, $fn=72);\n  }\n  cylinder(d=24, h=$forma_height, $fn=72);\n}&quot;}]}</pre></details></section>
+<section><b class="fail">V2 · FAIL</b>
+<img alt="v2 derived" src="results/v2/derived/model.png">
+<p>36 × 36 × 1.317 mm<br>34.211 mm³ measured</p>
+<small>21.29s · 156 tokens · finished</small>
+<p>Failed checks — size, volume_ok, features</p>
+<a href="results/v2/derived/model.stl">model.stl</a> 
+<a href="results/v2/derived/measurements.json">measurements.json</a> 
+<a href="results/v2/derived/scad.log">scad.log</a> 
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;One sixth diameter spacer&quot;,&quot;source&quot;:&quot;&quot;,&quot;parameters&quot;:[{&quot;id&quot;:&quot;outer_diameter&quot;,&quot;name&quot;:&quot;Outer diameter&quot;,&quot;type&quot;:&quot;number&quot;,&quot;value&quot;:36,&quot;unit&quot;:&quot;mm&quot;,&quot;min&quot;:36,&quot;max&quot;:48}],&quot;components&quot;:[{&quot;id&quot;:&quot;one_sixth_diameter_spacer&quot;,&quot;name&quot;:&quot;one sixth diameter spacer&quot;,&quot;source&quot;:&quot;difference() {\n  union() {\ndifference(){cylinder(d1=$forma_outer_diameter,d2=$forma_outer_diameter/6,h=$forma_outer_diameter/2,$fn=72);translate([0,0,-1])cylinder(d1=$forma_outer_diameter,d2=0,h=$forma_outer_diameter+2,$fn=72);}\n  }\n}&quot;}]}</pre></details></section>
+<section><b class="fail">CQ · FAIL</b>
+<img alt="cq derived" src="results/cq/derived/model.png">
+<p>0.358 × 0.3579 × 0.5 mm<br>0.025622 mm³ measured</p>
+<small>8.79s · 130 tokens · finished</small>
+<p>Failed checks — size, volume_ok, features</p>
+<a href="results/cq/derived/model.stl">model.stl</a> 
+<a href="results/cq/derived/model.step">model.step</a> 
+<a href="results/cq/derived/measurements.json">measurements.json</a> 
+<a href="results/cq/derived/cad.log">cad.log</a> 
+<details><summary>Raw prediction</summary><pre>import cadquery as cq
+
+# Part 1: new
+part_1 = (
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0.1804, 0.1804)
+    .circle(0.179)
+    .moveTo(0.1804, 0.1804)
+    .circle(0.1254)
+    .extrude(0.5)
+)
+
+result = part_1
+
+cq.exporters.export(result, &quot;./stlcq/0006/00060006.stl&quot;)
+</pre></details></section>
+</article>
+<h2>10 · Boss</h2><p>A bearing mount with a 60 X by 40 Y by 6 Z rectangular base. Add a centered cylindrical boss diameter 24 rising 14 above the top face. Bore diameter 12 vertically through boss and base. Drill four diameter 4 vertical through holes in the base, one per corner, centers 7 from each adjacent edge. All dimensions are in millimeters. Make one solid.</p><p>Expected XYZ [60, 40, 20] mm · 18169.91 mm³</p><article>
+<section><b class="fail">V1 · FAIL</b>
+<img alt="v1 boss" src="results/v1/boss/model.png">
+<p>60 × 40 × 6 mm<br>11941 mm³ measured</p>
+<small>29.98s · 221 tokens · finished</small>
+<p>Failed checks — size, volume_ok, features</p>
+<a href="results/v1/boss/model.stl">model.stl</a> 
+<a href="results/v1/boss/measurements.json">measurements.json</a> 
+<a href="results/v1/boss/scad.log">scad.log</a> 
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;Bearing mount&quot;,&quot;source&quot;:&quot;&quot;,&quot;parameters&quot;:[{&quot;id&quot;:&quot;include&quot;,&quot;name&quot;:&quot;Include&quot;,&quot;type&quot;:&quot;boolean&quot;,&quot;value&quot;:true,&quot;unit&quot;:&quot;&quot;,&quot;min&quot;:false,&quot;max&quot;:true}],&quot;components&quot;:[{&quot;id&quot;:&quot;mount&quot;,&quot;name&quot;:&quot;Bearing mount&quot;,&quot;source&quot;:&quot;difference() {\n  union() {\nlinear_extrude(6) polygon([[0,0],[60,0],[60,40],[0,40]]);\n  }\n  if ($forma_include) {\ntranslate([32,-1,0]) cylinder(d=24,h=14,$fn=40);\n  }\n  translate([32,-1,0]) linear_extrude(14) polygon([[0,0],[24,0],[24,12],[0,12]]);\n  for(x=[7,59]) for(y=[7,33]) {\ntranslate([x,y,-1]) cylinder(d=4,h=20,$fn=32);\n  }\n}&quot;}]}</pre></details></section>
+<section><b class="fail">V2 · FAIL</b>
+<aside>No preview</aside>
+<p>No measurements</p>
+<small>85.89s · 640 tokens · cap reached</small>
+<p>Failed checks — extracted, executed, geometry, size, volume_ok, features</p>
+<details><summary>Raw prediction</summary><pre>{&quot;name&quot;:&quot;Square base blind boss edge pair&quot;,&quot;source&quot;:&quot;n=$forma_base_length;\nmodule stock(){cube([n,40,6]);}\nmodule fixture(){difference(){stock();translate([0,0,0]){union(){translate([n/2,-2,0])cylinder(d=24,h=14,$fn=48);translate([n/2,-2,10])cylinder(d=12,h=22,$fn=48);}for(x=[7,n-7])for(y=[7,n-7])translate([x,y,-1])cylinder(d=4,h=14,$fn=28);}}}\n\nmodule stock(){cube([60,40,6]);}\nmodule fixture(){difference(){stock();translate([0,0,0]){union(){translate([30,-2,0])cylinder(d=24,h=14,$fn=48);translate([30,-2,10])cylinder(d=12,h=22,$fn=48);}for(x=[7,54])for(y=[7,34])translate([x,y,-1])cylinder(d=4,h=14,$fn=28);}}}\n\nmodule stock(){cube([n,40,6]);}\nmodule fixture(){difference(){stock();translate([0,0,0]){union(){translate([n/2,-2,0])cylinder(d=24,h=14,$fn=48);translate([n/2,-2,10])cylinder(d=12,h=22,$fn=48);}for(x=[7,n-7])for(y=[7,n-7])translate([x,y,-1])cylinder(d=4,h=14,$fn=28);}}}\n\nmodule stock(){cube([60,40,6]);}\nmodule fixture(){difference(){stock();translate([0,0,0]){union(){translate([30,-2,0])cylinder(d=24,h=14,$fn=48);translate([30,-2,10])cylinder(d=12,h=22,$fn=48);}for(x=[7,54])for(y=[7,34])translate([x,y,-1])cylinder(d=4,h=14,$fn=28);}}}\n\nmodule stock(){cube([60,40,6]);}\nmodule fixture(){difference(){stock();translate([0,0,0]){union(){translate([30,-2,0])cylinder(d=24,h=14,$fn=48);translate([30,-2,10])cylinder(d=12,h=22,$fn=48);}for(x=[7,54])for(y=[7,34])translate([x,y,-1])cylinder(d=4,h=14,$fn=2</pre></details></section>
+<section><b class="fail">CQ · FAIL</b>
+<aside>No preview</aside>
+<p>No measurements</p>
+<small>59.77s · 926 tokens · finished</small>
+<p>StdFail_NotDone BRep_API: command not done</p>
+<a href="results/cq/boss/measurements.json">measurements.json</a> 
+<a href="results/cq/boss/cad.log">cad.log</a> 
+<details><summary>Raw prediction</summary><pre>import cadquery as cq
+
+# Part 1: new
+part_1 = (
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0, 0)
+    .lineTo(0.0625, 0)
+    .lineTo(0.0625, 0.0398)
+    .lineTo(0.0625, 0.0403)
+    .lineTo(0.0625, 0.0417)
+    .lineTo(0, 0.0417)
+    .close()
+    .extrude(0.0625)
+)
+part_1 = part_1.union(
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0.0625, 0.0398)
+    .lineTo(0.0625, 0.0403)
+    .lineTo(0.0625, 0.0417)
+    .lineTo(0.0625, 0.0417)
+    .threePointArc((0.0625, 0.0403), (0.0625, 0.0398))
+    .close()
+    .extrude(0.0625)
+)
+part_1 = part_1.union(
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0.0625, 0.0398)
+    .lineTo(0.0625, 0.0403)
+    .lineTo(0.0625, 0.0417)
+    .lineTo(0.0625, 0.0417)
+    .threePointArc((0.0625, 0.0403), (0.0625, 0.0398))
+    .close()
+    .extrude(0.0625)
+)
+part_1 = part_1.translate((0, 0, 0.0625))
+
+# Part 2: join
+part_2 = (
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0.0118, 0.0118)
+    .circle(0.0117)
+    .extrude(0.1406)
+)
+part_2 = part_2.translate((0.015625, 0.015625, 0.0625))
+
+# Part 3: cut
+part_3 = (
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0.0118, 0.0118)
+    .circle(0.0117)
+    .extrude(0.1406)
+)
+part_3 = part_3.translate((0.015625, 0.015625, 0.0625))
+
+# Part 4: cut
+part_4 = (
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0.0118, 0.0118)
+    .circle(0.0117)
+    .extrude(0.1406)
+)
+part_4 = part_4.translate((0.015625, 0.015625, 0.0625))
+
+# Part 5: cut
+part_5 = (
+    cq.Workplane(&quot;XY&quot;)
+    .moveTo(0.0118, 0.0118)
+    .circle(0.0117)
+    .extrude(0.1406)
+)
+part_5 = part_5.translate((0.015625, 0.015625, 0.0625))
+
+result = part_1
+result = result.union(part_2)
+result = result.cut(part_3)
+result = result.cut(part_4)
+result = result.cut(part_5)
+
+cq.exporters.export(result, &quot;./stlcq/0002/00020006.stl&quot;)
+</pre></details></section>
+</article></html>

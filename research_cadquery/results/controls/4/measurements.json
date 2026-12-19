@@ -1,0 +1,8 @@
+{
+  "error": "ValueError OpenSCAD failed",
+  "geometry": false,
+  "size": false,
+  "volume_ok": false,
+  "features": false,
+  "full": false
+}
