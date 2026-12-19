@@ -1,6 +1,6 @@
-import { escapeHTML } from './Shell.js';
+import { escapeHTML, logo } from './Shell.js';
 export function skeleton(label='Loading your workspace…') {
-  return `<div class="p-loading-state" role="status"><span class="p-loading-mark">◇</span><p>${escapeHTML(label)}</p><div class="p-skeleton"></div><div class="p-skeleton p-skeleton-short"></div></div>`;
+  return `<div class="p-loading-state" role="status"><span class="p-loading-mark" aria-hidden="true">${logo}</span><p>${escapeHTML(label)}</p><div class="p-skeleton"></div><div class="p-skeleton p-skeleton-short"></div></div>`;
 }
 export function toast(message,kind='success') {
   let region=document.querySelector('#toast-region');
