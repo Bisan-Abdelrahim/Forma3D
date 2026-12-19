@@ -1,5 +1,5 @@
 /* Navy workspace variant. UI colors only: no viewport, geometry or gizmo changes. */
-.editor-route { --line:#567c8d66;--muted:#b1c8d5;--blue:#c8d9e6;--soft-blue:#405f73;color-scheme:dark; }
+.editor-route { --line:#567c8d66;--muted:#b1c8d5;--blue:#c8d9e6;--soft-blue:#405f73;--viewcube-face:#33485e;--viewcube-face-hover:#4f7a96;--viewcube-edge:#2a3e52;--viewcube-edge-hover:#5c8ba8;--viewcube-corner:#243547;--viewcube-corner-hover:#70a2bf;--viewcube-border:#61879b;--viewcube-text:#eef4f8;--viewcube-text-hover:#ffffff;--viewcube-outline:#7ea3b7;color-scheme:dark; }
 body.editor-route { background:#233647;color:#f5efeb; }
 .editor-route #toolbar,.editor-route #tool-shelf { background:#2f4156;border-color:#567c8d80; }
 .editor-route .brand { color:#ffffff; }.editor-route .brand .icon { color:#c8d9e6; }

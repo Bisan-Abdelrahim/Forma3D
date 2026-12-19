@@ -48,7 +48,7 @@ export function editorLayout(showCadPreview = false, showScadPreview = false) {
         </div>
       </details>
       <details class="dropdown" id="view-menu"><summary>View ${icon('chevron')}</summary>
-        <div class="menu-panel"><label>Camera<select id="view-preset"><option value="perspective">Perspective</option><option value="front">Front</option><option value="back">Back</option><option value="left">Left</option><option value="right">Right</option><option value="top">Top</option><option value="bottom">Bottom</option></select></label>
+        <div class="menu-panel"><label>Projection<select id="view-projection"><option value="perspective">Perspective</option><option value="orthographic">Orthographic</option></select></label>
           <label>Display<select id="view-mode"><option value="solid">Solid</option><option value="wireframe">Wireframe</option><option value="xray">X-Ray</option></select></label>
           <hr><button id="frame-selected">${icon('frame')}<span>Frame Selected</span><kbd>F</kbd></button>
         </div>

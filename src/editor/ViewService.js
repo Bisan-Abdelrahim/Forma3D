@@ -26,7 +26,10 @@ export class ViewService {
         if (id === 'translation-snap') document.getElementById('snap').checked = value === 1;
       });
     }
-    this.editor.listen(document.getElementById('view-preset'),'change', event => this.setPreset(event.target.value));
+    const projectionSelect = document.getElementById('view-projection');
+    if (projectionSelect) {
+      this.editor.listen(projectionSelect, 'change', event => this.setProjection(event.target.value));
+    }
     this.editor.listen(document.getElementById('view-mode'),'change', event => {
       this.mode = event.target.value;
       this.applyMaterials();
@@ -46,9 +49,70 @@ export class ViewService {
       }
     }
   }
+  _syncProjectionControl() {
+    const select = globalThis.document?.getElementById('view-projection');
+    if (select) {
+      select.value = this.editor.viewport?.camera?.isOrthographicCamera ? 'orthographic' : 'perspective';
+    }
+  }
+  setProjection(mode) {
+    if (this.busy() || (mode !== 'perspective' && mode !== 'orthographic')) return;
+    const v = this.editor.viewport;
+    if (!v.perspectiveCamera || !v.orthographicCamera) return;
+    const wantOrtho = mode === 'orthographic';
+    if (!!v.camera?.isOrthographicCamera === wantOrtho) {
+      this._syncProjectionControl();
+      return;
+    }
+
+    v.viewCube?.cancelTransition?.();
+    const damping = v.controls.enableDamping;
+    v.controls.enableDamping = false;
+    v.controls.update();
+
+    const target = v.controls.target.clone();
+    const prevCamera = v.camera;
+    const offset = prevCamera.position.clone().sub(target);
+    const prevDistance = Math.max(offset.length(), 0.005);
+    const direction = offset.lengthSq() > 1e-10
+      ? offset.normalize()
+      : new THREE.Vector3(1, 0.8, 1).normalize();
+    const halfFovRad = THREE.MathUtils.degToRad(v.perspectiveCamera.fov / 2);
+
+    let camera;
+    if (wantOrtho) {
+      camera = v.orthographicCamera;
+      v.orthoHeight = viewHeightAt(prevCamera, prevDistance);
+      camera.zoom = 1;
+      camera.up.copy(prevCamera.up);
+      camera.position.copy(target).addScaledVector(direction, prevDistance);
+      camera.far = Math.max(1000, prevDistance * 4);
+    } else {
+      camera = v.perspectiveCamera;
+      const visibleHeight = (v.orthoHeight ?? 10) / Math.max(prevCamera.zoom || 1, 1e-4);
+      const nextDistance = Math.max(0.005, visibleHeight / (2 * Math.tan(halfFovRad)));
+      camera.zoom = 1;
+      camera.up.copy(prevCamera.up);
+      camera.position.copy(target).addScaledVector(direction, nextDistance);
+      camera.far = Math.max(1000, nextDistance * 4);
+    }
+
+    v.camera = camera;
+    v.controls.object = camera;
+    v.transformControls.camera = camera;
+    camera.lookAt(target);
+    v.controls.target.copy(target);
+    v.controls.update();
+    v.controls.enableDamping = damping;
+    v.resizeRenderer();
+    v.workspace?.update(performance.now(), true);
+    this._syncProjectionControl();
+    v.viewCube?.syncFromCamera?.(true);
+  }
   setPreset(preset) {
     if (this.busy()) return;
     const v = this.editor.viewport;
+    v.viewCube?.cancelTransition?.();
     const damping = v.controls.enableDamping;
     v.controls.enableDamping = false;
     v.controls.update();
@@ -80,9 +144,15 @@ export class ViewService {
     v.workspace?.update(performance.now(), true);
     v.controls.update();
     v.controls.enableDamping = damping;
+    this._syncProjectionControl();
+    v.viewCube?.syncFromCamera?.(true);
   }
   frameObjects = (objects) => {
-    if (!this.busy() && objects.length) frameWorkspaceObjects(this.editor, objects);
+    if (this.busy() || !objects.length) return;
+    const cube = this.editor.viewport.viewCube;
+    cube?.cancelTransition?.();
+    frameWorkspaceObjects(this.editor, objects);
+    cube?.syncFromCamera?.(true);
   };
   frameSelected = () => this.frameObjects(this.editor.state.selectedObjects);
 }
