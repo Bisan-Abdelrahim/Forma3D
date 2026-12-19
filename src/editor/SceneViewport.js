@@ -53,6 +53,24 @@ export class SceneViewport {
     this.workspace = new AdaptiveWorkspace(this);
     this.workspace.setup();
     this.viewCube = new ViewCube(this.editor).mount(this.editor.ui.viewport);
+    const base = new THREE.Color(0x46596a);
+    const gridColor = new THREE.Color();
+    let currentTheme;
+    const applyTheme = () => {
+      const style = getComputedStyle(this.editor.ui.viewport);
+      this.scene.background.set(style.getPropertyValue('--drawing').trim() || '#202b38');
+      // Tint only the two helper grids. Leave model materials and axis colors intact.
+      gridColor.set(style.getPropertyValue('--grid').trim() || '#46596a');
+      for (const grid of [this.workspace.grid, this.workspace.overviewGrid]) {
+        grid.material.color.setRGB(gridColor.r/base.r, gridColor.g/base.g, gridColor.b/base.b);
+      }
+      if (currentTheme !== document.documentElement.dataset.theme) {
+        currentTheme = document.documentElement.dataset.theme;
+        this.viewCube.refreshPalette();
+      }
+    };
+    this.editor.listen(window, 'forma-theme', applyTheme);
+    applyTheme();
   }
 
   resizeRenderer = () => {
