@@ -1,0 +1,12 @@
+{
+ "phone":"Failed. The result is a solid block. There is no long base or usable phone support.",
+ "headphones":"Rejected on review. The frozen proxy passed but the claimed cable loop is absent. The model made a second straight post.",
+ "jewelry":"Failed. The cuts cross the floor and overlap. The lid has no verified sliding relation. Combined STL failed.",
+ "desk":"Failed. Nested cuts create one recess. The detached tray function is missing. Combined STL failed.",
+ "plant":"Failed. The main solid has a drain bore but no planting cavity. The tray has a through cut, and the gap is 85 mm.",
+ "coaster":"Failed. The radius equals half the smaller span. No valid export was produced.",
+ "storage":"Rejected on review. The full-depth cut removed the bottom. The first automatic checks missed this.",
+ "board":"Superseded. The original compiler ignored the supplied corner radius. See board_radius for the same raw response recompiled.",
+ "board_radius":"Geometry checked. Same model response as board. The compiler now preserves the specified 15 mm corner radius.",
+ "weight":"Geometry checked. The volume agrees with a solid cylinder of diameter 60 mm and height 40 mm. Mass depends on material."
+}
