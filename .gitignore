@@ -49,3 +49,17 @@ __pycache__/
 # Backend temporary files
 /backend/outputs/
 /backend/logs/
+
+
+# Local AI generated artifacts
+/design_ai/outputs/
+/design_ai/products/
+/design_ai/measurements/
+/design_ai/server-*.err
+/design_ai/server-*.out
+/design_ai/server-8193.json
+
+# CadQuery generated geometry
+/research_cadquery/**/*.stl
+/research_cadquery/**/*.step
+/research_cadquery/**/*.png
