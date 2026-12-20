@@ -127,7 +127,7 @@ export class SketchManager {
     this.ui.mount();
     this.ui.bind();
     this.input.bind();
-    this.assistant.attachBanner(this.editor.ui?.viewport);
+    this.editor.listen(window, 'forma-theme', () => this.refreshVisuals());
     this.refreshVisuals();
   }
 
@@ -378,13 +378,14 @@ export class SketchManager {
       orthoHeight: vp.orthoHeight ?? 10,
       target: vp.controls?.target?.clone() ?? new THREE.Vector3(),
       enableRotate: vp.controls?.enableRotate ?? true,
-      gridVisible: vp.grid ? vp.grid.visible : true
+      mouseButtons: vp.controls?.mouseButtons ? { ...vp.controls.mouseButtons } : null
     };
   }
 
   alignCameraToSketch(sketch, orthoHeight = 90) {
     const vp = this.editor.viewport;
     if (!vp?.orthographicCamera || !sketch) return;
+    vp.viewCube?.cancelTransition?.();
     const damping = vp.controls?.enableDamping;
     if (vp.controls) {
       vp.controls.enableDamping = false;
@@ -405,15 +406,25 @@ export class SketchManager {
     if (vp.controls) {
       vp.controls.object = cam;
       vp.controls.target.copy(pose.target);
-      vp.controls.enableRotate = false; // Lock perpendicular 2D view while sketching (right/middle pan & wheel zoom stay active!)
+      // Keep orbiting and ViewCube fully available during sketching:
+      // Left-drag draws/edits on the sketch plane; Right-drag orbits in 3D; Middle-drag pans.
+      vp.controls.enableRotate = true;
       vp.controls.enablePan = true;
       vp.controls.enableZoom = true;
+      if (vp.controls.mouseButtons) {
+        vp.controls.mouseButtons = {
+          LEFT: null,
+          MIDDLE: THREE.MOUSE.PAN,
+          RIGHT: THREE.MOUSE.ROTATE
+        };
+      }
       vp.controls.update?.();
       vp.controls.enableDamping = damping;
     }
     if (vp.transformControls) vp.transformControls.camera = cam;
-    if (vp.grid) vp.grid.visible = false;
     vp.resizeRenderer?.();
+    vp.viewCube?.syncFromCamera?.(true);
+    this.editor.views?._syncProjectionControl?.();
   }
 
   lookAtSketch() {
@@ -424,9 +435,9 @@ export class SketchManager {
     const vp = this.editor.viewport;
     const saved = this.savedCameraState;
     if (!vp) return;
-    if (vp.grid && saved) vp.grid.visible = saved.gridVisible;
     if (!saved || !vp.perspectiveCamera) return;
 
+    vp.viewCube?.cancelTransition?.();
     const damping = vp.controls?.enableDamping;
     if (vp.controls) {
       vp.controls.enableDamping = false;
@@ -442,11 +453,14 @@ export class SketchManager {
       vp.controls.object = cam;
       vp.controls.target.copy(saved.target);
       vp.controls.enableRotate = saved.enableRotate;
+      if (saved.mouseButtons) vp.controls.mouseButtons = { ...saved.mouseButtons };
       vp.controls.update?.();
       vp.controls.enableDamping = damping;
     }
     if (vp.transformControls) vp.transformControls.camera = cam;
     vp.resizeRenderer?.();
+    vp.viewCube?.syncFromCamera?.(true);
+    this.editor.views?._syncProjectionControl?.();
     this.savedCameraState = null;
   }
 

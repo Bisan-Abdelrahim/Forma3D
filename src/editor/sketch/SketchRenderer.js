@@ -11,27 +11,54 @@ import { sampleEntityPolylines } from './SketchMath.js';
  * All GPU resources are tracked and properly disposed on every rebuild and teardown.
  */
 
-const COLORS = {
-  entity: 0x60b4ff,
+const DARK_COLORS = {
+  entity: 0x7bc4f2,
   entityInactive: 0x6d93b5,
   entityFixed: 0x34d399,
-  entityHover: 0x22d3ee,
+  entityHover: 0x38bdf8,
   entitySelected: 0xfde047,
-  construction: 0xf59e0b,
-  preview: 0x93c5fd,
-  profileFill: 0x38bdf8,
+  construction: 0xe5a13e,
+  preview: 0xa5d8ff,
+  profileFill: 0x56b4d3,
   profileHover: 0x38bdf8,
   profileSelected: 0x0ea5e9,
-  openGap: 0xf97316,
+  openGap: 0xe86a42,
   snap: 0x4ade80,
-  guide: 0x22d3ee,
-  axisU: 0xef4444,
-  axisV: 0x22c55e,
-  gridMajor: 0x5c7c96,
-  gridMinor: 0x354d61,
-  extrudePreview: 0x38bdf8,
-  extrudeCutPreview: 0xf43f5e
+  guide: 0x38bdf8,
+  axisU: 0xd86e6a,
+  axisV: 0x5cb08c,
+  gridMajor: 0x5c778c,
+  gridMinor: 0x3a5063,
+  extrudePreview: 0x56b4d3,
+  extrudeCutPreview: 0xd85c72
 };
+
+const LIGHT_COLORS = {
+  entity: 0x006780,
+  entityInactive: 0x5d798f,
+  entityFixed: 0x15803d,
+  entityHover: 0x0284c7,
+  entitySelected: 0xb45309,
+  construction: 0xb45309,
+  preview: 0x0369a1,
+  profileFill: 0x007394,
+  profileHover: 0x006780,
+  profileSelected: 0x005268,
+  openGap: 0xc2410c,
+  snap: 0x15803d,
+  guide: 0x0284c7,
+  axisU: 0xc24949,
+  axisV: 0x2f855a,
+  gridMajor: 0x7c97ab,
+  gridMinor: 0xb0c4d4,
+  extrudePreview: 0x006780,
+  extrudeCutPreview: 0xa22942
+};
+
+function getColors() {
+  const theme = typeof document !== 'undefined' ? document.documentElement?.dataset?.theme : 'dark';
+  return theme === 'light' ? LIGHT_COLORS : DARK_COLORS;
+}
 
 export class SketchRenderer {
   constructor(editor) {
@@ -179,13 +206,14 @@ export class SketchRenderer {
       this.gridGroup.add(ls);
     };
 
+    const COLORS = getColors();
     addSegs(linesMinor, COLORS.gridMinor, 0.45);
     addSegs(linesMajor, COLORS.gridMajor, 0.65);
 
     // Subtle tinted sketch plane sheet
     const sheetGeo = new THREE.PlaneGeometry(extent * 2, extent * 2);
     const sheetMat = new THREE.MeshBasicMaterial({
-      color: 0x3b82f6,
+      color: COLORS.profileFill,
       transparent: true,
       opacity: 0.04,
       side: THREE.DoubleSide,
@@ -200,7 +228,7 @@ export class SketchRenderer {
     this.gridGroup.add(this.makePlanarLine(plane, [{ x: -extent, y: 0 }, { x: extent, y: 0 }], COLORS.axisU, { opacity: 0.7, normalOffset: 0.02, renderOrder: 3 }));
     this.gridGroup.add(this.makePlanarLine(plane, [{ x: 0, y: -extent }, { x: 0, y: extent }], COLORS.axisV, { opacity: 0.7, normalOffset: 0.02, renderOrder: 3 }));
     // Origin ring
-    this.gridGroup.add(this.makePlanarMarker(plane, 0, 0, Math.max(0.6, step * 0.2), 0xffffff, { ring: true, normalOffset: 0.03, renderOrder: 4 }));
+    this.gridGroup.add(this.makePlanarMarker(plane, 0, 0, Math.max(0.6, step * 0.2), COLORS.entity, { ring: true, normalOffset: 0.03, renderOrder: 4 }));
   }
 
   /**
@@ -228,6 +256,7 @@ export class SketchRenderer {
       this.disposeGroup(this.gridGroup);
     }
 
+    const COLORS = getColors();
     const handleR = Math.max(0.45, Math.min(2.5, worldPerPixel * 5.5));
 
     for (const sketch of sketches) {
@@ -338,6 +367,7 @@ export class SketchRenderer {
     this.disposeGroup(this.snapGroup);
     if (!sketch) return;
 
+    const COLORS = getColors();
     const plane = sketch.plane;
     for (const e of previewEntities) {
       if (e.type === 'point') {
@@ -378,6 +408,7 @@ export class SketchRenderer {
   renderModelingPreview(geometry, operation = 'new_body') {
     this.disposeGroup(this.modelingPreviewGroup);
     if (!geometry) return;
+    const COLORS = getColors();
     const color = operation === 'cut' ? COLORS.extrudeCutPreview : COLORS.extrudePreview;
     const mat = new THREE.MeshStandardMaterial({
       color,

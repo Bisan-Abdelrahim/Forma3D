@@ -1,72 +1,90 @@
 /**
- * Formi Interactive Assistant integration hooks for Sketch Mode.
+ * Real Formi Companion integration for Forma3D Sketch Mode.
  *
- * If Formi is present (e.g. merged from `feature/formi` via `editor.formi` or
- * `window.__forma3dFormi`), events are forwarded directly to it.
- * Meanwhile, a lightweight, non-intrusive contextual tip bridge provides
- * beginner-friendly guidance without ever interrupting experienced users repeatedly.
+ * Connects sketch lifecycle, tool explanations, profile readiness, open-gap
+ * guidance, successful extrusion, and modeling errors directly to the real
+ * Formi owl companion (`editor.companion`), reusing its existing 3D/pose
+ * animations and speech bubbles without creating a second assistant UI.
  */
 
-export const FORMI_SKETCH_MESSAGES = {
+export const FORMI_SKETCH_EVENTS = {
   'sketch:enter': {
-    title: 'Sketch Mode',
-    message: "Let's draw your idea! Choose a plane or start drawing right on the grid."
+    reaction: 'wave',
+    message: "Let's sketch! Pick a drawing tool and click on the plane to start.",
+    milliseconds: 4200
   },
   'sketch:plane-select': {
-    title: 'Pick a Sketch Plane',
-    message: 'Choose XY, XZ, YZ, or click any flat face of a 3D model to sketch directly on it.'
+    reaction: 'point',
+    message: 'Choose XZ, XY, YZ, or click any flat face of a 3D object to sketch on it.',
+    milliseconds: 4500
   },
   'sketch:tool:line': {
-    title: 'Line Tool',
-    message: 'Click to place your first point, then move and click again. Type a length or press Esc to stop.'
+    reaction: 'explain',
+    message: 'Line tool: click start and end points, or type an exact length in mm. Press Esc to stop.',
+    milliseconds: 4000
   },
   'sketch:tool:rect_2pt': {
-    title: 'Rectangle Tool',
-    message: 'Click one corner, move to size, or type exact Width × Height (e.g. 50 × 30 mm) and press Enter.'
+    reaction: 'explain',
+    message: 'Rectangle tool: click a corner, move to size, or enter exact Width × Height and press Apply.',
+    milliseconds: 4200
   },
   'sketch:tool:circle_center': {
-    title: 'Circle Tool',
-    message: 'Click the center point, then drag outward or type an exact radius in mm.'
+    reaction: 'explain',
+    message: 'Circle tool: click the center, then move outward or type an exact radius in mm.',
+    milliseconds: 4000
   },
   'sketch:tool:arc_3pt': {
-    title: 'Three-Point Arc',
-    message: 'Click start point, end point, and a third point to shape the curve.'
+    reaction: 'explain',
+    message: 'Three-Point Arc: click start, end, and a third point to shape the curve.',
+    milliseconds: 4000
   },
   'sketch:tool:spline_fit': {
-    title: 'Fit-Point Spline',
-    message: 'Click points along your smooth curve. Click the start point to close it, or press Enter to finish.'
+    reaction: 'explain',
+    message: 'Spline tool: click points along your curve. Click the start point to close, or press Enter to finish.',
+    milliseconds: 4200
   },
   'sketch:tool:freehand': {
-    title: 'Freehand Drawing',
-    message: 'Hold and drag to sketch freely! Return near the start point to close your shape automatically.'
+    reaction: 'explain',
+    message: 'Freehand tool: hold and drag to draw smoothly. Release near the start to auto-close!',
+    milliseconds: 4200
   },
   'sketch:tool:trim': {
-    title: 'Trim Tool',
-    message: 'Click any line or arc segment between intersections to neatly trim it away.'
+    reaction: 'explain',
+    message: 'Trim tool: click any curve segment between intersections to trim it away cleanly.',
+    milliseconds: 3800
   },
   'sketch:tool:fillet': {
-    title: 'Sketch Fillet',
-    message: 'Click two meeting lines to round their corner with a smooth tangent arc.'
+    reaction: 'explain',
+    message: 'Fillet tool: click two meeting lines to round their corner with a tangent arc.',
+    milliseconds: 3800
   },
   'sketch:open-gap': {
-    title: 'Almost Closed!',
-    message: 'Your shape is almost ready. Close the remaining red gap marker to create a solid profile.'
+    reaction: 'curious',
+    message: 'Almost ready! Close the highlighted red gap markers so your sketch forms a solid profile.',
+    milliseconds: 5200
   },
   'sketch:profile-ready': {
-    title: 'Closed Profile Ready!',
-    message: 'Great! Your sketch is ready to become a 3D object. Select the shaded region and click Extrude, Revolve, Sweep, or Loft.'
+    reaction: 'happy',
+    message: 'Closed profile ready! Select the shaded region and click Extrude, Revolve, Sweep, or Loft.',
+    milliseconds: 4600
   },
   'sketch:extrude-start': {
-    title: 'Extrude to 3D',
-    message: 'Drag the arrow handle in the viewport to give your design depth, or type an exact distance in mm.'
+    reaction: 'point',
+    message: 'Drag the depth handle or enter an exact distance in mm to give your sketch depth.',
+    milliseconds: 4400
   },
   'sketch:operation-success': {
-    title: 'Nice Work!',
-    message: 'Your 3D solid is ready and verified for editing and 3D printing.'
+    reaction: 'celebrate',
+    message: 'Great work, creator! Your 3D solid is ready and verified watertight.',
+    milliseconds: 4000,
+    alwaysNotify: true
   },
   'sketch:operation-error': {
-    title: 'Check Your Sketch',
-    message: 'That operation could not be completed. Review the highlighted feedback and adjust your geometry.'
+    reaction: 'sad',
+    followUpReaction: 'encouraging',
+    message: 'That operation could not finish — check that your profile is closed without gaps or self-intersections.',
+    milliseconds: 6200,
+    alwaysNotify: true
   }
 };
 
@@ -77,6 +95,7 @@ export class SketchAssistantHooks {
     this.editor = editor;
     this.listeners = new Set();
     this.muted = false;
+    this.followUpTimer = null;
     try {
       this.storage = storage === undefined ? (typeof window !== 'undefined' ? window.localStorage : null) : storage;
       const raw = this.storage?.getItem(SEEN_KEY);
@@ -86,7 +105,6 @@ export class SketchAssistantHooks {
       this.seen = new Set();
     }
     this.lastEvent = null;
-    this.bannerEl = null;
   }
 
   subscribe(listener) {
@@ -96,7 +114,6 @@ export class SketchAssistantHooks {
 
   mute(flag = true) {
     this.muted = !!flag;
-    if (this.muted && this.bannerEl) this.bannerEl.hidden = true;
   }
 
   resetSeen() {
@@ -105,90 +122,79 @@ export class SketchAssistantHooks {
   }
 
   emit(eventName, payload = {}) {
-    const template = FORMI_SKETCH_MESSAGES[eventName] ?? null;
-    const message = payload.message ?? template?.message ?? '';
-    const title = payload.title ?? template?.title ?? 'Formi';
-    const isErrorOrResult = eventName === 'sketch:operation-error' || eventName === 'sketch:operation-success';
+    const spec = FORMI_SKETCH_EVENTS[eventName] ?? null;
+    const message = payload.message ?? spec?.message ?? '';
+    const reaction = payload.reaction ?? spec?.reaction ?? null;
+    const alwaysNotify = !!spec?.alwaysNotify || !!payload.force;
+
     const detail = {
       event: eventName,
-      title,
+      reaction,
       message,
       payload,
       timestamp: Date.now()
     };
     this.lastEvent = detail;
 
-    // 1. Forward to external Formi instance if available in the app
-    const externalFormi = this.editor?.formi ?? (typeof window !== 'undefined' ? window.__forma3dFormi : null);
-    if (externalFormi) {
-      try {
-        if (typeof externalFormi.onSketchEvent === 'function') externalFormi.onSketchEvent(detail);
-        else if (typeof externalFormi.notify === 'function') externalFormi.notify(detail.message, detail);
-      } catch { /* Never let assistant failure block sketching */ }
-    }
-
-    // 2. Notify subscribed hooks
+    // 1. Notify programmatic subscribers (tests, plugins)
     for (const fn of this.listeners) {
       try { fn(detail); } catch { /* noop */ }
     }
 
-    // 3. Dispatch DOM CustomEvent for loose coupling
+    // 2. Dispatch DOM CustomEvent
     if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
       try {
         window.dispatchEvent(new CustomEvent('forma3d:sketch-assistant', { detail }));
       } catch { /* noop */ }
     }
 
-    // 4. Show subtle inline Formi tip pill only if not muted & (first time for onboarding events OR explicit result/error)
-    if (!this.muted && message) {
-      if (!isErrorOrResult && this.seen.has(eventName) && !payload.force) return detail;
-      if (!isErrorOrResult) {
+    // 3. Drive the REAL Formi companion (`editor.companion`) directly!
+    const companion = this.editor?.companion;
+    if (!companion || this.muted) return detail;
+
+    clearTimeout(this.followUpTimer);
+    this.followUpTimer = null;
+
+    // Respect user's Formi "Tool tips" preference for onboarding hints;
+    // still play lightweight visual reactions & explicit error/success feedback.
+    const tipsAllowed = companion.tipsEnabled !== false;
+    const firstTime = !this.seen.has(eventName);
+
+    if (reaction) {
+      try { companion.react?.(reaction); } catch { /* noop */ }
+    }
+
+    if (spec?.followUpReaction) {
+      this.followUpTimer = setTimeout(() => {
+        try {
+          if (companion.view?.note && !companion.view.note.hidden) {
+            companion.react?.(spec.followUpReaction);
+          }
+        } catch { /* noop */ }
+      }, 2200);
+    }
+
+    if (message && (alwaysNotify || (tipsAllowed && firstTime))) {
+      if (!alwaysNotify) {
         this.seen.add(eventName);
         try { this.storage?.setItem(SEEN_KEY, JSON.stringify([...this.seen])); } catch { /* noop */ }
       }
-      this.renderBanner(detail);
+      try {
+        if (companion.view?.expanded !== false) {
+          companion.view?.message?.({
+            text: message,
+            milliseconds: payload.milliseconds ?? spec?.milliseconds ?? 4200
+          });
+        }
+      } catch { /* noop */ }
     }
 
     return detail;
   }
 
-  attachBanner(container) {
-    if (!container || typeof document === 'undefined') return;
-    if (this.bannerEl) return;
-    const el = document.createElement('div');
-    el.id = 'sketch-formi-tip';
-    el.className = 'sketch-formi-tip';
-    el.hidden = true;
-    el.setAttribute('role', 'status');
-    el.setAttribute('aria-live', 'polite');
-    el.innerHTML = `<span class="formi-dot" aria-hidden="true">✦</span><div class="formi-copy"><strong class="formi-title"></strong><span class="formi-msg"></span></div><button type="button" class="formi-dismiss" title="Dismiss tip" aria-label="Dismiss tip">×</button>`;
-    const dismissBtn = el.querySelector?.('.formi-dismiss');
-    dismissBtn?.addEventListener?.('click', () => { el.hidden = true; });
-    container.appendChild(el);
-    this.bannerEl = el;
-  }
-
-  renderBanner(detail) {
-    if (!this.bannerEl) return;
-    const titleEl = this.bannerEl.querySelector?.('.formi-title');
-    const msgEl = this.bannerEl.querySelector?.('.formi-msg');
-    if (titleEl) titleEl.textContent = detail.title;
-    if (msgEl) msgEl.textContent = detail.message;
-    this.bannerEl.dataset.kind = detail.event.includes('error')
-      ? 'error'
-      : detail.event.includes('success') || detail.event.includes('ready')
-        ? 'success'
-        : 'info';
-    this.bannerEl.hidden = false;
-  }
-
-  hideBanner() {
-    if (this.bannerEl) this.bannerEl.hidden = true;
-  }
-
   dispose() {
+    clearTimeout(this.followUpTimer);
+    this.followUpTimer = null;
     this.listeners.clear();
-    this.bannerEl?.remove?.();
-    this.bannerEl = null;
   }
 }

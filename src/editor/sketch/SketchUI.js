@@ -43,23 +43,21 @@ export class SketchUI {
     shelf.insertAdjacentElement('afterend', ribbon);
     this.ribbonEl = ribbon;
 
-    // 2. Plane Selection Dialog overlay inside #viewport
+    // 2. Compact Plane Selection strip docked cleanly inside #viewport (keeps ViewCube & Formi clear)
     const planeDlg = document.createElement('div');
     planeDlg.id = 'sketch-plane-dialog';
-    planeDlg.className = 'sketch-floating-card';
+    planeDlg.className = 'sketch-context-strip';
     planeDlg.hidden = true;
     planeDlg.innerHTML = `
-      <div class="sketch-card-head">
-        <strong>Choose Sketch Plane</strong>
-        <button type="button" id="sketch-plane-cancel" class="sketch-icon-close" aria-label="Cancel plane selection">×</button>
+      <span class="sketch-strip-label">Sketch Plane</span>
+      <div class="sketch-plane-row">
+        <button type="button" data-sketch-plane="XZ" title="Top / Ground plane">XZ <small>Top</small></button>
+        <button type="button" data-sketch-plane="XY" title="Front plane">XY <small>Front</small></button>
+        <button type="button" data-sketch-plane="YZ" title="Right plane">YZ <small>Right</small></button>
       </div>
-      <p class="sketch-card-sub">Pick a standard plane, or click any flat face of a 3D model in the viewport.</p>
-      <div class="sketch-plane-grid">
-        <button type="button" data-sketch-plane="XZ"><strong>XZ</strong><span>Top / Ground</span></button>
-        <button type="button" data-sketch-plane="XY"><strong>XY</strong><span>Front</span></button>
-        <button type="button" data-sketch-plane="YZ"><strong>YZ</strong><span>Right</span></button>
-      </div>
-      <label class="sketch-inline-field"><span>Plane offset (mm)</span><input type="number" id="sketch-plane-offset" value="0" step="1"></label>
+      <label class="sketch-strip-field">Offset <input type="number" id="sketch-plane-offset" value="0" step="1"> mm</label>
+      <span class="sketch-strip-hint">or click any flat 3D face</span>
+      <button type="button" id="sketch-plane-cancel" class="sketch-icon-close" aria-label="Cancel plane selection">×</button>
     `;
     viewport.appendChild(planeDlg);
     this.planeDialogEl = planeDlg;
@@ -157,6 +155,7 @@ export class SketchUI {
       </div>
 
       <div class="sketch-ribbon-group" data-group="settings">
+        <button type="button" id="sketch-look-at-btn" class="sketch-tool-btn" title="Align camera perpendicular to the sketch plane">Look At</button>
         <details class="dropdown sketch-dropdown" id="sketch-settings-menu">
           <summary>Settings ▾</summary>
           <div class="menu-panel sketch-menu-panel sketch-settings-panel">
@@ -175,9 +174,9 @@ export class SketchUI {
 
       <div class="sketch-ribbon-group sketch-finish-group">
         <span id="sketch-profile-badge" class="sketch-profile-badge">0 profiles</span>
-        <button type="button" id="sketch-quick-extrude" class="sketch-3d-btn" title="Extrude closed profile(s) into 3D solid">Extrude 3D</button>
+        <button type="button" id="sketch-quick-extrude" class="sketch-3d-btn" title="Extrude closed profile(s) into 3D solid">Extrude</button>
         <button type="button" id="sketch-cancel" class="sketch-cancel-btn" title="Discard changes and exit Sketch Mode">Cancel</button>
-        <button type="button" id="sketch-finish" class="sketch-finish-btn" title="Finish editing sketch and return to 3D">✓ Finish Sketch</button>
+        <button type="button" id="sketch-finish" class="sketch-finish-btn" title="Finish editing sketch and return to 3D">Finish Sketch</button>
       </div>
     `;
   }
@@ -231,6 +230,7 @@ export class SketchUI {
     document.getElementById('sketch-cancel')?.addEventListener('click', () => m.cancelSketch());
     document.getElementById('sketch-quick-extrude')?.addEventListener('click', () => m.startInteractiveExtrude());
     document.getElementById('sketch-look-at')?.addEventListener('click', () => m.lookAtSketch());
+    document.getElementById('sketch-look-at-btn')?.addEventListener('click', () => m.lookAtSketch());
 
     // Settings bindings
     document.getElementById('sketch-snap-enabled')?.addEventListener('change', ev => {

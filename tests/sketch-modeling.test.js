@@ -715,21 +715,67 @@ test('M4: Snapping & Persistent Geometric Constraint Solver (with over-constrain
   assert.ok(conflict.conflicts.length > 0);
 });
 
-test('M6: Formi Assistant integration hooks emit contextual guidance and allow subscribing/muting', () => {
+test('M6: Real Formi companion integration & ViewCube/Orbit camera controls stay active in Sketch Mode', () => {
   const app = createHeadlessEditor();
+  const reactions = [];
+  const messages = [];
+  let viewCubeSyncs = 0;
+
+  // Attach mock of real Companion (`editor.companion`) & ViewCube
+  app.companion = {
+    tipsEnabled: true,
+    view: {
+      expanded: true,
+      note: { hidden: false },
+      message(payload) { messages.push(payload.text); }
+    },
+    react(id) { reactions.push(id); },
+    positionGuide() { return false; },
+    clearGuide() {},
+    detachEditor() {}
+  };
+  app.viewport.controls.mouseButtons = {
+    LEFT: THREE.MOUSE.ROTATE,
+    MIDDLE: THREE.MOUSE.DOLLY,
+    RIGHT: THREE.MOUSE.PAN
+  };
+  app.viewport.viewCube = {
+    cancelTransition() {},
+    syncFromCamera() { viewCubeSyncs++; }
+  };
+
   const seenEvents = [];
   const unsub = app.sketch.assistant.subscribe(ev => seenEvents.push(ev.event));
 
   app.sketch.createSketch('XZ', { enter: true });
   assert.ok(seenEvents.includes('sketch:enter'));
+  assert.ok(reactions.includes('wave'), 'Formi should wave on entering Sketch Mode');
+  assert.equal(app.viewport.controls.enableRotate, true, 'Orbiting must remain available during Sketch Mode');
+  assert.equal(app.viewport.controls.mouseButtons.RIGHT, THREE.MOUSE.ROTATE);
+  assert.ok(viewCubeSyncs >= 1, 'ViewCube must sync when aligning camera to sketch plane');
+
+  app.sketch.lookAtSketch();
+  assert.ok(viewCubeSyncs >= 2, 'Look At Sketch must re-sync ViewCube');
 
   app.sketch.mutateSketch(s => {
     s.addEntity(createCircleEntity(s.allocateEntityId(), 0, 0, 10));
   });
   assert.ok(seenEvents.includes('sketch:profile-ready'));
+  assert.ok(reactions.includes('happy'), 'Formi should react happily when profile closes');
 
   app.sketch.extrudeProfiles({ sketchId: app.sketch.activeSketchId, distance: 10 });
   assert.ok(seenEvents.includes('sketch:operation-success'));
+  assert.ok(reactions.includes('celebrate'), 'Formi should celebrate successful extrusion');
+  assert.equal(app.viewport.controls.mouseButtons.LEFT, THREE.MOUSE.ROTATE, 'Original camera controls restored after exit');
+
+  // Open profile error triggers Formi sad reaction with explanation
+  const openSk = app.sketch.createSketch('XY', { enter: true });
+  app.sketch.mutateSketch(s => {
+    s.addEntity(createLineEntity(s.allocateEntityId(), 0, 0, 10, 0));
+  });
+  assert.throws(() => app.sketch.extrudeProfiles({ sketchId: openSk.id, distance: 10 }));
+  assert.ok(reactions.includes('sad'), 'Formi should react with sad pose on modeling error');
+  assert.ok(messages.length >= 2, 'Formi should display contextual speech bubbles');
 
   unsub();
   app.dispose();
