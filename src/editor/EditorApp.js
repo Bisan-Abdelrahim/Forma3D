@@ -26,6 +26,7 @@ import { ScadPreview } from './ScadPreview.js';
 import { ExportService } from './ExportService.js';
 import { SkewTool } from './tools/SkewTool.js';
 import { InputController } from './InputController.js';
+import { SketchManager } from './sketch/SketchManager.js';
 
 // Modifier System
 import { ModifierService } from './ModifierService.js';
@@ -87,6 +88,7 @@ export class EditorApp {
 
     // Keyboard / Mouse Input
     this.input = new InputController(this);
+    this.sketch = new SketchManager(this);
     this.skewTool = new SkewTool(this);
     this.taperTool = new TaperTool(this);
     this.extrudeTool = new ExtrudeTool(this);
@@ -122,6 +124,7 @@ export class EditorApp {
       else this[name]?.events?.abort();
     }
     if (this.modifiers.transaction) this.modifiers.endPreview(false);
+    this.sketch?.dispose();
     this.ui.guide?.dispose();
     this.selection.endTransform();
     if (this.mesh.vertexMarkers) this.mesh.clearVertexMarkers();
@@ -145,6 +148,8 @@ export class EditorApp {
     this.state.objects.length = 0;
     this.state.selectedObjects.length = 0;
     this.state.selectedObject = null;
+    this.state.sketches.length = 0;
+    this.state.sketchFeatures.length = 0;
     this.history.undoHistory.length = 0;
     this.history.redoHistory.length = 0;
   }
@@ -171,6 +176,7 @@ export class EditorApp {
 
     // Bind Keyboard / Mouse Events
     this.input.bind();
+    this.sketch.bind();
     this.views.bind();
     this.skewTool.bind();
     this.taperTool.bind();

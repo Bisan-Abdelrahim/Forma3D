@@ -31,6 +31,10 @@ export class InputController {
       }
     );
     this.editor.listen(window,'keydown', event => {
+      if (this.editor.sketch?.sketchMode || this.editor.sketch?.planeSelectionMode || this.editor.sketch?.modelingSession) {
+        this.editor.sketch.input.onKeyDown(event);
+        return;
+      }
       if (
         event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLTextAreaElement ||
@@ -46,7 +50,7 @@ export class InputController {
 
       if (event.code === 'KeyF') { this.editor.views.frameSelected(); return; }
 
-      if (this.editor.readOnly) return;
+      if (this.editor.readOnly || this.editor.sketch?.sketchMode || this.editor.sketch?.planeSelectionMode) return;
       // Tab: Object / Edit Mode
       if (
         event.code === 'Tab' &&
@@ -145,6 +149,10 @@ export class InputController {
     this.editor.listen(this.editor.viewport.renderer.domElement,
       'pointerdown',
       event => {
+        if (this.editor.sketch?.sketchMode || this.editor.sketch?.planeSelectionMode) {
+          this.editor.sketch.input.onPointerDown(event);
+          return;
+        }
         if (event.button !== 0) return;
 
         this.editor.viewport.renderer.domElement.focus();
@@ -169,6 +177,10 @@ export class InputController {
     this.editor.listen(this.editor.viewport.renderer.domElement,
       'pointermove',
       event => {
+        if (this.editor.sketch?.sketchMode || this.editor.sketch?.planeSelectionMode) {
+          this.editor.sketch.input.onPointerMove(event);
+          return;
+        }
         if (
           !this.clickStart ||
           event.pointerId !== this.clickStart.pointerId
@@ -189,6 +201,10 @@ export class InputController {
     this.editor.listen(this.editor.viewport.renderer.domElement,
       'pointerup',
       event => {
+        if (this.editor.sketch?.sketchMode || this.editor.sketch?.planeSelectionMode) {
+          this.editor.sketch.input.onPointerUp(event);
+          return;
+        }
         if (
           !this.clickStart ||
           event.pointerId !== this.clickStart.pointerId
@@ -302,6 +318,12 @@ export class InputController {
       () => {
         this.clickStart = null;
         this.dragCancelled = true;
+        if (this.editor.sketch?.input) {
+          this.editor.sketch.input.cameraNavigating = false;
+          this.editor.sketch.input.rightPointerDown = null;
+          this.editor.sketch.input.emptyOrbitDrag = null;
+          this.editor.sketch.input.dragState = null;
+        }
         this.editor.viewport.transformControls.pointerUp({
           button: 0
         });

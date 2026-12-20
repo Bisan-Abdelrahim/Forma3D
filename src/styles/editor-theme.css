@@ -64,6 +64,16 @@ body.editor-route { background:#233647;color:#f5efeb; }
 .editor-route .mode-guide { background:#f5efeb;color:#2f4156;border-color:#8cabbc;box-shadow:0 8px 28px #17293644; }
 .editor-route .mode-guide::before { background:#f5efeb;border-color:#8cabbc; }
 .editor-route .mode-guide p,.editor-route .mode-guide-footer { color:#496574; }
+.editor-route #profile-3d-menu>summary { background:#304b5e;border-color:#567c8d80;color:#f5efeb; }
+.editor-route .sketch-toolbar { background:#273b4d;border-color:#567c8d80; }
+.editor-route .sketch-ribbon-group { border-color:#567c8d66; }
+.editor-route .sketch-group-tag { color:#b1c8d5; }
+.editor-route .sketch-context-strip,.editor-route .sketch-floating-card,.editor-route .sketch-numeric-hud { background:#273b4d;border-color:#7898aa;color:#f5efeb; }
+.editor-route .sketch-profile-badge { background:#304b5e;border-color:#567c8d80;color:#c8d9e6; }
+.editor-route .sketch-profile-badge[data-state="valid"] { background:#1f4739;border-color:#5cb08c;color:#c9f2df; }
+.editor-route .sketch-profile-badge[data-state="warning"] { background:#593326;border-color:#d88c6a;color:#fde2d5; }
+.editor-route .sketch-finish-btn { background:#c8d9e6;border-color:#c8d9e6;color:#203749; }
+.editor-route .sketch-mini-btn.danger { color:#f3bdc2; }
 @media(max-width:1100px) { .editor-route .workspace-badge { display:none; } }
 @media(prefers-reduced-motion:reduce) { .editor-route button,.editor-route select { transition:none; } }
 
