@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {isUUID,validateScene} from '../../supabase/functions/_shared/sceneValidation.js';
+import {SketchDocument} from '../editor/sketch/SketchDocument.js';
 export {isUUID,validateScene};
 
 export function materialSnapshot(material, editor) {
@@ -27,8 +28,12 @@ export function serializeScene(editor) {
       drawRange:object.isMesh?{start:object.geometry.drawRange.start,count:Number.isFinite(object.geometry.drawRange.count)?object.geometry.drawRange.count:null}:null};
   });
   const camera=editor.viewport.camera;
+  const sketches=(editor.state.sketches??[]).map(sketch=>sketch.toJSON());
+  const sketchFeatures=(editor.state.sketchFeatures??[]).map(f=>structuredClone(f));
   const snapshot={format:'forma3d-scene',version:1,objects,nameCounts:{...editor.state.nameCounts},nextObjectId:editor.state.nextObjectId,
     selectedIds:editor.state.selectedObjects.map(object=>object.userData.editorId),
+    ...(sketches.length?{sketches,nextSketchId:editor.state.nextSketchId??1}:{}),
+    ...(sketchFeatures.length?{sketchFeatures}:{}),
     camera:{near:camera.near,far:camera.far,fov:camera.isPerspectiveCamera?camera.fov:null,orthographic:!!camera.isOrthographicCamera,position:camera.position.toArray(),up:camera.up.toArray(),target:editor.viewport.controls.target?.toArray()??[0,0,0],zoom:camera.zoom,orthoHeight:editor.viewport.orthoHeight??10}};
   validateScene(snapshot); return snapshot;
 }
@@ -56,10 +61,15 @@ export function restoreScene(editor,snapshot) {
   snapshot.objects.forEach((saved,index)=>{if(saved.parentId)built.find(object=>object.userData.persistentId===saved.parentId).add(built[index]);});
   for(const type of ['Cube','Sphere','Cylinder','Group']) editor.state.nameCounts[type]=snapshot.nameCounts[type];
   editor.state.nameCounts.CADSolid=snapshot.nameCounts.CADSolid??0;
+  editor.state.nameCounts.Sketch=snapshot.nameCounts.Sketch??0;
   editor.state.nextObjectId=snapshot.nextObjectId;
+  editor.state.sketches=(snapshot.sketches??[]).map(s=>SketchDocument.fromJSON(s));
+  editor.state.sketchFeatures=(snapshot.sketchFeatures??[]).map(f=>structuredClone(f));
+  editor.state.nextSketchId=snapshot.nextSketchId??Math.max(1,...editor.state.sketches.map(s=>s.id+1));
   editor.viewport.scene.updateMatrixWorld(true);editor.views.applyMaterials();
   editor.selection.setSelection((snapshot.selectedIds??[]).map(id=>built.find(object=>object.userData.editorId===id)).filter(Boolean));
-  editor.history.undoHistory.length=0;editor.history.redoHistory.length=0;editor.ui.updateButtons();
+  editor.sketch?.onStateRestored();
+  editor.history.undoHistory.length=0;editor.history.redoHistory.length=0;editor.ui.updateOutliner();editor.ui.updateButtons();
   const view=snapshot.camera;
   if(view&&editor.viewport.perspectiveCamera){
     const viewport=editor.viewport;const damping=viewport.controls.enableDamping;viewport.controls.enableDamping=false;viewport.controls.update();

@@ -96,6 +96,7 @@ export class SceneViewport {
     this.editor.insetTool?.update();
     this.editor.bevelTool?.update();
     this.editor.bendTool?.update();
+    this.editor.sketch?.update();
     this.renderer.render(this.scene, this.camera);
   };
 }

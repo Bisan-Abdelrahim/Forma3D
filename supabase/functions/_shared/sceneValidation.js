@@ -35,7 +35,17 @@ export function validateScene(scene) {
     while(parent) {if(seen.has(parent)||!byId.has(parent)) throw new Error('Invalid or cyclic scene hierarchy.');seen.add(parent);const node=byId.get(parent);if(node.type!=='Group')throw new Error('Mesh cannot parent another editable object.');parent=node.parentId;}
   }
   if(!Array.isArray(scene.selectedIds)||!scene.selectedIds.every(id=>ids.has(id))) throw new Error('Invalid saved selection.');
-  if (!Number.isSafeInteger(scene.nextObjectId)||scene.nextObjectId<=Math.max(0,...ids)||!scene.nameCounts||['Cube','Sphere','Cylinder','Group'].some(type=>!Number.isSafeInteger(scene.nameCounts[type])||scene.nameCounts[type]<0)||(scene.nameCounts.CADSolid!==undefined&&(!Number.isSafeInteger(scene.nameCounts.CADSolid)||scene.nameCounts.CADSolid<0))) throw new Error('Invalid scene counters.');
+  if (!Number.isSafeInteger(scene.nextObjectId)||scene.nextObjectId<=Math.max(0,...ids)||!scene.nameCounts||['Cube','Sphere','Cylinder','Group'].some(type=>!Number.isSafeInteger(scene.nameCounts[type])||scene.nameCounts[type]<0)||(scene.nameCounts.CADSolid!==undefined&&(!Number.isSafeInteger(scene.nameCounts.CADSolid)||scene.nameCounts.CADSolid<0))||(scene.nameCounts.Sketch!==undefined&&(!Number.isSafeInteger(scene.nameCounts.Sketch)||scene.nameCounts.Sketch<0))) throw new Error('Invalid scene counters.');
+  if (scene.sketches!==undefined) {
+    if (!Array.isArray(scene.sketches)||scene.sketches.length>200) throw new Error('Invalid or oversized sketch list.');
+    const sketchIds=new Set();
+    for (const sk of scene.sketches) {
+      if (!sk||!Number.isSafeInteger(sk.id)||sk.id<1||sketchIds.has(sk.id)||!isUUID(sk.persistentId)||typeof sk.name!=='string'||!sk.name.trim()||sk.name.length>150||!Array.isArray(sk.entities)||sk.entities.length>5000) throw new Error('Invalid sketch payload.');
+      sketchIds.add(sk.id);
+      if (!sk.plane||!finiteArray(sk.plane.origin,3)||!finiteArray(sk.plane.uAxis,3)||!finiteArray(sk.plane.vAxis,3)||!finiteArray(sk.plane.normal,3)) throw new Error('Invalid sketch plane.');
+    }
+  }
+  if (scene.sketchFeatures!==undefined&&(!Array.isArray(scene.sketchFeatures)||scene.sketchFeatures.length>500)) throw new Error('Invalid sketch feature history.');
   if(scene.camera&&(!finiteArray(scene.camera.position,3)||!finiteArray(scene.camera.up,3)||!finiteArray(scene.camera.target,3)||!Number.isFinite(scene.camera.zoom)||scene.camera.zoom<=0||!Number.isFinite(scene.camera.orthoHeight)||scene.camera.orthoHeight<=0))throw new Error('Invalid camera state.');
   if(scene.camera&&((scene.camera.near!==undefined&&(!Number.isFinite(scene.camera.near)||scene.camera.near<=0))||(scene.camera.far!==undefined&&(!Number.isFinite(scene.camera.far)||scene.camera.far<=(scene.camera.near??0)))||(scene.camera.fov!=null&&(!Number.isFinite(scene.camera.fov)||scene.camera.fov<=0||scene.camera.fov>=180))))throw new Error('Invalid camera clipping planes.');
   return scene;
