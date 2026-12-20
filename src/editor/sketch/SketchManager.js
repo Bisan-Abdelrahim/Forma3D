@@ -36,7 +36,7 @@ import {
   buildRevolveSolid,
   buildSweepSolid
 } from './ProfileModelingEngine.js';
-import { dist2D, sampleEntity } from './SketchMath.js';
+import { dist2D, pointInPolygon, sampleEntity } from './SketchMath.js';
 import { collectCoplanarRegion, buildTriangleTopology } from '../MeshTopology.js';
 
 /**
@@ -92,6 +92,7 @@ export class SketchManager {
     this.savedCameraState = null;
     this.entrySnapshot = null;
     this.createdInCurrentSession = false;
+    this.wasHiddenBeforeEdit = false;
 
     // Modular subsystems
     this.snapManager = new SketchSnapManager();
@@ -277,13 +278,14 @@ export class SketchManager {
     this.sketchMode = true;
     this.activeSketchId = sketch.id;
     this.selectedSketchId = sketch.id;
+    this.wasHiddenBeforeEdit = !sketch.visible;
     sketch.visible = true;
     this.selectedEntityIds.clear();
     this.selectedProfileIds.clear();
     this.hoveredEntityId = null;
     this.hoveredProfileId = null;
 
-    this.alignCameraToSketch(sketch);
+    this.alignCameraToSketch(sketch, 90, { preserveProjection: false });
     this.setTool(createdNow ? 'line' : 'select');
     this.recomputeProfiles(sketch);
     this.refreshVisuals();
@@ -306,17 +308,28 @@ export class SketchManager {
     this.input.cancelActiveDrawing();
     this.cancelModelingSession();
 
+    const beforeRegen = this.editor.history.takeSnapshot();
     let regenSummary = null;
     if (sketch) {
       this.constraints.solve(sketch);
       this.recomputeProfiles(sketch);
       regenSummary = this.historyManager.regenerateDependentFeatures(sketch.id);
+      if (this.wasHiddenBeforeEdit && this.shouldAutoHideSketch(sketch)) {
+        sketch.visible = false;
+      }
     }
+    this.wasHiddenBeforeEdit = false;
 
     this.sketchMode = false;
+    this.activeSketchId = null;
     this.selectedEntityIds.clear();
+    this.selectedProfileIds.clear();
     this.hoveredEntityId = null;
     this.hoveredProfileId = null;
+
+    if (regenSummary?.regenerated > 0) {
+      this.editor.history.recordAction(beforeRegen);
+    }
 
     this.restoreCameraState();
     this.renderer.renderPreview(null);
@@ -349,6 +362,7 @@ export class SketchManager {
     const snap = this.entrySnapshot;
     this.sketchMode = false;
     this.activeSketchId = null;
+    this.wasHiddenBeforeEdit = false;
     this.selectedEntityIds.clear();
     this.selectedProfileIds.clear();
     this.hoveredEntityId = null;
@@ -382,7 +396,7 @@ export class SketchManager {
     };
   }
 
-  alignCameraToSketch(sketch, orthoHeight = 90) {
+  alignCameraToSketch(sketch, orthoHeight = 90, { preserveProjection = false } = {}) {
     const vp = this.editor.viewport;
     if (!vp?.orthographicCamera || !sketch) return;
     vp.viewCube?.cancelTransition?.();
@@ -392,22 +406,30 @@ export class SketchManager {
       vp.controls.update?.();
     }
 
-    const cam = vp.orthographicCamera;
-    const pose = sketch.plane.getCameraPose(120, { x: 0, y: 0 });
-    vp.orthoHeight = orthoHeight;
-    cam.zoom = 1;
+    const usePersp = preserveProjection && vp.camera?.isPerspectiveCamera && vp.perspectiveCamera;
+    const cam = usePersp ? vp.perspectiveCamera : vp.orthographicCamera;
+    const dist = usePersp
+      ? Math.max(40, (orthoHeight * 0.5) / Math.tan(THREE.MathUtils.degToRad((cam.fov || 75) * 0.5)))
+      : 120;
+    const pose = sketch.plane.getCameraPose(dist, { x: 0, y: 0 });
+    if (!usePersp) {
+      vp.orthoHeight = orthoHeight;
+      cam.zoom = 1;
+    }
     cam.position.copy(pose.position);
     cam.up.copy(pose.up);
     cam.near = 0.1;
-    cam.far = 2000;
+    cam.far = Math.max(2000, dist * 8);
     cam.lookAt(pose.target);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld(true);
 
     vp.camera = cam;
     if (vp.controls) {
       vp.controls.object = cam;
       vp.controls.target.copy(pose.target);
-      // Keep orbiting and ViewCube fully available during sketching:
-      // Left-drag draws/edits on the sketch plane; Right-drag orbits in 3D; Middle-drag pans.
+      // Keep orbiting, panning, zooming, and ViewCube fully available during sketching:
+      // Left-click draws/selects on the sketch plane; Right-drag orbits; Middle-drag pans; Wheel zooms.
       vp.controls.enableRotate = true;
       vp.controls.enablePan = true;
       vp.controls.enableZoom = true;
@@ -428,7 +450,9 @@ export class SketchManager {
   }
 
   lookAtSketch() {
-    if (this.activeSketch) this.alignCameraToSketch(this.activeSketch, this.editor.viewport?.orthoHeight ?? 90);
+    if (this.activeSketch) {
+      this.alignCameraToSketch(this.activeSketch, this.editor.viewport?.orthoHeight ?? 90, { preserveProjection: true });
+    }
   }
 
   restoreCameraState() {
@@ -470,10 +494,9 @@ export class SketchManager {
     const sketch = this.getSketchById(id);
     if (!sketch) return;
     this.selectedSketchId = sketch.id;
-    this.activeSketchId = sketch.id;
-    this.recomputeProfiles(sketch);
-    if (this.detectedProfiles.length && !this.selectedProfileIds.size) {
-      this.selectedProfileIds.add(this.detectedProfiles[0].id);
+    if (this.sketchMode) {
+      this.activeSketchId = sketch.id;
+      this.recomputeProfiles(sketch);
     }
     this.refreshVisuals();
     this.ui.syncUI();
@@ -918,9 +941,9 @@ export class SketchManager {
     if (this.sketchMode) {
       this.input.cancelActiveDrawing();
       this.sketchMode = false;
+      this.wasHiddenBeforeEdit = false;
       this.restoreCameraState();
       this.ui.syncUI();
-      this.refreshVisuals();
     }
 
     this.modelingSession = {
@@ -937,6 +960,9 @@ export class SketchManager {
       targetObjectId: this.editor.state.objects.find(o => o.isMesh && o.visible)?.userData?.persistentId ?? null
     };
 
+    this.activeSketchId = sketch.id;
+    this.selectedProfileIds = new Set(profiles.map(p => p.id));
+    this.refreshVisuals();
     this.updateModelingPreview();
     this.ui.showModelingPanel(this.modelingSession);
     this.assistant.emit('sketch:extrude-start');
@@ -952,11 +978,11 @@ export class SketchManager {
     try {
       if (sess.type === 'extrude') {
         const solid = buildExtrudeSolid(sketch.plane, sess.profiles, sess);
-        this.renderer.renderModelingPreview(solid.geometry, sess.operation);
+        this.renderer.renderModelingPreview(solid.geometry, sess.operation, solid.pivot);
         solid.geometry.dispose();
       } else if (sess.type === 'revolve') {
         const solid = buildRevolveSolid(sketch.plane, sess.profiles[0], sess.axis, sess);
-        this.renderer.renderModelingPreview(solid.geometry, sess.operation);
+        this.renderer.renderModelingPreview(solid.geometry, sess.operation, solid.pivot);
         solid.geometry.dispose();
       }
     } catch (err) {
@@ -967,9 +993,63 @@ export class SketchManager {
 
   cancelModelingSession() {
     this.modelingSession = null;
+    if (!this.sketchMode) {
+      this.activeSketchId = null;
+      this.selectedProfileIds.clear();
+      this.hoveredProfileId = null;
+    }
     this.renderer.clearModelingPreview();
     this.ui.hideModelingPanel();
+    this.refreshVisuals();
     this.editor.ui.updateButtons();
+  }
+
+  /**
+   * Determine whether all independent profiles (or path curves) of `sketch` have been
+   * consumed by modeling features so the sketch should automatically hide to prevent visual clutter.
+   * If a sketch contains multiple independent profiles and only some are consumed, returns false.
+   */
+  shouldAutoHideSketch(sketch) {
+    if (!sketch) return false;
+    const features = this.historyManager.getFeaturesForSketch(sketch.id);
+    if (!features.length) return false;
+
+    const { profiles } = this.profileDetector.detect(sketch);
+    if (!profiles.length) {
+      // Path-only sketch (e.g., Sweep path) referenced by a feature is fully consumed.
+      return true;
+    }
+
+    // Identify independent top-level profiles (not enclosed inside another profile of the same sketch).
+    const topLevelIndices = [];
+    for (let i = 0; i < profiles.length; i++) {
+      const probe = profiles[i].outer[0];
+      let nested = false;
+      for (let j = 0; j < profiles.length; j++) {
+        if (i === j || profiles[j].area <= profiles[i].area + 1e-3) continue;
+        if (pointInPolygon(probe, profiles[j].outer)) {
+          nested = true;
+          break;
+        }
+      }
+      if (!nested) topLevelIndices.push(i);
+    }
+
+    const consumedIndices = new Set();
+    for (const f of features) {
+      if (f.operation === 'loft') {
+        const pos = (f.sketchIds ?? []).indexOf(sketch.id);
+        if (pos >= 0 && f.profileIndices?.[pos] !== undefined) {
+          consumedIndices.add(f.profileIndices[pos]);
+        }
+      } else if (f.sketchId === sketch.id) {
+        for (const idx of f.profileIndices ?? [0]) consumedIndices.add(idx);
+      } else if (f.sketchIds?.includes(sketch.id)) {
+        return true;
+      }
+    }
+
+    return topLevelIndices.length > 0 && topLevelIndices.every(idx => consumedIndices.has(idx));
   }
 
   /**
@@ -980,6 +1060,7 @@ export class SketchManager {
     const e = this.editor;
     if (!solid?.geometry) throw new Error('No solid geometry generated.');
 
+    // Capture Undo snapshot BEFORE mutating scene meshes or auto-hiding consumed sketches
     const before = e.history.takeSnapshot();
     let finalSolid = solid;
     let mesh = null;
@@ -993,12 +1074,15 @@ export class SketchManager {
       finalSolid = applyProfileBoolean(operation, target, solid);
       solid.geometry.dispose();
 
-      // Replace target mesh geometry in world-baked coordinates (reset TRS to identity so world vertices match!)
+      // Replace target geometry while preserving its existing coordinate system and pivot!
       target.geometry.dispose();
       target.geometry = finalSolid.geometry;
-      target.position.set(0, 0, 0);
-      target.rotation.set(0, 0, 0);
-      target.scale.set(1, 1, 1);
+      if (!finalSolid.preserveTargetTransform) {
+        const p = finalSolid.pivot ?? [0, 0, 0];
+        target.position.set(p[0], p[1], p[2]);
+        target.rotation.set(0, 0, 0);
+        target.scale.set(1, 1, 1);
+      }
       target.updateMatrixWorld(true);
       mesh = target;
     } else {
@@ -1010,25 +1094,49 @@ export class SketchManager {
           color: e.state.originalColor
         })
       );
+      const pivot = finalSolid.pivot ?? [0, 0, 0];
+      mesh.position.set(pivot[0], pivot[1], pivot[2]);
       e.objects.giveObjectName(mesh, 'CADSolid');
       if (namePrefix && namePrefix !== 'CADSolid') {
         mesh.name = `${namePrefix} ${e.state.nameCounts.CADSolid}`;
       }
       e.state.objects.push(mesh);
       e.viewport.scene.add(mesh);
+      mesh.updateMatrixWorld(true);
     }
 
     if (featureMeta) {
       const feat = this.historyManager.registerFeature({
         ...featureMeta,
         booleanOp: operation,
+        basePivot: operation === 'new_body' && finalSolid.pivot ? [...finalSolid.pivot] : null,
         resultObjectPersistentId: mesh.userData.persistentId
       });
       mesh.userData.sketchFeatureId = feat.id;
+
+      // Professional CAD lifecycle: automatically hide source sketches whose profiles were consumed,
+      // while preserving all sketch data, parametric links, and manual Outliner Show/Edit access.
+      const involvedIds = [...new Set([featureMeta.sketchId, ...(featureMeta.sketchIds ?? [])].filter(Boolean))];
+      for (const sid of involvedIds) {
+        const sk = this.getSketchById(sid);
+        if (sk && this.shouldAutoHideSketch(sk)) {
+          sk.visible = false;
+        }
+      }
     }
+
+    // Clear all temporary editing/profile states after committing 3D geometry
+    this.activeSketchId = null;
+    this.selectedProfileIds.clear();
+    this.hoveredProfileId = null;
+    this.selectedEntityIds.clear();
+    this.hoveredEntityId = null;
+    this.renderer.renderPreview(null);
+    this.renderer.clearModelingPreview();
 
     e.views.applyMaterials();
     e.selection.selectObject(mesh);
+    e.ui.updateOutliner();
     e.history.recordAction(before);
     this.ui.syncUI();
     this.refreshVisuals();
@@ -1280,16 +1388,18 @@ export class SketchManager {
 
   refreshVisuals() {
     const sketch = this.activeSketch;
+    const showModelingProfiles = !!this.modelingSession;
     this.renderer.renderSketches({
       sketches: this.sketches,
       activeSketch: sketch,
       sketchMode: this.sketchMode,
+      showModelingProfiles,
       selectedEntityIds: this.selectedEntityIds,
       hoveredEntityId: this.hoveredEntityId,
-      profiles: this.detectedProfiles,
+      profiles: (this.sketchMode || showModelingProfiles) ? this.detectedProfiles : [],
       selectedProfileIds: this.selectedProfileIds,
       hoveredProfileId: this.hoveredProfileId,
-      diagnostics: this.diagnostics,
+      diagnostics: this.sketchMode ? this.diagnostics : null,
       worldPerPixel: this.getWorldPerPixel()
     });
     this.renderer.updateOverlay({

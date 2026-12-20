@@ -29,6 +29,13 @@ export class SketchInputController {
     // Handle / entity drag state
     this.dragState = null; // { kind: 'handle'|'entity', entityId, handleId, startPt, lastPt, beforeSnapshot }
 
+    // Camera navigation tracking (prevents right-drag orbit from canceling unfinished drawings,
+    // and enables convenient left-drag orbit on empty canvas when Select tool is active)
+    this.cameraNavigating = false;
+    this.rightPointerDown = null;
+    this.rightDragMoved = false;
+    this.emptyOrbitDrag = null;
+
     // Live cursor feedback
     this.lastCursor2D = null;
     this.lastSnap = null;
@@ -43,6 +50,16 @@ export class SketchInputController {
     // so Object Mode, Edit Mode, and Sketch Mode share a single deterministic input pipeline.
     this.editor.listen(dom, 'dblclick', this.onDoubleClick);
     this.editor.listen(dom, 'contextmenu', this.onContextMenu);
+
+    const controls = this.editor.viewport?.controls;
+    if (controls?.addEventListener) {
+      this.editor.listen(controls, 'start', () => {
+        if (this.manager.sketchMode) this.cameraNavigating = true;
+      });
+      this.editor.listen(controls, 'end', () => {
+        this.cameraNavigating = false;
+      });
+    }
   }
 
   screenToNDC(event) {
@@ -161,17 +178,57 @@ export class SketchInputController {
 
     if (!m.sketchMode || !m.activeSketch) return;
 
-    // Right or middle mouse button -> let OrbitControls pan cleanly!
+    // Track right-button press so right-drag orbiting NEVER cancels an unfinished drawing!
+    if (event.button === 2) {
+      this.rightPointerDown = { x: event.clientX, y: event.clientY };
+      this.rightDragMoved = false;
+      this.cameraNavigating = true;
+      return;
+    }
+
+    // Middle mouse button -> OrbitControls Pan (do not consume!)
+    if (event.button === 1) {
+      this.cameraNavigating = true;
+      return;
+    }
+
     if (event.button !== 0) return;
 
-    // Prevent normal 3D Object Mode raycaster from running while sketching
-    event.stopImmediatePropagation();
+    // Alt + Left-drag -> convenient camera orbit even while a drawing tool is active!
+    if (event.altKey) {
+      this.emptyOrbitDrag = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        lastX: event.clientX,
+        lastY: event.clientY,
+        moved: false,
+        preserveSelection: true
+      };
+      this.cameraNavigating = true;
+      return;
+    }
+
     this.editor.viewport.renderer.domElement.focus?.();
 
-    const raw = this.projectPointerToSketch(event);
-    if (!raw) return;
-
     const tool = m.activeTool;
+    const raw = this.projectPointerToSketch(event);
+    if (!raw) {
+      // Allow empty-background left-drag orbiting in Select tool even when pointer misses the sketch plane (e.g., tilted sky area)
+      if (tool === 'select') {
+        this.emptyOrbitDrag = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          lastX: event.clientX,
+          lastY: event.clientY,
+          moved: false,
+          multi: !!(event.ctrlKey || event.metaKey || event.shiftKey),
+          preserveSelection: false
+        };
+      }
+      return;
+    }
 
     // === SELECT & DIRECT HANDLE DRAGGING ===
     if (tool === 'select') {
@@ -230,13 +287,19 @@ export class SketchInputController {
         return;
       }
 
-      // Empty click clears selection
-      if (!multi) {
-        m.selectedEntityIds.clear();
-        m.selectedProfileIds.clear();
-        m.refreshVisuals();
-        m.ui.syncUI();
-      }
+      // Empty canvas click/drag in Select tool:
+      // - Dragging > 4 px smoothly orbits the camera without creating geometry.
+      // - Stationary click (< 4 px) clears selection.
+      this.emptyOrbitDrag = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        lastX: event.clientX,
+        lastY: event.clientY,
+        moved: false,
+        multi,
+        preserveSelection: false
+      };
       return;
     }
 
@@ -466,13 +529,49 @@ export class SketchInputController {
     const m = this.manager;
     if (!m.sketchMode || !m.activeSketch) return;
 
+    // Track right-drag orbit motion so contextmenu knows it was an orbit, not a click
+    if (this.rightPointerDown) {
+      if (Math.hypot(event.clientX - this.rightPointerDown.x, event.clientY - this.rightPointerDown.y) > 4) {
+        this.rightDragMoved = true;
+      }
+      return;
+    }
+
+    // Left-drag orbit on empty canvas (in Select mode) or Alt+Left-drag in any tool
+    if (this.emptyOrbitDrag && event.pointerId === this.emptyOrbitDrag.pointerId) {
+      const dx = event.clientX - this.emptyOrbitDrag.lastX;
+      const dy = event.clientY - this.emptyOrbitDrag.lastY;
+      if (!this.emptyOrbitDrag.moved && Math.hypot(event.clientX - this.emptyOrbitDrag.startX, event.clientY - this.emptyOrbitDrag.startY) > 4) {
+        this.emptyOrbitDrag.moved = true;
+        this.cameraNavigating = true;
+      }
+      if (this.emptyOrbitDrag.moved) {
+        const controls = this.editor.viewport?.controls;
+        const dom = this.editor.viewport?.renderer?.domElement;
+        const h = Math.max(1, dom?.clientHeight || 600);
+        if (controls?.rotateLeft && controls?.rotateUp) {
+          controls.rotateLeft((2 * Math.PI * dx) / h);
+          controls.rotateUp((2 * Math.PI * dy) / h);
+          controls.update();
+          this.editor.viewport.viewCube?.syncFromCamera?.();
+        }
+      }
+      this.emptyOrbitDrag.lastX = event.clientX;
+      this.emptyOrbitDrag.lastY = event.clientY;
+      return;
+    }
+
+    // Do not hijack or flicker previews while right/middle mouse OrbitControls is actively navigating!
+    if (this.cameraNavigating || (event.buttons & 6) !== 0) {
+      return;
+    }
+
     const raw = this.projectPointerToSketch(event);
     if (!raw) return;
     this.lastCursor2D = raw;
 
     // 1. Active Handle or Entity Dragging in Select Mode
     if (this.dragState) {
-      event.stopImmediatePropagation();
       const snap = this.snapPoint(raw, event);
       this.lastSnap = snap;
       const pt = snap.point;
@@ -508,7 +607,6 @@ export class SketchInputController {
 
     // 2. Active Freehand Stroke
     if (this.freehandDrawing) {
-      event.stopImmediatePropagation();
       const prev = this.freehandRawPoints[this.freehandRawPoints.length - 1];
       const minStep = Math.max(0.3, m.getWorldPerPixel() * 3.5);
       if (!prev || dist2D(prev, raw) >= minStep) {
@@ -542,8 +640,30 @@ export class SketchInputController {
     const m = this.manager;
     if (!m.sketchMode) return;
 
+    if (event.button === 2) {
+      this.rightPointerDown = null;
+      this.cameraNavigating = false;
+      return;
+    }
+    if (event.button === 1) {
+      this.cameraNavigating = false;
+      return;
+    }
+
+    if (this.emptyOrbitDrag && event.pointerId === this.emptyOrbitDrag.pointerId) {
+      const { moved, multi, preserveSelection } = this.emptyOrbitDrag;
+      this.emptyOrbitDrag = null;
+      this.cameraNavigating = false;
+      if (!moved && !multi && !preserveSelection) {
+        m.selectedEntityIds.clear();
+        m.selectedProfileIds.clear();
+        m.refreshVisuals();
+        m.ui.syncUI();
+      }
+      return;
+    }
+
     if (this.dragState) {
-      event.stopImmediatePropagation();
       const { moved, beforeSnapshot } = this.dragState;
       this.dragState = null;
       if (moved && beforeSnapshot) {
@@ -554,7 +674,6 @@ export class SketchInputController {
     }
 
     if (this.freehandDrawing) {
-      event.stopImmediatePropagation();
       this.freehandDrawing = false;
       const pts = this.freehandRawPoints;
       this.freehandRawPoints = [];
@@ -589,6 +708,12 @@ export class SketchInputController {
   onContextMenu = (event) => {
     if (!this.manager.sketchMode) return;
     event.preventDefault();
+    // Right-drag orbiting must NEVER cancel an unfinished drawing!
+    if (this.rightDragMoved) {
+      this.rightDragMoved = false;
+      return;
+    }
+    // Plain stationary right-click finishes an open spline or ends a continuous line chain.
     if (this.draftPoints.length > 0) {
       if ((this.manager.activeTool === 'spline_fit' || this.manager.activeTool === 'spline_control') && this.draftPoints.length >= 2) {
         this.commitEntitiesFromPoints(this.manager.activeTool, this.draftPoints, { closed: false });

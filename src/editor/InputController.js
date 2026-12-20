@@ -318,6 +318,12 @@ export class InputController {
       () => {
         this.clickStart = null;
         this.dragCancelled = true;
+        if (this.editor.sketch?.input) {
+          this.editor.sketch.input.cameraNavigating = false;
+          this.editor.sketch.input.rightPointerDown = null;
+          this.editor.sketch.input.emptyOrbitDrag = null;
+          this.editor.sketch.input.dragState = null;
+        }
         this.editor.viewport.transformControls.pointerUp({
           button: 0
         });

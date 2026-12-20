@@ -70,6 +70,27 @@ export function restoreScene(editor,snapshot) {
   editor.state.sketches=(snapshot.sketches??[]).map(s=>SketchDocument.fromJSON(s));
   editor.state.sketchFeatures=(snapshot.sketchFeatures??[]).map(f=>structuredClone(f));
   editor.state.nextSketchId=snapshot.nextSketchId??Math.max(1,...editor.state.sketches.map(s=>s.id+1));
+  // Backward-compatible pivot normalization for previously saved standalone sketch solids
+  // whose geometry was baked in world coordinates with mesh.position === (0, 0, 0).
+  for(const feature of editor.state.sketchFeatures){
+    if(feature.booleanOp&&feature.booleanOp!=='new_body')continue;
+    if(Array.isArray(feature.basePivot))continue;
+    const mesh=built.find(o=>o.userData?.persistentId===feature.resultObjectPersistentId&&o.isMesh);
+    if(!mesh?.geometry)continue;
+    mesh.geometry.computeBoundingBox();
+    const box=mesh.geometry.boundingBox;
+    if(!box||box.isEmpty())continue;
+    const center=box.getCenter(new THREE.Vector3());
+    if(center.lengthSq()>1e-6){
+      mesh.geometry.translate(-center.x,-center.y,-center.z);
+      mesh.geometry.computeBoundingBox();
+      mesh.geometry.computeBoundingSphere();
+      const worldOffset=center.clone().multiply(mesh.scale).applyQuaternion(mesh.quaternion);
+      mesh.position.add(worldOffset);
+      mesh.updateMatrixWorld(true);
+    }
+    feature.basePivot=mesh.position.toArray();
+  }
   editor.viewport.scene.updateMatrixWorld(true);editor.views.applyMaterials();
   editor.selection.setSelection((snapshot.selectedIds??[]).map(id=>built.find(object=>object.userData.editorId===id)).filter(Boolean));
   editor.sketch?.onStateRestored();

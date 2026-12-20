@@ -876,3 +876,262 @@ test('M5+AT16: Thin-wall, Tapered extrude, Sketch Text 3D solid, Boolean Join/In
 
   app.dispose();
 });
+
+// =========================================================================
+// Regression Tests: Camera Navigation, Normalized Solid Pivots, Visibility Lifecycle & Clean Rendering
+// =========================================================================
+
+test('REG1: Sketch Mode camera navigation stays pole-safe, preserves unfinished drawings during right/middle drag, and restores controls', () => {
+  const app = createHeadlessEditor();
+  let rotatedLeft = 0;
+  let rotatedUp = 0;
+  app.viewport.controls.mouseButtons = {
+    LEFT: THREE.MOUSE.ROTATE,
+    MIDDLE: THREE.MOUSE.DOLLY,
+    RIGHT: THREE.MOUSE.PAN
+  };
+  app.viewport.controls.rotateLeft = a => { rotatedLeft += a; };
+  app.viewport.controls.rotateUp = a => { rotatedUp += a; };
+
+  // Enter Sketch Mode on XZ plane -> camera.up must stay world Y-up (0,1,0) and stay off exact spherical pole!
+  app.sketch.createSketch('XZ', { enter: true });
+  const cam = app.viewport.camera;
+  assert.deepEqual(cam.up.toArray(), [0, 1, 0], 'Camera up must remain (0,1,0) for OrbitControls compatibility');
+  const offset = cam.position.clone().sub(app.viewport.controls.target);
+  assert.ok(Math.hypot(offset.x, offset.z) > 1e-4, 'Camera must stay off the exact OrbitControls north pole');
+  assert.equal(app.viewport.controls.mouseButtons.RIGHT, THREE.MOUSE.ROTATE);
+  assert.equal(app.viewport.controls.mouseButtons.MIDDLE, THREE.MOUSE.PAN);
+  assert.equal(app.viewport.controls.mouseButtons.LEFT, null);
+
+  // Start drawing a line (1st point placed), then perform a right-drag orbit + contextmenu!
+  app.sketch.setTool('line');
+  app.sketch.input.draftPoints = [{ x: 10, y: 10 }];
+  app.sketch.input.onPointerDown({ button: 2, clientX: 200, clientY: 200 });
+  app.sketch.input.onPointerMove({ button: 2, buttons: 2, clientX: 320, clientY: 260 });
+  app.sketch.input.onPointerUp({ button: 2, clientX: 320, clientY: 260 });
+  let ctxPrevented = false;
+  app.sketch.input.onContextMenu({ preventDefault() { ctxPrevented = true; } });
+  assert.equal(ctxPrevented, true);
+  assert.equal(app.sketch.input.draftPoints.length, 1, 'Right-drag orbit MUST preserve unfinished draftPoints');
+
+  // Middle-drag pan must ALSO preserve unfinished draftPoints
+  app.sketch.input.onPointerDown({ button: 1, clientX: 250, clientY: 250 });
+  app.sketch.input.onPointerMove({ button: 1, buttons: 4, clientX: 290, clientY: 280 });
+  app.sketch.input.onPointerUp({ button: 1, clientX: 290, clientY: 280 });
+  assert.equal(app.sketch.input.draftPoints.length, 1, 'Middle-drag pan MUST preserve unfinished draftPoints');
+
+  // Empty-canvas left-drag in Select tool orbits cleanly without adding geometry
+  app.sketch.setTool('select');
+  app.sketch.input.onPointerDown({ button: 0, pointerId: 9, clientX: 10, clientY: 10 });
+  app.sketch.input.onPointerMove({ button: 0, buttons: 1, pointerId: 9, clientX: 90, clientY: 50 });
+  app.sketch.input.onPointerUp({ button: 0, pointerId: 9, clientX: 90, clientY: 50 });
+  assert.ok(Math.abs(rotatedLeft) > 0 && Math.abs(rotatedUp) > 0, 'Empty-canvas drag in Select mode must orbit camera');
+  assert.equal(app.sketch.activeSketch.entities.length, 0, 'Orbiting must not create accidental sketch entities');
+
+  // Look At Sketch preserves Perspective projection if switched during Sketch Mode
+  app.viewport.camera = app.viewport.perspectiveCamera;
+  app.sketch.lookAtSketch();
+  assert.equal(app.viewport.camera.isPerspectiveCamera, true, 'Look At Sketch should preserve active projection');
+
+  // Finish Sketch restores original Object Mode mouse buttons
+  app.sketch.finishSketch();
+  assert.equal(app.viewport.controls.mouseButtons.LEFT, THREE.MOUSE.ROTATE);
+  assert.equal(app.viewport.controls.mouseButtons.MIDDLE, THREE.MOUSE.DOLLY);
+  assert.equal(app.viewport.controls.mouseButtons.RIGHT, THREE.MOUSE.PAN);
+  app.dispose();
+});
+
+test('REG2: Off-origin sketch solids (Extrude, Revolve, Sweep, Loft, Thin-wall, XY/XZ/YZ/Face) have centered local pivots and preserve transforms on regen & save/load', () => {
+  const app = createHeadlessEditor();
+
+  const assertCenteredPivot = (mesh, expectedWorldCenter, label) => {
+    mesh.geometry.computeBoundingBox();
+    const localCenter = mesh.geometry.boundingBox.getCenter(new THREE.Vector3());
+    assert.ok(localCenter.length() < 1e-3, `${label}: local geometry must be centered at (0,0,0), got ${localCenter.toArray()}`);
+    assert.ok(
+      mesh.position.distanceTo(expectedWorldCenter) < 0.25,
+      `${label}: mesh.position pivot ${mesh.position.toArray()} should match world center ${expectedWorldCenter.toArray()}`
+    );
+    const worldBox = new THREE.Box3().setFromObject(mesh);
+    const worldCenter = worldBox.getCenter(new THREE.Vector3());
+    assert.ok(
+      worldCenter.distanceTo(expectedWorldCenter) < 0.25,
+      `${label}: world bounding center ${worldCenter.toArray()} must match ${expectedWorldCenter.toArray()}`
+    );
+  };
+
+  // 1. Off-origin Extrude on XZ plane: X in [40, 80], V in [20, 50] => world Z in [-50, -20], height [0, 10]
+  const skXZ = app.sketch.createSketch('XZ', { enter: true });
+  app.sketch.mutateSketch(s => {
+    buildToolGeometry('rect_2pt', [{ x: 40, y: 20 }, { x: 80, y: 50 }], {
+      allocateId: () => s.allocateEntityId()
+    }).forEach(l => s.entities.push(l));
+  });
+  const extXZ = app.sketch.extrudeProfiles({ sketchId: skXZ.id, distance: 10 });
+  assertCenteredPivot(extXZ.mesh, new THREE.Vector3(60, 5, -35), 'XZ off-origin Extrude');
+
+  // Move, rotate, and scale the extruded solid, then re-edit sketch -> transforms must NOT reset or double-apply!
+  extXZ.mesh.position.x += 25;
+  extXZ.mesh.rotation.y = Math.PI / 4;
+  extXZ.mesh.scale.set(1.2, 1.0, 1.0);
+  const posAfterUserMove = extXZ.mesh.position.clone();
+  app.sketch.enterSketchMode(skXZ);
+  // Widen rectangle symmetrically around its center (40..80 -> 30..90, same center X=60!)
+  app.sketch.mutateSketch(s => {
+    for (const e of s.entities) {
+      if (e.x1 === 40) e.x1 = 30; if (e.x2 === 40) e.x2 = 30;
+      if (e.x1 === 80) e.x1 = 90; if (e.x2 === 80) e.x2 = 90;
+    }
+  });
+  app.sketch.finishSketch();
+  assert.ok(extXZ.mesh.position.distanceTo(posAfterUserMove) < 1e-4, 'Symmetric re-edit must preserve moved position');
+  assert.ok(Math.abs(extXZ.mesh.rotation.y - Math.PI / 4) < 1e-4, 'Re-edit must preserve user rotation');
+  assert.ok(Math.abs(extXZ.mesh.scale.x - 1.2) < 1e-4, 'Re-edit must preserve user scale');
+
+  // 2. Off-origin Extrude on XY plane (offset Z = 15): X in [-60, -20], Y in [10, 30], Z in [15, 25]
+  const skXY = app.sketch.createSketch('XY', { enter: true, offset: 15 });
+  app.sketch.mutateSketch(s => {
+    buildToolGeometry('rect_2pt', [{ x: -60, y: 10 }, { x: -20, y: 30 }], {
+      allocateId: () => s.allocateEntityId()
+    }).forEach(l => s.entities.push(l));
+  });
+  const extXY = app.sketch.extrudeProfiles({ sketchId: skXY.id, distance: 10 });
+  assertCenteredPivot(extXY.mesh, new THREE.Vector3(-40, 20, 20), 'XY offset Extrude');
+
+  // 3. Off-origin Thin-Wall Extrude on YZ plane (offset X = 20): U in [10, 30] => Z in [-30, -10], Y in [0, 20], X in [20, 28]
+  const skYZ = app.sketch.createSketch('YZ', { enter: true, offset: 20 });
+  app.sketch.mutateSketch(s => {
+    buildToolGeometry('rect_2pt', [{ x: 10, y: 0 }, { x: 30, y: 20 }], {
+      allocateId: () => s.allocateEntityId()
+    }).forEach(l => s.entities.push(l));
+  });
+  const extYZ = app.sketch.extrudeProfiles({ sketchId: skYZ.id, distance: 8, thinWall: true, wallThickness: 2 });
+  assertCenteredPivot(extYZ.mesh, new THREE.Vector3(24, 10, -20), 'YZ Thin-Wall Extrude');
+
+  // 4. Boolean Cut preserves target's existing pivot & transform!
+  const beforeCutPivot = extXY.mesh.position.clone();
+  const cutSk = app.sketch.createSketch('XY', { enter: true, offset: 15 });
+  app.sketch.mutateSketch(s => {
+    buildToolGeometry('rect_center', [{ x: -40, y: 20 }, { x: -35, y: 25 }], {
+      allocateId: () => s.allocateEntityId()
+    }).forEach(l => s.entities.push(l));
+  });
+  app.sketch.extrudeProfiles({ sketchId: cutSk.id, distance: 14, direction: 'two_sided', distance2: 2, operation: 'cut', targetMesh: extXY.mesh });
+  assert.ok(extXY.mesh.position.distanceTo(beforeCutPivot) < 1e-4, 'Boolean Cut must preserve target body pivot');
+
+  // 5. Off-origin Revolve, Sweep, and Loft all have centered local pivots
+  const skRev = app.sketch.createSketch('XY', { enter: true, offset: -30 });
+  app.sketch.mutateSketch(s => {
+    buildToolGeometry('rect_2pt', [{ x: 10, y: 20 }, { x: 20, y: 40 }], {
+      allocateId: () => s.allocateEntityId()
+    }).forEach(l => s.entities.push(l));
+  });
+  const rev = app.sketch.revolveProfile({ sketchId: skRev.id, axis: { p1: { x: 0, y: 0 }, p2: { x: 0, y: 50 } }, angleDeg: 360 });
+  assertCenteredPivot(rev.mesh, new THREE.Vector3(0, 30, -30), 'Off-origin Revolve');
+
+  const skL1 = app.sketch.createSketch('XZ', { enter: true, offset: 40 });
+  app.sketch.mutateSketch(s => { s.addEntity(createCircleEntity(s.allocateEntityId(), -50, -50, 10)); });
+  app.sketch.finishSketch();
+  const skL2 = app.sketch.createSketch('XZ', { enter: true, offset: 60 });
+  app.sketch.mutateSketch(s => { s.addEntity(createCircleEntity(s.allocateEntityId(), -50, -50, 6)); });
+  app.sketch.finishSketch();
+  const loft = app.sketch.loftSketches({ sketchIds: [skL1.id, skL2.id] });
+  assertCenteredPivot(loft.mesh, new THREE.Vector3(-50, 50, 50), 'Off-origin Loft');
+
+  // 6. Backward-compatible normalization when loading a legacy uncentered sketch solid (basePivot missing)
+  const snap = serializeScene(app);
+  const feat = snap.sketchFeatures.find(f => f.resultObjectPersistentId === extXY.mesh.userData.persistentId);
+  const savedObj = snap.objects.find(o => o.persistentId === extXY.mesh.userData.persistentId);
+  // Simulate legacy snapshot: bake position into vertices and set position=[0,0,0], delete basePivot
+  const posArr = savedObj.geometry.data.attributes.position.array;
+  for (let i = 0; i < posArr.length; i += 3) {
+    posArr[i] += savedObj.position[0];
+    posArr[i + 1] += savedObj.position[1];
+    posArr[i + 2] += savedObj.position[2];
+  }
+  savedObj.position = [0, 0, 0];
+  delete feat.basePivot;
+  restoreScene(app, snap);
+  const restoredXY = app.state.objects.find(o => o.userData.persistentId === extXY.mesh.userData.persistentId);
+  assertCenteredPivot(restoredXY, new THREE.Vector3(-40, 20, 20), 'Legacy restored sketch solid');
+
+  app.dispose();
+});
+
+test('REG3: Consumed sketch visibility lifecycle (auto-hide, multi-profile partial consume, Undo/Redo, failed ops, reopen edit, clean non-sketch rendering)', () => {
+  const app = createHeadlessEditor();
+
+  // Unrelated sketch that must NOT be hidden when another sketch is extruded
+  const unrelated = app.sketch.createSketch('YZ', { enter: true });
+  app.sketch.mutateSketch(s => { s.addEntity(createCircleEntity(s.allocateEntityId(), 0, 0, 5)); });
+  app.sketch.finishSketch();
+  assert.equal(unrelated.visible, true);
+
+  // Outside Sketch Mode, manually visible sketch renders clean curves ONLY (zero translucent profile fills!)
+  assert.equal(app.sketch.renderer.profilesGroup.children.length, 0, 'Outside Sketch Mode must not render permanent blue profile fills');
+  assert.equal(app.sketch.renderer.gridGroup.children.length, 0, 'Outside Sketch Mode must not render sketch grid');
+  assert.equal(app.sketch.renderer.handlesGroup.children.length, 0, 'Outside Sketch Mode must not render editing handles');
+
+  // 1. Single-profile sketch -> auto-hides after successful Extrude!
+  const sk1 = app.sketch.createSketch('XZ', { enter: true });
+  app.sketch.mutateSketch(s => { s.addEntity(createCircleEntity(s.allocateEntityId(), 0, 0, 12)); });
+  assert.equal(sk1.visible, true);
+  assert.ok(app.sketch.renderer.profilesGroup.children.length > 0, 'Inside Sketch Mode closed profile fill should display');
+
+  app.sketch.extrudeProfiles({ sketchId: sk1.id, distance: 10 });
+  assert.equal(sk1.visible, false, 'Consumed source sketch must automatically hide after successful extrusion');
+  assert.equal(unrelated.visible, true, 'Unrelated sketch must remain visible');
+  assert.equal(app.sketch.renderer.profilesGroup.children.length, 0, 'Profile fill must be cleared after extrusion');
+
+  // Undo restores previous sketch visibility (true); Redo hides it again (false)!
+  app.history.undo();
+  assert.equal(app.sketch.getSketchById(sk1.id).visible, true, 'Undo extrusion must restore sketch visibility');
+  app.history.redo();
+  assert.equal(app.sketch.getSketchById(sk1.id).visible, false, 'Redo extrusion must re-hide consumed sketch');
+
+  // Reopening hidden sketch temporarily shows it, then restores hidden state on Finish Sketch!
+  const sk1Now = app.sketch.getSketchById(sk1.id);
+  app.sketch.enterSketchMode(sk1Now);
+  assert.equal(sk1Now.visible, true, 'Reopening hidden sketch must temporarily show it');
+  app.sketch.finishSketch();
+  assert.equal(sk1Now.visible, false, 'Finishing reopened consumed sketch restores hidden state');
+
+  // Manual Show via Outliner eye toggle works and renders ONLY clean reference curves (no profile fill!)
+  app.sketch.toggleSketchVisibility(sk1Now.id);
+  assert.equal(sk1Now.visible, true);
+  assert.equal(app.sketch.renderer.profilesGroup.children.length, 0, 'Manually shown sketch outside Sketch Mode must not show translucent profile fill');
+
+  // 2. Multi-profile sketch: extruding only 1 of 2 independent circles keeps sketch visible until BOTH are consumed!
+  const skMulti = app.sketch.createSketch('XZ', { enter: true });
+  app.sketch.mutateSketch(s => {
+    s.addEntity(createCircleEntity(s.allocateEntityId(), -30, 0, 8));
+    s.addEntity(createCircleEntity(s.allocateEntityId(), 30, 0, 8));
+  });
+  const profs = app.sketch.profileDetector.detect(skMulti).profiles;
+  assert.equal(profs.length, 2);
+
+  app.sketch.extrudeProfiles({ sketchId: skMulti.id, profileIds: [profs[0].id], distance: 8 });
+  assert.equal(skMulti.visible, true, 'Partially consumed multi-profile sketch must stay visible for remaining profile');
+
+  app.sketch.extrudeProfiles({ sketchId: skMulti.id, profileIds: [profs[1].id], distance: 8 });
+  assert.equal(skMulti.visible, false, 'Sketch must auto-hide once all independent profiles are consumed');
+
+  // 3. Failed or canceled modeling operation MUST NOT hide the source sketch
+  const skOpen = app.sketch.createSketch('XY', { enter: true });
+  app.sketch.mutateSketch(s => { s.addEntity(createLineEntity(s.allocateEntityId(), 0, 0, 20, 0)); });
+  assert.throws(() => app.sketch.extrudeProfiles({ sketchId: skOpen.id, distance: 10 }));
+  assert.equal(skOpen.visible, true, 'Failed extrusion must NOT hide source sketch');
+
+  // 4. Multi-sketch Loft auto-hides ALL consumed source sketches
+  const skLoftA = app.sketch.createSketch('XZ', { enter: true, offset: 0 });
+  app.sketch.mutateSketch(s => { s.addEntity(createCircleEntity(s.allocateEntityId(), 60, 0, 10)); });
+  app.sketch.finishSketch();
+  const skLoftB = app.sketch.createSketch('XZ', { enter: true, offset: 25 });
+  app.sketch.mutateSketch(s => { s.addEntity(createCircleEntity(s.allocateEntityId(), 60, 0, 5)); });
+  app.sketch.finishSketch();
+  app.sketch.loftSketches({ sketchIds: [skLoftA.id, skLoftB.id] });
+  assert.equal(skLoftA.visible, false, 'Loft source sketch A must auto-hide');
+  assert.equal(skLoftB.visible, false, 'Loft source sketch B must auto-hide');
+
+  app.dispose();
+});

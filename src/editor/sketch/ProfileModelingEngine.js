@@ -199,8 +199,13 @@ function makeThinWallProfile(profile, wallThickness) {
 
 /**
  * Build a validated Three.js BufferGeometry + validation report from indexed world vertices & triangles.
+ *
+ * When `centerGeometry` is true (default for standalone New Body solids), translates local vertices
+ * so the geometry is centered around local (0, 0, 0) — matching Forma3D's native Cube/Sphere/Cylinder
+ * pivot convention — and returns `pivot: [px, py, pz]` for `mesh.position` compensation so world-space
+ * placement, dimensions, topology, winding, and STL export are 100% preserved.
  */
-export function finalizeSolidGeometry(vertices, triangles) {
+export function finalizeSolidGeometry(vertices, triangles, { centerGeometry = true } = {}) {
   if (!vertices.length || !triangles.length) {
     throw new Error('Modeling operation produced empty geometry.');
   }
@@ -214,10 +219,46 @@ export function finalizeSolidGeometry(vertices, triangles) {
   }
   const finalTris = signedVol < 0 ? triangles.map(([i0, i1, i2]) => [i0, i2, i1]) : triangles;
 
-  const geometry = buildCreasedIndexedGeometry(vertices, finalTris, 35);
+  let pivot = [0, 0, 0];
+  let localVertices = vertices;
+
+  if (centerGeometry) {
+    let minX = Infinity, minY = Infinity, minZ = Infinity;
+    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    for (const [x, y, z] of vertices) {
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+      if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+    }
+    pivot = [
+      (minX + maxX) * 0.5,
+      (minY + maxY) * 0.5,
+      (minZ + maxZ) * 0.5
+    ];
+    localVertices = vertices.map(([x, y, z]) => [
+      x - pivot[0],
+      y - pivot[1],
+      z - pivot[2]
+    ]);
+  }
+
+  const geometry = buildCreasedIndexedGeometry(localVertices, finalTris, 35);
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+
   const tempMesh = new THREE.Mesh(geometry);
+  tempMesh.position.set(pivot[0], pivot[1], pivot[2]);
+  tempMesh.updateMatrixWorld(true);
   const validation = validateFor3DPrinting([tempMesh]);
-  return { geometry, vertices, triangles: finalTris, validation };
+
+  return {
+    geometry,
+    pivot,
+    vertices: localVertices,
+    worldVertices: vertices,
+    triangles: finalTris,
+    validation
+  };
 }
 
 /**
@@ -717,18 +758,53 @@ export function buildLoftSolid(sections, { sampleCount = 48, intermediateSteps =
 
 /**
  * Apply Join / Cut / Intersect between an existing scene mesh and a newly generated sketch solid.
+ * Preserves the target body's existing coordinate system and pivot (position, rotation, scale)
+ * by transforming the CSG world result back into the target mesh's local space.
  */
 export function applyProfileBoolean(operation, targetMesh, toolSolid) {
   if (!targetMesh?.isMesh) {
     throw new Error(`Boolean ${operation} requires a target 3D solid in the scene.`);
   }
+  targetMesh.updateWorldMatrix(true, false);
   const targetData = extractWorldMeshData(targetMesh);
+  const toolWorldVertices = toolSolid.worldVertices ?? toolSolid.vertices;
   const result = booleanMeshes(operation, targetData, {
-    vertices: toolSolid.vertices,
+    vertices: toolWorldVertices,
     triangles: toolSolid.triangles
   });
   if (!result.vertices.length || !result.triangles.length) {
     throw new Error(`Boolean ${operation} resulted in empty geometry (the shapes may not overlap).`);
   }
-  return finalizeSolidGeometry(result.vertices, result.triangles);
+
+  const det = targetMesh.matrixWorld.determinant();
+  if (Math.abs(det) > 1e-10) {
+    const invWorld = targetMesh.matrixWorld.clone().invert();
+    const v = new THREE.Vector3();
+    const localVertices = result.vertices.map(([x, y, z]) => {
+      v.set(x, y, z).applyMatrix4(invWorld);
+      return [v.x, v.y, v.z];
+    });
+    const localTris = det < 0
+      ? result.triangles.map(([a, b, c]) => [a, c, b])
+      : result.triangles;
+    const geometry = buildCreasedIndexedGeometry(localVertices, localTris, 35);
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+
+    const tempMesh = new THREE.Mesh(geometry);
+    tempMesh.matrixAutoUpdate = false;
+    tempMesh.matrix.copy(targetMesh.matrixWorld);
+    tempMesh.matrixWorld.copy(targetMesh.matrixWorld);
+    const validation = validateFor3DPrinting([tempMesh]);
+    return {
+      geometry,
+      preserveTargetTransform: true,
+      vertices: localVertices,
+      worldVertices: result.vertices,
+      triangles: localTris,
+      validation
+    };
+  }
+
+  return finalizeSolidGeometry(result.vertices, result.triangles, { centerGeometry: true });
 }

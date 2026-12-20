@@ -238,6 +238,7 @@ export class SketchRenderer {
     sketches = [],
     activeSketch = null,
     sketchMode = false,
+    showModelingProfiles = false,
     selectedEntityIds = new Set(),
     hoveredEntityId = null,
     profiles = [],
@@ -314,8 +315,10 @@ export class SketchRenderer {
       }
     }
 
-    // Render detected closed profiles with subtle fill (and holes!)
-    const profileSketch = activeSketch;
+    // Render detected closed profile fills ONLY while actively editing a sketch
+    // or actively previewing/selecting a profile for a 3D modeling operation.
+    // Manually shown sketches outside Sketch Mode display strictly as clean reference curves!
+    const profileSketch = (sketchMode || showModelingProfiles) ? activeSketch : null;
     if (profileSketch && profileSketch.visible && profileSketch.settings?.showProfiles !== false) {
       const plane = profileSketch.plane;
       const mat4 = plane.toMatrix4();
@@ -405,7 +408,7 @@ export class SketchRenderer {
   /**
    * Render live 3D solid preview during interactive Extrude / Revolve / Sweep / Loft.
    */
-  renderModelingPreview(geometry, operation = 'new_body') {
+  renderModelingPreview(geometry, operation = 'new_body', pivot = [0, 0, 0]) {
     this.disposeGroup(this.modelingPreviewGroup);
     if (!geometry) return;
     const COLORS = getColors();
@@ -419,6 +422,7 @@ export class SketchRenderer {
       side: THREE.DoubleSide
     });
     const mesh = new THREE.Mesh(geometry.clone(), mat);
+    mesh.position.set(pivot[0] ?? 0, pivot[1] ?? 0, pivot[2] ?? 0);
     mesh.renderOrder = 8;
     this.modelingPreviewGroup.add(mesh);
   }

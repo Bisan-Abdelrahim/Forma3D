@@ -34,6 +34,7 @@ export class SketchHistoryManager {
       profileIndices: feature.profileIndices ?? [0],
       resultObjectPersistentId: feature.resultObjectPersistentId,
       booleanOp: feature.booleanOp ?? 'new_body',
+      basePivot: feature.basePivot ? [...feature.basePivot] : null,
       params: structuredClone(feature.params ?? {})
     };
     this.features.push(record);
@@ -138,6 +139,27 @@ export class SketchHistoryManager {
           targetMesh.geometry = solid.geometry;
           targetMesh.geometry.computeBoundingBox();
           targetMesh.geometry.computeBoundingSphere();
+
+          // Preserve any manual Move/Rotate/Scale applied to the solid while shifting by
+          // ONLY the incremental change in the regenerated solid's natural sketch pivot.
+          if (Array.isArray(solid.pivot)) {
+            if (Array.isArray(feature.basePivot)) {
+              const delta = new THREE.Vector3(
+                solid.pivot[0] - feature.basePivot[0],
+                solid.pivot[1] - feature.basePivot[1],
+                solid.pivot[2] - feature.basePivot[2]
+              );
+              // Apply the mesh's rotation & scale to the local pivot shift so rotated/scaled solids stay anchored cleanly
+              delta.multiply(targetMesh.scale).applyQuaternion(targetMesh.quaternion);
+              targetMesh.position.add(delta);
+            } else {
+              // Legacy feature saved before pivot normalization: place cleanly at solid.pivot
+              targetMesh.position.set(solid.pivot[0], solid.pivot[1], solid.pivot[2]);
+            }
+            feature.basePivot = [...solid.pivot];
+          }
+
+          targetMesh.updateMatrixWorld(true);
           targetMesh.userData.sketchFeatureId = feature.id;
           regenerated++;
         }

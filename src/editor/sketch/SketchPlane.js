@@ -153,12 +153,28 @@ export class SketchPlane {
   }
 
   /**
-   * Compute orthographic camera pose looking straight down -normal at the sketch plane.
+   * Compute OrbitControls-compatible camera pose looking perpendicular down -normal at the sketch plane.
+   * Always uses world Y-up (0, 1, 0) and applies a tiny pole epsilon when normal is collinear with ±Y
+   * (matching ViewCube.js) so OrbitControls spherical orbiting never gimbal-locks on XZ/horizontal planes.
    */
   getCameraPose(distance = 80, center2D = { x: 0, y: 0 }) {
     const target = this.localToWorld(center2D.x, center2D.y, 0);
-    const position = target.clone().addScaledVector(this.normal, distance);
-    const up = this.vAxis.clone().normalize();
+    const dir = this.normal.clone().normalize();
+    const up = new THREE.Vector3(0, 1, 0);
+
+    // Avoid exact OrbitControls spherical pole (phi === 0 or pi) when normal is parallel to world Y.
+    // Offsetting along -vAxis (e.g. +Z for XZ plane) keeps visual orientation (+U right, +V up)
+    // while keeping camera.up === (0, 1, 0) so right-drag orbiting works smoothly in every direction.
+    if (Math.hypot(dir.x, dir.z) < 1e-4) {
+      const poleEpsilon = 1e-3;
+      const horiz = this.vAxis.clone();
+      horiz.y = 0;
+      if (horiz.lengthSq() < 1e-6) horiz.set(0, 0, -1);
+      horiz.normalize();
+      dir.addScaledVector(horiz, -poleEpsilon).normalize();
+    }
+
+    const position = target.clone().addScaledVector(dir, distance);
     return { position, target, up };
   }
 
