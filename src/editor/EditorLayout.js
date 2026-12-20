@@ -25,7 +25,7 @@ export function icon(name) {
   return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] ?? paths.cube}</svg>`;
 }
 
-export function editorLayout(showCadPreview = false) {
+export function editorLayout(showCadPreview = false, showScadPreview = false) {
   return `
   <header id="toolbar">
     <a class="brand" href="#" aria-label="Forma3D editor">${icon('cube')}<strong>Forma3D</strong></a>
@@ -49,7 +49,7 @@ export function editorLayout(showCadPreview = false) {
         </div>
       </details>
       <details class="dropdown" id="view-menu"><summary>View ${icon('chevron')}</summary>
-        <div class="menu-panel"><label>Camera<select id="view-preset"><option value="perspective">Perspective</option><option value="front">Front</option><option value="back">Back</option><option value="left">Left</option><option value="right">Right</option><option value="top">Top</option><option value="bottom">Bottom</option></select></label>
+        <div class="menu-panel"><label>Projection<select id="view-projection"><option value="perspective">Perspective</option><option value="orthographic">Orthographic</option></select></label>
           <label>Display<select id="view-mode"><option value="solid">Solid</option><option value="wireframe">Wireframe</option><option value="xray">X-Ray</option></select></label>
           <hr><button id="frame-selected">${icon('frame')}<span>Frame Selected</span><kbd>F</kbd></button>
         </div>
@@ -96,7 +96,7 @@ export function editorLayout(showCadPreview = false) {
     </aside>
     <section class="viewport-column" aria-label="3D workspace">
       <div id="viewport"></div>
-      <footer class="viewport-footer"><p id="tool-status" role="status" aria-live="polite"></p><span><kbd>F</kbd> Frame selected</span></footer>
+      <footer class="viewport-footer"><p id="tool-status" role="status" aria-live="polite"></p><div id="workspace-grid">Grid: 1 mm</div><span><kbd>F</kbd> Frame selected</span></footer>
     </section>
     <aside class="inspector" aria-label="Selection and AI assistant">
       <div class="inspector-properties">
@@ -117,12 +117,36 @@ export function editorLayout(showCadPreview = false) {
         </details>
       </div>
       <section id="ai-panel" aria-labelledby="ai-title">
-        <div class="ai-heading"><h2 id="ai-title">AI CAD Assistant</h2><span class="local-badge">Stage 3 CAD</span></div>
-        <div class="ai-welcome"><p>Describe a 3D part in millimeters to generate an editable, 3D-printable model.</p></div>
+        <div class="ai-heading"><h2 id="ai-title">Formi · AI Assistant</h2><span class="local-badge">Stage 3 CAD</span></div>
+        <div class="ai-welcome"><p>Describe your part in millimeters. I’ll turn it into an editable, 3D-printable model.</p></div>
         <p id="ai-status" role="status" aria-live="polite">Ready for your CAD instruction.</p>
         <div class="ai-composer"><label class="sr-only" for="ai-instruction">AI CAD instruction</label><textarea id="ai-instruction" rows="3" maxlength="2000" placeholder="Create a centered plate measuring 60 x 40 x 10 mm…"></textarea><div class="composer-footer"><span>Enter to generate · Shift+Enter for newline</span><button id="ai-send" title="Generate 3D CAD model" aria-label="Generate 3D CAD model">${icon('send')}</button></div></div>
         <p class="ai-footnote">Powered by Forma3D Stage 3 CAD · Verified watertight geometry in mm.</p>
       </section>
+      ${showScadPreview ? `<details id="scad-panel" class="panel-section">
+        <summary>OpenSCAD developer preview</summary>
+        <div class="ai-composer">
+          <label for="scad-file">Load a .scad file</label>
+          <input id="scad-file" type="file" accept=".scad">
+          <label for="scad-source">OpenSCAD source</label>
+          <textarea id="scad-source" rows="8" spellcheck="false" maxlength="65536"></textarea>
+          <label for="scad-manifest">Design manifest (JSON, optional)</label>
+          <textarea id="scad-manifest" rows="5" spellcheck="false" maxlength="196608"></textarea>
+          <button id="scad-generate" type="button">Generate Preview</button>
+          <div id="scad-design-controls" hidden>
+            <p id="scad-link-status"></p>
+            <div id="scad-parameters"></div>
+            <label><input id="scad-replace-edits" type="checkbox"> Replace manually edited geometry on apply</label>
+            <button id="scad-apply" type="button">Apply Parameters</button>
+            <button id="scad-detach" type="button">Detach Design</button>
+            <label for="scad-export-file">Design file</label>
+            <select id="scad-export-file"></select>
+            <button id="scad-download" type="button">Download</button>
+            <p class="ai-footnote">Saved public scenes include their linked design source.</p>
+          </div>
+          <p id="scad-status" role="status" aria-live="polite"></p>
+        </div>
+      </details>` : ''}
     </aside>
   </main>`;
 }

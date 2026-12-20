@@ -19,6 +19,7 @@ export class ModifierService {
         this.editor.viewport.transformControls.dragging) throw new Error('Cannot start modifier drag');
     this.transaction = { name, object, original: object.geometry,
       before: this.editor.history.takeSnapshot() };
+    this.editor.companion?.setGesture(true, name);
   }
 
   preview(options) {
@@ -36,6 +37,7 @@ export class ModifierService {
     const t = this.transaction;
     if (!t) return;
     this.transaction = null;
+    this.editor.companion?.setGesture(false, t.name);
     const changed = t.object.geometry !== t.original;
     if (!commit) {
       if (changed) t.object.geometry.dispose();

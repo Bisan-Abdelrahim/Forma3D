@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "b26ba7a3-1bf5-4aaa-9a49-daf2a5c7c240",
+  "name": "Independent sources test fixture",
+  "language": "openscad",
+  "version": 1,
+  "source": "",
+  "parameters": [
+    {"id": "size", "name": "Block dimensions", "type": "number[]", "value": [12, 8, 4], "min": 1, "max": 30},
+    {"id": "bore", "name": "Cut bore", "type": "boolean", "value": true},
+    {"id": "profile", "name": "Second profile", "type": "string", "value": "round"}
+  ],
+  "components": [
+    {"id": "block", "name": "Block", "source": "difference() { cube($forma_size); if ($forma_bore) translate([4, 4, -1]) cylinder(h=35, r=1, $fn=24); }"},
+    {"id": "profile", "name": "Profile", "source": "if ($forma_profile == \"round\") cylinder(h=5, r=3, $fn=24); else cube([8, 6, 5]);", "transform": {"translation": [32, 0, 0]}}
+  ]
+}

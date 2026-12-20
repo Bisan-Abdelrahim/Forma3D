@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "4c7e5c10-a0b5-47d5-a845-c6a42769950c",
+  "name": "Two-part test fixture",
+  "language": "openscad",
+  "version": 1,
+  "source": "panel_width = $forma_span * 2;\nmodule panel() { difference() { cube([panel_width, 16, 4]); translate([panel_width / 2, 8, -1]) cylinder(h=6, r=2, $fn=24); } }\nmodule pin() { cylinder(h=10, r=1.8, $fn=24); }\n// A bare preview object is deliberately ignored by component rendering.\nsphere(100);",
+  "parameters": [
+    {"id": "span", "name": "Half span", "type": "number", "unit": "mm", "value": 15, "min": 8, "max": 45}
+  ],
+  "components": [
+    {"id": "panel", "name": "Perforated panel", "module": "panel"},
+    {"id": "pin", "name": "Locator pin", "module": "pin", "transform": {"translation": [40, 5, 2], "rotation": [90, 0, 0]}}
+  ]
+}

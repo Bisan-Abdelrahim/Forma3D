@@ -1,3 +1,4 @@
+import {mountAppearance} from '../components/Theme.js';
 import { safeRedirect, authErrorMessage } from '../services/AuthService.js';
 import { skeleton, toast } from '../components/UI.js';
 import { mountPageMotion } from '../components/PageMotion.js';
@@ -35,7 +36,10 @@ export class Router {
         this.currentUserId=id;
         if(changed){
           this.clearPrivate();
-          if(event==='SIGNED_IN'&&['/login','/register'].includes(location.pathname))this.navigate(safeRedirect(new URL(location.href).searchParams.get('next')),{replace:true});
+          if(event==='SIGNED_IN'&&['/login','/register'].includes(location.pathname)){
+            this.services.companion?.signedIn();
+            this.navigate(safeRedirect(new URL(location.href).searchParams.get('next')),{replace:true});
+          }
           else this.render();
         }
       }else if(event==='USER_UPDATED'&&this.isProtectedRoute()&&!location.pathname.startsWith('/editor/'))this.render();
@@ -124,7 +128,9 @@ export class Router {
     document.documentElement.className = mode;
     document.body.className = mode;
     this.root.className = mode === 'editor-route' ? 'editor-app' : 'platform-app';
-    this.root.innerHTML = skeleton();
+    this.root.innerHTML = skeleton(mode === 'editor-route'
+      ? (match.params.projectId === 'demo' ? 'Preparing the demo editor…' : 'Opening your project…')
+      : page.protected ? 'Loading your workspace…' : 'Opening Forma3D…');
     document.title = `${page.title} · Forma3D`;
     try {
       let user=null;
@@ -151,6 +157,8 @@ export class Router {
       const cleanup = await page.mount({ root: this.root, router: this, services: this.services, params: match.params, signal, user, url: new URL(location.href) });
       if (signal.aborted || version !== this.version) { cleanup?.(); return; }
       this.cleanup = cleanup;
+      mountAppearance(this.root,signal);
+      this.services.companion?.enter(this.root, match.path, signal);
       if(protectedPage&&mode!=='editor-route')mountNotificationBell({root:this.root,service:this.services.collaboration,signal});
       if(mode!=='editor-route')mountPageMotion(this.root,signal);
       if(authPage&&this.services.auth)this.checkAuthPage(signal,version);
@@ -162,6 +170,7 @@ export class Router {
       document.documentElement.className = document.body.className = 'platform-route';
       this.root.className = 'platform-app';
       this.root.innerHTML = '<div class="p-route-error"><h1>We couldn’t open this page.</h1><p id="route-error-message" role="alert"></p><button type="button" class="p-button p-secondary" data-retry-page>Try again</button><p><a href="/" data-route>Return home</a> · <a href="/editor/demo" data-route>Try the demo editor</a></p></div>';
+      mountAppearance(this.root,signal);
       this.root.querySelector('#route-error-message').textContent = authErrorMessage(error);
     }
   }

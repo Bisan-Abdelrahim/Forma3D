@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "model": "formi.glb",
+  "defaultState": "idle",
+  "rig": "Rigid node transforms, Y up, +Z front",
+  "states": [
+    {
+      "id": "idle",
+      "loop": true,
+      "durationSeconds": 4.8,
+      "posterSeconds": 1.104,
+      "still": "poses/idle.png",
+      "description": "Rest with a gentle breath and blink"
+    },
+    {
+      "id": "blink",
+      "loop": false,
+      "durationSeconds": 0.3,
+      "posterSeconds": 0.141,
+      "still": "poses/blink.png",
+      "description": "Blink once"
+    },
+    {
+      "id": "sleep",
+      "loop": true,
+      "durationSeconds": 4,
+      "posterSeconds": 1.68,
+      "still": "poses/sleep.png",
+      "description": "Rest after inactivity"
+    },
+    {
+      "id": "wake",
+      "loop": false,
+      "durationSeconds": 1,
+      "posterSeconds": 0.53,
+      "still": "poses/wake.png",
+      "description": "Lift the head and open the eyes"
+    },
+    {
+      "id": "wave",
+      "loop": false,
+      "durationSeconds": 1.84,
+      "posterSeconds": 0.6256,
+      "still": "poses/wave.png",
+      "description": "Welcome a visitor"
+    },
+    {
+      "id": "lookLeft",
+      "loop": true,
+      "durationSeconds": 2.6,
+      "posterSeconds": 0.65,
+      "still": "poses/lookLeft.png",
+      "description": "Look to screen left"
+    },
+    {
+      "id": "lookRight",
+      "loop": true,
+      "durationSeconds": 2.6,
+      "posterSeconds": 0.65,
+      "still": "poses/lookRight.png",
+      "description": "Look to screen right"
+    },
+    {
+      "id": "explain",
+      "loop": true,
+      "durationSeconds": 2.8,
+      "posterSeconds": 0.896,
+      "still": "poses/explain.png",
+      "description": "Give a short tip"
+    },
+    {
+      "id": "point",
+      "loop": true,
+      "durationSeconds": 2.4,
+      "posterSeconds": 0.84,
+      "still": "poses/point.png",
+      "description": "Indicate a highlighted control"
+    },
+    {
+      "id": "curious",
+      "loop": true,
+      "durationSeconds": 2.8,
+      "posterSeconds": 0.784,
+      "still": "poses/curious.png",
+      "description": "Observe an edit"
+    },
+    {
+      "id": "thinking",
+      "loop": true,
+      "durationSeconds": 3.6,
+      "posterSeconds": 0.648,
+      "still": "poses/thinking.png",
+      "description": "Wait for CAD verification and insertion"
+    },
+    {
+      "id": "magicCasting",
+      "loop": false,
+      "durationSeconds": 1.55,
+      "posterSeconds": 0.868,
+      "still": "poses/magicCasting.png",
+      "description": "Acknowledge creation"
+    },
+    {
+      "id": "happy",
+      "loop": false,
+      "durationSeconds": 1.95,
+      "posterSeconds": 0.7215,
+      "still": "poses/happy.png",
+      "description": "Confirm a successful action"
+    },
+    {
+      "id": "celebrate",
+      "loop": false,
+      "durationSeconds": 2.1,
+      "posterSeconds": 0.798,
+      "still": "poses/celebrate.png",
+      "description": "Celebrate a completed export"
+    },
+    {
+      "id": "sad",
+      "loop": false,
+      "durationSeconds": 2.05,
+      "posterSeconds": 0.9225,
+      "still": "poses/sad.png",
+      "description": "Acknowledge a failed action"
+    },
+    {
+      "id": "encouraging",
+      "loop": false,
+      "durationSeconds": 1.3,
+      "posterSeconds": 0.611,
+      "still": "poses/encouraging.png",
+      "description": "Encourage a retry"
+    },
+    {
+      "id": "coverEyes",
+      "loop": true,
+      "durationSeconds": 3.2,
+      "posterSeconds": 0.736,
+      "still": "poses/coverEyes.png",
+      "description": "Concealed password field focused"
+    },
+    {
+      "id": "lookAway",
+      "loop": true,
+      "durationSeconds": 3.4,
+      "posterSeconds": 1.054,
+      "still": "poses/lookAway.png",
+      "description": "Password revealed"
+    },
+    {
+      "id": "dragging",
+      "loop": true,
+      "durationSeconds": 0.76,
+      "posterSeconds": 0.19,
+      "still": "poses/dragging.png",
+      "description": "Move the companion"
+    }
+  ]
+}

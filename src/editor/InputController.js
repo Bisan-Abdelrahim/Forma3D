@@ -15,6 +15,7 @@ export class InputController {
       e.viewport.transformControls.setMode(mode);
     }
     e.ui.updateButtons();
+    e.ui.guide?.activateTransform?.(mode);
   }
 
   bind() {
@@ -86,6 +87,7 @@ export class InputController {
     this.editor.listen(this.editor.viewport.transformControls,
       'mouseDown',
       () => {
+        this.dragCancelled = false;
         this.dragStartSnapshot = this.editor.history.takeSnapshot();
         this.editor.selection.beginTransform();
         this.editor.mesh.beginVertexTransform();
@@ -104,7 +106,7 @@ export class InputController {
       'mouseUp',
       () => {
         if (this.dragStartSnapshot) {
-          this.editor.history.recordAction(this.dragStartSnapshot);
+          this.editor.history.recordAction(this.dragStartSnapshot, { cancelled: this.dragCancelled });
         }
 
         this.dragStartSnapshot = null;
@@ -116,12 +118,30 @@ export class InputController {
       'dragging-changed',
       event => {
         this.editor.viewport.controls.enabled = !event.value;
+        this.editor.companion?.setGesture(event.value, this.editor.viewport.transformControls.getMode());
 
         this.editor.ui.updateProperties();
         this.editor.ui.updateOutliner();
         this.editor.ui.updateButtons();
       }
     );
+    const orbit = this.editor.viewport.controls;
+    if (orbit.addEventListener) {
+      // OrbitControls also emits start/end on clicks. Wait for actual camera motion.
+      let interacting = false;
+      let moving = false;
+      this.editor.listen(orbit, 'start', () => { interacting = true; });
+      this.editor.listen(orbit, 'change', () => {
+        if (!interacting || moving) return;
+        moving = true;
+        this.editor.companion?.setGesture(true, 'orbit');
+      });
+      this.editor.listen(orbit, 'end', () => {
+        interacting = false;
+        if (moving) this.editor.companion?.setGesture(false, 'orbit');
+        moving = false;
+      });
+    }
     this.raycaster = new THREE.Raycaster();
     this.mouse = new THREE.Vector2();
     this.clickStart = null;
@@ -282,19 +302,22 @@ export class InputController {
           false
         );
 
+        const previous = this.editor.state.selectedObject;
         this.editor.selection.selectObject(
           intersections.length > 0
             ? this.editor.workflow.pickTarget(intersections[0].object)
             : null,
           !!(event.ctrlKey || event.metaKey || event.shiftKey)
         );
+        const selected = this.editor.state.selectedObject;
+        if (selected && selected !== previous) this.editor.companion?.react('curious');
       }
     );
     this.editor.listen(this.editor.viewport.renderer.domElement,
       'pointercancel',
       () => {
         this.clickStart = null;
-
+        this.dragCancelled = true;
         this.editor.viewport.transformControls.pointerUp({
           button: 0
         });

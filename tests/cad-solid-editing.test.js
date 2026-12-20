@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { EditorApp } from '../src/editor/EditorApp.js';
+import { editorLayout } from '../src/editor/EditorLayout.js';
 import { serializeScene, restoreScene } from '../src/services/SceneSerializer.js';
 import { validateFor3DPrinting, encodeBinarySTL } from '../src/editor/ExportService.js';
 import { buildTriangleTopology } from '../src/editor/MeshTopology.js';
@@ -124,7 +126,7 @@ function cadPlateWithHoleMesh(length = 60, width = 40, height = 10, radius = 6, 
   };
 }
 
-function createEditor() {
+function createEditor(options = {}) {
   const elements = new Map();
   const element = () => ({
     style: { setProperty() {} },
@@ -187,6 +189,7 @@ function createEditor() {
   };
 
   const app = new EditorApp({
+    ...options,
     createViewport: editor => {
       const camera = new THREE.PerspectiveCamera(75, 800 / 600, 0.1, 1000);
       camera.position.set(5, 4, 5);
@@ -218,6 +221,219 @@ function createEditor() {
     pointer: x => ({ button: 0, pointerId: 1, clientX: x, preventDefault() {}, stopPropagation() {} })
   };
 }
+
+test('opt-in SCAD panel loads a file, previews in editor coordinates, and preserves history and STL export', async t => {
+  assert.doesNotMatch(editorLayout(true), /id="scad-panel"/);
+  assert.match(editorLayout(true, true), /id="scad-source"/);
+  assert.match(editorLayout(true, true), /id="ai-send"/);
+  const url = 'http://127.0.0.1:8765/api/cad/scad/preview';
+  const { app, find, click } = createEditor({ scadPreviewUrl: url });
+  t.after(() => app.dispose());
+  const source = 'cube([20, 10, 4], center=true);';
+  const file = find('#scad-file');
+  file.files = [new File([source], 'part.scad')];
+  await file.listeners.change();
+  assert.equal(find('#scad-source').value, source);
+  const mesh = cadBoxMesh(20, 10, 4);
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json({
+    components: [{ name: 'Result', mesh }], execution: { engine: 'openscad' }
+  }));
+  await click('scad-generate');
+  const [requestUrl, request] = fetchMock.mock.calls[0].arguments;
+  assert.equal(requestUrl, url);
+  assert.deepEqual(JSON.parse(request.body), { source });
+  const object = app.state.selectedObject;
+  assert.equal(object.name, 'CADSolid 1');
+  assert.match(find('#scad-status').textContent, /added to the scene/);
+  object.geometry.computeBoundingBox();
+  assert.deepEqual(object.geometry.boundingBox.getSize(new THREE.Vector3()).toArray(), [20, 4, 10]);
+  const print = assertWatertightMesh(object, 'OpenSCAD preview');
+  assert.ok(encodeBinarySTL(print.triangles).byteLength > 84);
+  app.history.undo();
+  assert.ok(!app.state.objects.some(item => item.name === object.name));
+  app.history.redo();
+  assert.ok(app.state.objects.some(item => item.name === object.name));
+});
+
+test('SCAD preview surfaces errors, blocks concurrent requests, and skips insertion after edit mode starts', async t => {
+  const { app, find, click } = createEditor({ scadPreviewUrl: 'http://127.0.0.1:8765/api/cad/scad/preview' });
+  t.after(() => app.dispose());
+  find('#scad-source').value = 'cube(3);';
+  const before = app.state.objects.length;
+  let finish;
+  const fetchMock = t.mock.method(globalThis, 'fetch', () => new Promise(resolve => { finish = resolve; }));
+  const pending = click('scad-generate');
+  assert.match(find('#scad-status').textContent, /Running OpenSCAD/);
+  await click('scad-generate');
+  assert.equal(fetchMock.mock.callCount(), 1);
+  finish(Response.json({ code: 'render_failed', error: 'OpenSCAD reported a syntax error.' }, { status: 422 }));
+  await pending;
+  assert.match(find('#scad-status').textContent, /syntax error/);
+  assert.equal(find('#scad-generate').disabled, false);
+  assert.equal(app.state.objects.length, before);
+
+  const latePreview = click('scad-generate');
+  app.mesh.editMode = true;
+  finish(Response.json({ components: [{ name: 'Result', mesh: cadBoxMesh() }] }));
+  await latePreview;
+  assert.match(find('#scad-status').textContent, /Finish the active edit/);
+  assert.equal(app.state.objects.length, before);
+  app.mesh.editMode = false;
+});
+
+const assemblyFixture = JSON.parse(readFileSync(new URL('./fixtures/scad/shared.json', import.meta.url)));
+
+function assemblyResponse(payload, { invalidSecond = false } = {}) {
+  const design = structuredClone(payload.design);
+  for (const parameter of design.parameters) {
+    parameter.value = Object.hasOwn(payload.overrides ?? {}, parameter.id)
+      ? payload.overrides[parameter.id] : parameter.value;
+  }
+  for (const component of design.components) {
+    component.transform = { translation: [0, 0, 0], rotation: [0, 0, 0], ...component.transform };
+  }
+  return Response.json({
+    design,
+    components: [
+      { id: 'panel', mesh: cadBoxMesh(design.parameters[0].value * 2, 16, 4) },
+      { id: 'pin', mesh: invalidSecond ? null : cadBoxMesh(4, 4, 10) }
+    ]
+  });
+}
+
+test('manifest UI inserts selectable parts, regenerates one mesh in place, and restores source through history and scene JSON', async t => {
+  const { app, find, click } = createEditor({ scadPreviewUrl: 'http://127.0.0.1:8765/api/cad/scad/preview' });
+  t.after(() => app.dispose());
+  const unrelated = app.state.objects[0];
+  const unrelatedGeometry = unrelated.geometry;
+  const fetchMock = t.mock.method(globalThis, 'fetch', async (_url, request) => assemblyResponse(JSON.parse(request.body)));
+  find('#scad-manifest').value = JSON.stringify(assemblyFixture);
+  await click('scad-generate');
+  assert.equal(app.history.undoHistory.length, 1);
+  const [, panel, pin] = app.state.objects;
+  assert.equal(panel.name, 'Perforated panel');
+  assert.equal(pin.name, 'Locator pin');
+  assert.equal(app.state.selectedObject, panel);
+  assert.equal(app.viewport.controls.target.x, 13.5, 'initial framing centers the combined bounds');
+  assert.deepEqual(pin.position.toArray(), [40, 2, -5]);
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(pin.quaternion);
+  assert.ok(up.distanceTo(new THREE.Vector3(0, 0, 1)) < 1e-12);
+  app.selection.selectObject(pin);
+  assert.equal(app.state.selectedObject, pin);
+  app.state.objects[1].visible = false;
+  assert.equal(app.state.objects[2].visible, true);
+  panel.position.x = 7;
+  const pinGeometry = pin.geometry;
+  const panelGeometry = panel.geometry;
+  const pinPersistentId = pin.userData.persistentId;
+  const panelPersistentId = panel.userData.persistentId;
+  const cameraPosition = app.viewport.camera.position.clone();
+  const orbitTarget = app.viewport.controls.target.clone();
+  const inputs = find('#scad-parameters').children.map(label => label.children[0]);
+  inputs[0].value = '21';
+  await click('scad-apply');
+  const sent = JSON.parse(fetchMock.mock.calls[1].arguments[1].body);
+  assert.deepEqual(sent.overrides, { span: 21 });
+  assert.equal(sent.design.source, assemblyFixture.source);
+  assert.equal(app.history.undoHistory.length, 2);
+  assert.equal(app.state.objects[0], unrelated);
+  assert.equal(unrelated.geometry, unrelatedGeometry);
+  assert.equal(app.state.objects[1], panel);
+  assert.equal(panel.userData.persistentId, panelPersistentId);
+  assert.equal(panel.visible, false);
+  assert.equal(panel.position.x, 7);
+  assert.notEqual(panel.geometry, panelGeometry);
+  assert.equal(pin.geometry, pinGeometry);
+  assert.equal(pin.userData.persistentId, pinPersistentId);
+  assert.ok(app.viewport.camera.position.equals(cameraPosition));
+  assert.ok(app.viewport.controls.target.equals(orbitTarget));
+  assert.ok(encodeBinarySTL(assertWatertightMesh(pin, 'individually selected pin').triangles).byteLength > 84);
+  assert.equal(app.state.scadDesigns[0].design.version, 2);
+
+  app.history.undo();
+  assert.equal(app.state.scadDesigns[0].design.parameters[0].value, 15);
+  app.history.undo();
+  assert.equal(app.state.scadDesigns.length, 0);
+  assert.equal(app.state.objects.length, 1);
+  app.history.redo();
+  app.history.redo();
+  const saved = JSON.parse(JSON.stringify(serializeScene(app)));
+  assert.equal(saved.scad.version, 1);
+  assert.equal(saved.scad.designs[0].design.source, assemblyFixture.source);
+  restoreScene(app, saved);
+  assert.equal(app.state.scadDesigns[0].design.parameters[0].value, 21);
+  assert.equal(app.state.objects[2].userData.persistentId, pinPersistentId);
+  assert.equal(find('#scad-parameters').children[0].children[0].value, 21);
+
+  const createElement = document.createElement;
+  let downloaded;
+  t.mock.method(document, 'createElement', tag => {
+    const node = createElement(tag);
+    node.click = () => { downloaded = node.download; };
+    return node;
+  });
+  const downloads = t.mock.method(URL, 'createObjectURL', () => 'blob:test-scad');
+  find('#scad-export-file').value = 'shared';
+  click('scad-download');
+  assert.match(downloaded, /\.scad$/);
+  assert.equal(await downloads.mock.calls[0].arguments[0].text(), assemblyFixture.source);
+});
+
+test('assembly errors are atomic, and regeneration protects manual edits and changes made while rendering', async t => {
+  const { app, find, click } = createEditor({ scadPreviewUrl: 'http://127.0.0.1:8765/api/cad/scad/preview' });
+  t.after(() => app.dispose());
+  const original = app.state.objects[0];
+  const fetchMock = t.mock.method(globalThis, 'fetch', async (_url, request) =>
+    assemblyResponse(JSON.parse(request.body), { invalidSecond: true }));
+  find('#scad-manifest').value = JSON.stringify(assemblyFixture);
+  await click('scad-generate');
+  assert.deepEqual(app.state.objects, [original]);
+  assert.equal(app.history.undoHistory.length, 0);
+  assert.equal(app.state.scadDesigns.length, 0);
+  fetchMock.mock.mockImplementation(async (_url, request) => assemblyResponse(JSON.parse(request.body)));
+  await click('scad-generate');
+  const [, panel, pin] = app.state.objects;
+  const oldGeometry = panel.geometry;
+  const position = panel.geometry.getAttribute('position');
+  position.setX(0, position.getX(0) + 1);
+  app.scadPreview.refreshDesign();
+  assert.match(find('#scad-link-status').textContent, /Manually modified/);
+  await click('scad-apply');
+  assert.match(find('#scad-status').textContent, /manual mesh edits/);
+  assert.equal(fetchMock.mock.callCount(), 2);
+  assert.equal(panel.geometry, oldGeometry);
+  find('#scad-replace-edits').checked = true;
+  fetchMock.mock.mockImplementation(async () => Response.json({ error: 'Component pin failed.' }, { status: 422 }));
+  await click('scad-apply');
+  assert.equal(panel.geometry, oldGeometry);
+  assert.equal(app.history.undoHistory.length, 1);
+  assert.equal(app.state.scadDesigns[0].design.version, 1);
+  assert.match(find('#scad-status').textContent, /Component pin failed/);
+
+  let finish;
+  fetchMock.mock.mockImplementation((_url, request) =>
+    new Promise(resolve => { finish = () => resolve(assemblyResponse(JSON.parse(request.body))); }));
+  find('#scad-replace-edits').checked = true;
+  const inFlight = click('scad-apply');
+  pin.geometry.getAttribute('position').setX(0, 44);
+  finish();
+  await inFlight;
+  assert.match(find('#scad-status').textContent, /changed while OpenSCAD/);
+  assert.equal(panel.geometry, oldGeometry);
+  assert.equal(app.state.scadDesigns[0].design.version, 1);
+
+  fetchMock.mock.mockImplementation(async (_url, request) => assemblyResponse(JSON.parse(request.body)));
+  find('#scad-replace-edits').checked = true;
+  await click('scad-apply');
+  assert.equal(app.state.objects[1], panel);
+  assert.notEqual(panel.geometry, oldGeometry);
+  assert.equal(app.state.scadDesigns[0].design.version, 2);
+  click('scad-detach');
+  assert.equal(app.state.scadDesigns.length, 0);
+  assert.deepEqual(app.state.objects, [original, panel, pin]);
+  app.history.undo();
+  assert.equal(app.state.scadDesigns[0].design.version, 2);
+});
 
 function assertWatertightMesh(object, label) {
   const result = validateFor3DPrinting([object]);

@@ -1,6 +1,7 @@
 // Browser QA only. Never imported by main.js; no real credentials or SDK requests.
 import '../../src/style.css';
 import '../../src/styles/platform.css';
+import '../../src/styles/appearance.css';
 import {Router} from '../../src/routing/Router.js';
 import {mountDashboard} from '../../src/pages/DashboardPage.js';
 import {mountProjects} from '../../src/pages/ProjectsPage.js';

@@ -3,6 +3,7 @@
 
 import json
 import logging
+import os
 
 from http.server import (
     BaseHTTPRequestHandler,
@@ -19,6 +20,7 @@ from .cad_preview import (
 
 
 PREVIEW_PATH = "/api/cad/preview"
+SCAD_PATH = "/api/cad/scad/preview"
 
 MESH_CONTENT_TYPE = "application/vnd.forma3d.mesh+json"
 
@@ -99,11 +101,12 @@ class PreviewHandler(BaseHTTPRequestHandler):
         if body:
             self.wfile.write(body)
 
-    def error(self, status, message):
+    def error(self, status, message, *, scad_code=None):
 
-        body = json.dumps({
-            "error": message
-        }).encode("utf-8")
+        data = {"error": message}
+        if scad_code is not None and self.path == SCAD_PATH:
+            data.update(code=scad_code, execution=None)
+        body = json.dumps(data).encode("utf-8")
 
         self.reply(
             status,
@@ -124,7 +127,8 @@ class PreviewHandler(BaseHTTPRequestHandler):
 
             self.error(
                 403,
-                "This CAD preview service accepts local requests only."
+                "This CAD preview service accepts local requests only.",
+                scad_code="forbidden_host",
             )
 
             return False
@@ -138,16 +142,23 @@ class PreviewHandler(BaseHTTPRequestHandler):
 
             self.error(
                 403,
-                "Open the editor on localhost or 127.0.0.1, port 5173."
+                "Open the editor on localhost or 127.0.0.1, port 5173.",
+                scad_code="forbidden_origin",
             )
 
             return False
 
-        if self.path != PREVIEW_PATH:
+        scad_enabled = (
+            self.path == SCAD_PATH
+            and self.client_address[0] == "127.0.0.1"
+            and os.environ.get("FORMA3D_ENABLE_SCAD_PREVIEW") == "1"
+        )
+        if self.path != PREVIEW_PATH and not scad_enabled:
 
             self.error(
                 404,
-                "Unknown CAD preview route."
+                "Unknown CAD preview route.",
+                scad_code="scad_unavailable",
             )
 
             return False
@@ -191,6 +202,11 @@ class PreviewHandler(BaseHTTPRequestHandler):
 
         if not self.accepts_request():
             return
+
+        if self.path == SCAD_PATH:
+            from .generative_cad.http import post_preview
+
+            return post_preview(self)
 
         # Validate request content type.
 

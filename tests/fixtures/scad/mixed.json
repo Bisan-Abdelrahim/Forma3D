@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "14303f48-93e8-4683-92fa-760421702cd8",
+  "name": "Mixed program test fixture",
+  "language": "openscad",
+  "version": 1,
+  "source": "module bracket() { union() { cube([14, 6, 2]); translate([0, 0, 1]) cube([2, 6, 5]); } }",
+  "parameters": [],
+  "components": [
+    {"id": "frame", "name": "Frame", "module": "bracket", "transform": {"translation": [-12, 9, 0], "rotation": [0, 0, 30]}},
+    {"id": "spacer", "name": "Spacer", "source": "difference() { cylinder(h=3, r=4, $fn=24); translate([0,0,-1]) cylinder(h=5, r=2, $fn=24); }"}
+  ]
+}

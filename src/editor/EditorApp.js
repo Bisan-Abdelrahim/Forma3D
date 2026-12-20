@@ -22,6 +22,7 @@ import { HistoryService } from './HistoryService.js';
 import { CommandService } from './CommandService.js';
 import { AIController } from './AIController.js';
 import { CadPreview } from './CadPreview.js';
+import { ScadPreview } from './ScadPreview.js';
 import { ExportService } from './ExportService.js';
 import { SkewTool } from './tools/SkewTool.js';
 import { InputController } from './InputController.js';
@@ -36,7 +37,8 @@ export class EditorApp {
   constructor({
     createViewport = editor => new SceneViewport(editor),
     requestAICommand,
-    cadPreviewUrl = import.meta.env?.VITE_CAD_PREVIEW_URL || 'http://127.0.0.1:8765/api/cad/preview'
+    cadPreviewUrl = import.meta.env?.VITE_CAD_PREVIEW_URL || 'http://127.0.0.1:8765/api/cad/preview',
+    scadPreviewUrl = import.meta.env?.VITE_SCAD_PREVIEW_URL
   } = {}) {
 
     this.disposed = false;
@@ -81,6 +83,7 @@ export class EditorApp {
     // AI Integration (Stage 3 CAD) & STL Export
     this.ai = new AIController(this, requestAICommand ?? null);
     this.cadPreview = cadPreviewUrl?.trim() ? new CadPreview(this, cadPreviewUrl.trim()) : null;
+    this.scadPreview = scadPreviewUrl?.trim() ? new ScadPreview(this, scadPreviewUrl.trim()) : null;
     this.exporter = new ExportService(this);
 
     // Keyboard / Mouse Input
@@ -111,6 +114,8 @@ export class EditorApp {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.companion?.detachEditor(this);
+    this.companion = null;
     this.events.abort();
     this.ai.disposed = true;
     this.cadPreview?.dispose();
@@ -167,6 +172,7 @@ export class EditorApp {
     // Bind AI Input
     this.ai.bind();
     this.cadPreview?.bind();
+    this.scadPreview?.bind();
 
     // Bind Keyboard / Mouse Events
     this.input.bind();

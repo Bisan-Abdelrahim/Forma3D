@@ -6,14 +6,18 @@ const dimensionFormat = new Intl.NumberFormat(undefined, {
 });
 
 export async function requestCADMesh(url, instruction, signal) {
+  return validateMeshResponse(await requestPreviewPayload(url, { instruction }, signal));
+}
+
+export async function requestPreviewPayload(url, payload, signal, contentType = 'application/vnd.forma3d.mesh+json', onValidation) {
   const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Accept: 'application/vnd.forma3d.mesh+json'
+      Accept: contentType
     },
     credentials: 'omit',
-    body: JSON.stringify({ instruction }),
+    body: JSON.stringify(payload),
     signal
   });
 
@@ -27,13 +31,14 @@ export async function requestCADMesh(url, instruction, signal) {
     );
   }
 
-  const contentType = response.headers
+  onValidation?.();
+  const receivedType = response.headers
     .get('content-type')
     ?.split(';')[0]
     .trim()
     .toLowerCase();
 
-  if (contentType !== 'application/vnd.forma3d.mesh+json') {
+  if (receivedType !== contentType) {
     throw new Error('CAD service returned an unexpected mesh format.');
   }
 
@@ -59,7 +64,7 @@ export async function requestCADMesh(url, instruction, signal) {
     throw new Error('CAD service returned invalid JSON.');
   }
 
-  return validateMeshResponse(mesh);
+  return mesh;
 }
 
 export function validateMeshResponse(mesh) {
@@ -198,6 +203,10 @@ export class CadPreview {
         'Generating and verifying Stage 3 CAD geometry...';
     }
 
+    const companion = this.editor.companion;
+    const token = companion?.beginGeneration();
+    // Early returns during navigation dispose this request without a result.
+    let outcome = 'cancelled';
     try {
       if (this.editor.projectId && this.editor.conversations) {
         try {
@@ -244,6 +253,7 @@ export class CadPreview {
       if (!object) {
         throw new Error('Could not add CAD geometry to the editor.');
       }
+      outcome = 'applied';
 
       const dimensions = meshData.geometry.dimensions_mm;
 
@@ -266,7 +276,13 @@ export class CadPreview {
           `${object.name} added to the scene · ${dimensionText}`;
       }
     } catch (error) {
-      if (!this.disposed && !this.editor.disposed && this.status) {
+      if (this.disposed || this.editor.disposed) return;
+      if (error.name === 'AbortError') {
+        if (this.status) this.status.textContent = 'CAD generation cancelled.';
+        return;
+      }
+      outcome = 'failed';
+      if (this.status) {
         this.status.textContent =
           `CAD generation failed: ${error.message}`;
       }
@@ -277,6 +293,7 @@ export class CadPreview {
         this.updateButton();
         if (this.input) this.input.disabled = false;
       }
+      companion?.finishGeneration(token, outcome);
     }
   };
 

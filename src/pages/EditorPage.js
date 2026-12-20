@@ -11,6 +11,8 @@ export async function mountEditor({root,services,params,signal,router}){
   const [{EditorApp},{EditorSession},{SceneService}]=await Promise.all([import('../editor/EditorApp.js'),import('../services/EditorSession.js'),import('../services/SceneService.js')]);if(signal.aborted)return;
   services.scenes ??= new SceneService();
   const editor=new EditorApp();editor.readOnly=!demo&&!project.canEdit;
+  editor.ui.guide.enabled = services.companion?.tipsEnabled ?? true;
+  editor.ui.guide.loading = !demo;
   if(!demo){editor.projectId=project.id;editor.conversations=services.conversations;}
   let session;
   const dispose=()=>{root.classList.remove('is-loading-scene');session?.dispose();editor.dispose();};
@@ -35,9 +37,20 @@ export async function mountEditor({root,services,params,signal,router}){
     if(!demo){
       session=new EditorSession({editor,project,scenes:services.scenes,projects:services.projects,root,signal});
       root.classList.add('is-loading-scene');
-      await session.start();root.classList.remove('is-loading-scene');if(signal.aborted)return dispose;
+      const status=document.createElement('div');
+      status.className='scene-status';
+      status.setAttribute('role','status');
+      status.textContent='Loading project geometry…';
+      root.querySelector('.viewport-column').prepend(status);
+      try { await session.start(); }
+      finally { status.remove(); }
+      if(signal.aborted)return dispose;
+      root.classList.remove('is-loading-scene');
       editor.ai.loadHistory();
     }
+    editor.companion = services.companion;
+    services.companion?.attachEditor(editor);
+    editor.ui.guide.loading = false;
     editor.ui.updateProperties();editor.ui.updateButtons();
     return dispose;
   }catch(error){dispose();throw error;}

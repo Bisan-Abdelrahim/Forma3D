@@ -21,9 +21,12 @@ export class PublicSceneViewer{
     this.scene.updateMatrixWorld(true);const bounds=new THREE.Box3();for(const object of objects.values())if(!object.parent?.isGroup)bounds.expandByObject(object);
     if(!bounds.isEmpty()){const center=bounds.getCenter(new THREE.Vector3()),size=Math.max(bounds.getSize(new THREE.Vector3()).length(),1);this.controls.target.copy(center);this.camera.position.copy(center).add(new THREE.Vector3(size,size*.7,size));}
    }
+   this.recolor=()=>this.scene.background.set(getComputedStyle(container).getPropertyValue('--drawing').trim()||'#e6eef2');
+   this.recolor();
+   window.addEventListener('forma-theme',this.recolor);
    this.resize=new ResizeObserver(()=>{const w=Math.max(container.clientWidth,1),h=Math.max(container.clientHeight,1);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h);});this.resize.observe(container);
    this.renderer.setAnimationLoop(()=>{this.controls.update();this.renderer.render(this.scene,this.camera);});
   }catch(error){this.dispose();throw error;}
  }
- dispose(){this.resize?.disconnect();this.renderer.setAnimationLoop(null);this.controls.dispose();this.scene.traverse(object=>{object.geometry?.dispose();[object.material].flat().forEach(m=>m?.dispose());});this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
+ dispose(){if(this.recolor)window.removeEventListener('forma-theme',this.recolor);this.resize?.disconnect();this.renderer.setAnimationLoop(null);this.controls.dispose();this.scene.traverse(object=>{object.geometry?.dispose();[object.material].flat().forEach(m=>m?.dispose());});this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
 }

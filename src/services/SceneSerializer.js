@@ -35,6 +35,9 @@ export function serializeScene(editor) {
     ...(sketches.length?{sketches,nextSketchId:editor.state.nextSketchId??1}:{}),
     ...(sketchFeatures.length?{sketchFeatures}:{}),
     camera:{near:camera.near,far:camera.far,fov:camera.isPerspectiveCamera?camera.fov:null,orthographic:!!camera.isOrthographicCamera,position:camera.position.toArray(),up:camera.up.toArray(),target:editor.viewport.controls.target?.toArray()??[0,0,0],zoom:camera.zoom,orthoHeight:editor.viewport.orthoHeight??10}};
+  if (editor.state.scadDesigns?.length) {
+    snapshot.scad = { version: 1, designs: structuredClone(editor.state.scadDesigns) };
+  }
   validateScene(snapshot); return snapshot;
 }
 export function restoreScene(editor,snapshot) {
@@ -57,6 +60,7 @@ export function restoreScene(editor,snapshot) {
   editor.selection.selectObject(null);
   for(const object of editor.state.objects){object.removeFromParent();object.geometry?.dispose();[object.material].flat().forEach(material=>material?.dispose());}
   editor.state.objects.length=0;
+  editor.state.scadDesigns=structuredClone(snapshot.scad?.designs??[]);
   built.forEach(object=>{editor.state.objects.push(object);editor.viewport.scene.add(object);});
   snapshot.objects.forEach((saved,index)=>{if(saved.parentId)built.find(object=>object.userData.persistentId===saved.parentId).add(built[index]);});
   for(const type of ['Cube','Sphere','Cylinder','Group']) editor.state.nameCounts[type]=snapshot.nameCounts[type];
@@ -77,6 +81,7 @@ export function restoreScene(editor,snapshot) {
     if(view.near!==undefined)viewport.camera.near=view.near;if(view.far!==undefined)viewport.camera.far=view.far;if(view.fov&&viewport.camera.isPerspectiveCamera)viewport.camera.fov=view.fov;
     viewport.camera.position.fromArray(view.position);viewport.camera.up.fromArray(view.up);viewport.camera.zoom=view.zoom;viewport.orthoHeight=view.orthoHeight;
     viewport.controls.object=viewport.camera;viewport.controls.target.fromArray(view.target);viewport.transformControls.camera=viewport.camera;viewport.resizeRenderer();viewport.controls.update();viewport.controls.enableDamping=damping;
+    viewport.viewCube?.cancelTransition?.();viewport.viewCube?.syncFromCamera?.(true);editor.views?._syncProjectionControl?.();
   }
 }
 export function sceneObjectRows(scene) {
