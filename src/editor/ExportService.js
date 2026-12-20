@@ -309,7 +309,10 @@ export class ExportService {
       const link = document.createElement('a');
       link.href = href;
       link.download = filename;
-      link.click?.();
+      if (link.click) {
+        link.click();
+        if (validation.printable) e.companion?.react('celebrate');
+      }
       setTimeout(() => URL.revokeObjectURL(href), 1000);
     }
 

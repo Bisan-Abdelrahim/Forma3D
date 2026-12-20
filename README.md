@@ -9,6 +9,18 @@ Users describe 3D parts in natural language, generate verified watertight CAD ge
 
 ---
 
+## Formi
+
+*A little wonder, endless possibilities.*
+
+Formi is the interactive blue wizard owl that guides creators through Forma3D. **Let's make magic!** opens the demo editor without signing in. On the home page, choose **Meet Formi** in the owl's menu to see the introduction again.
+
+- Drag Formi or use the arrow keys to move the owl. Open the menu to reset its position, reduce motion, minimize or hide it.
+- Formi covers its eyes when a password field has focus and looks away while a password is visible. Only focus and visibility flags control these reactions.
+- The first time you select an editing tool, Formi explains how to use it. Choose **Replay this tip** to reopen the instructions. During CAD generation Formi waits for the result, celebrates a successful insertion or offers a retry on failure.
+
+The animated model lives in [public/formi](public/formi) alongside 19 transparent poses used for reduced motion and as a fallback. The [animation manifest](src/companion/animations.json) maps the states to clips and poses. Display names **Creator** and **Formi** leave the stored conversation roles unchanged.
+
 ## Project Resources & Trained AI Model Downloads
 
 Model weights are excluded from Git (`.gitignore` ignores `/models/` and `*.safetensors`). Download the trained model artifacts from Google Drive:
@@ -160,6 +172,52 @@ Open **http://localhost:5173** in your browser:
 If you have connected a Supabase project and want to save scenes containing AI-generated `CADSolid` objects:
 1. Apply `supabase/schema.sql` and existing migrations in order (see [SUPABASE.md](./SUPABASE.md)).
 2. Run **[supabase/migrations/20261207_allow_cadsolid_scene_objects.sql](./supabase/migrations/20261207_allow_cadsolid_scene_objects.sql)** once in the Supabase SQL Editor so `commit_forma_scene` accepts `CADSolid` alongside `Cube`, `Sphere`, `Cylinder`, and `Group`.
+
+---
+
+## OpenSCAD Developer Preview
+
+The optional developer panel compiles self-contained OpenSCAD source into one verified, editable `CADSolid`. For multiple components and parameter editing, use the [Phase 2 design manifest and test fixtures](./docs/openscad-phase-2.md). Both workflows work in the demo editor independently of model inference and Supabase. Install the OpenSCAD CLI and the Python dependencies from `backend/requirements.txt`. On Windows the service prefers `openscad.com` for console diagnostics and checks PATH and the default Program Files locations. On Linux it looks for `openscad` on PATH. An absolute `FORMA3D_OPENSCAD_EXECUTABLE` overrides discovery on either platform.
+
+From the repository root, use two PowerShell terminals. Stop earlier copies of the CAD server and Vite if those ports are occupied.
+
+**Terminal 1**
+
+```powershell
+$env:FORMA3D_ENABLE_SCAD_PREVIEW = '1'
+# Optional if the installation is not discovered automatically:
+# $env:FORMA3D_OPENSCAD_EXECUTABLE = 'C:\Program Files\OpenSCAD\openscad.com'
+.\backend\.venv\Scripts\python.exe -m backend.preview_server
+```
+
+**Terminal 2**
+
+```powershell
+$env:VITE_SCAD_PREVIEW_URL = 'http://127.0.0.1:8765/api/cad/scad/preview'
+npm.cmd run dev -- --host localhost --port 5173 --strictPort
+```
+
+If the Vite development page stalls loading modules, use a fresh production build for local testing. Run the following in terminal 2 with the same environment variable set and port 5300 available.
+
+```powershell
+npm.cmd run build
+npm.cmd run preview -- --host 127.0.0.1 --port 5300 --strictPort
+```
+
+Open [the demo editor on port 5173](http://localhost:5173/editor/demo) or [the built preview on port 5300](http://127.0.0.1:5300/editor/demo). Expand **OpenSCAD developer preview**, paste the following source or load it as a UTF-8 `.scad` file, and select **Generate Preview**.
+
+```openscad
+difference() {
+    cube([30, 20, 6], center = true);
+    cylinder(h = 10, r = 4, center = true, $fn = 48);
+}
+```
+
+Expect a selected `CADSolid` with one through-hole. Undo and redo its insertion, move it, or select **Object → Export STL (3D Print)**. For a failure case, submit `include <external.scad>` or an incomplete statement such as `cube([`.
+
+`POST /api/cad/scad/preview` accepts JSON with one `source` property for the single-solid workflow. Success returns one named mesh in `components` and execution metadata. Errors include a machine-readable `code`, a displayable `error`, and execution metadata when available. The runner is independent of HTTP and returns Z-up millimeter geometry. The editor applies its existing Y-up conversion at insertion.
+
+**Local development only.** The route is off by default and shares the server's loopback and browser-origin restrictions. It processes one SCAD request at a time with unique temporary directories, an allowlisted child environment, fixed CLI arguments, a 64 KiB source limit, a 30-second render deadline, and STL, log, triangle, and response size limits. File-loading directives and built-ins are blocked. Child termination uses a POSIX process group or Windows process-tree termination. These controls still run the native executable with the service account's OS privileges. Size polling can overshoot between checks, and self-intersection testing is outside the mesh checks. Use trusted local source. Public workloads require isolated workers with a least-privilege identity, restricted filesystem and network access, enforceable resource quotas, and supervised process cleanup before enabling execution. Each rendered component requires one connected, closed mesh. A raw program with disconnected solids must be expressed as individually declared components.
 
 ---
 

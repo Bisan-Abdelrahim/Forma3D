@@ -1,6 +1,7 @@
 import { ConversationService } from './services/ConversationService.js';
 import './style.css';
 import './styles/platform.css';
+import './styles/appearance.css';
 import './styles/editor-theme.css';
 import { Router } from './routing/Router.js';
 import { ProjectService } from './services/ProjectService.js';
@@ -23,11 +24,14 @@ import {mountExplore} from './pages/ExplorePage.js';
 import {mountPublicProfile} from './pages/PublicProfilePage.js';
 import {mountPublicProject} from './pages/PublicProjectPage.js';
 import {CreatorService} from './services/CreatorService.js';
+import { Companion } from './companion/Companion.js';
+import './companion/companion.css';
 
 const auth = new AuthService();
+const companion = new Companion();
 const router = new Router({
   root: document.querySelector('#app'),
-  services: { projects: new ProjectService({auth}), auth, profiles:new ProfileService({auth}), creators:new CreatorService({auth}), conversations: new ConversationService({auth}), collaboration:new CollaborationService({auth}), publicProjects:new PublicProjectService({auth}) },
+  services: { companion, projects: new ProjectService({auth}), auth, profiles:new ProfileService({auth}), creators:new CreatorService({auth}), conversations: new ConversationService({auth}), collaboration:new CollaborationService({auth}), publicProjects:new PublicProjectService({auth}) },
   routes: {
     '/': { title:'Ideas take shape here', mount:mountLanding },
     '/login': { title:'Log in', mount:mountAuth },
@@ -49,4 +53,7 @@ const router = new Router({
   }
 });
 router.start();
-if (import.meta.hot) import.meta.hot.dispose(() => router.dispose());
+if (import.meta.hot) import.meta.hot.dispose(() => {
+  router.dispose();
+  companion.dispose();
+});

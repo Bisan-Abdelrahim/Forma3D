@@ -7,6 +7,16 @@
   --muted: #737a7e;
   --blue: #496783;
   --soft-blue: #e9eef2;
+  --viewcube-face: #33485e;
+  --viewcube-face-hover: #4d7792;
+  --viewcube-edge: #293c4f;
+  --viewcube-edge-hover: #5886a3;
+  --viewcube-corner: #243546;
+  --viewcube-corner-hover: #6a9bb8;
+  --viewcube-border: #5e8397;
+  --viewcube-text: #edf3f7;
+  --viewcube-text-hover: #ffffff;
+  --viewcube-outline: #7da1b4;
 }
 * { box-sizing: border-box; }
 html, body, #app { margin: 0; width: 100%; height: 100%; overflow: hidden; }
@@ -94,8 +104,11 @@ input::placeholder, textarea::placeholder { color: #828b90; }
 .viewport-column { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 #viewport { position: relative; min-width: 0; min-height: 0; flex: 1; overflow: hidden; background: #202b38; }
 canvas { display: block; }
+.viewcube { position: absolute; top: 12px; right: 12px; width: 112px; height: 112px; z-index: 5; user-select: none; touch-action: none; filter: drop-shadow(0 4px 10px #0d162055); }
+.viewcube-canvas { display: block; width: 100%; height: 100%; }
 .viewport-footer { display: flex; align-items: center; gap: 12px; justify-content: space-between; min-height: 31px; padding: 5px 11px; border-top: 1px solid #d5dbd7; color: #79848a; background: #f0f2ef; font-size: 10px; }
 #tool-status { margin: 0; color: #62737d; font-size: 10px; line-height: 1.5; }
+#workspace-grid { flex-shrink: 0; }
 .viewport-footer > span { flex-shrink: 0; }
 .inspector { display: flex; flex-direction: column; background: #fbfcfa; border-left: 1px solid var(--line); overflow: auto; }
 .inspector-properties { flex: 0 0 auto; }
@@ -165,5 +178,5 @@ legend { padding: 0; margin-bottom: 5px; font-size: 11px; color: #727f86; text-t
 .mode-guide-target { outline: 2px solid #8198a5; outline-offset: 3px; }
 @media (min-width: 1600px) { #editor { grid-template-columns: 260px minmax(0,1fr) 350px; } }
 @media (max-width: 1100px) { #editor { grid-template-columns: 200px minmax(0,1fr) 280px; } .toolbar-hint, .workspace-badge { display: none; } #toolbar { gap: 14px; } .project-title { padding-left: 14px; } .viewport-footer > span { display: none; } }
-@media (max-width: 850px) { #editor { grid-template-columns: 170px minmax(0,1fr) 250px; } #toolbar { padding: 10px 12px; gap: 8px; } .project-title { display: none; } #tool-shelf { padding: 7px 10px; gap: 6px; } .transform-tools { padding-right: 6px; } .transform-tools kbd { display: none; } .transform-tools button { padding: 6px; } .transform-tools button span { display: none; } .local-badge { font-size: 8px; } .axis-field { padding: 5px; } }
+@media (max-width: 850px) { #editor { grid-template-columns: 170px minmax(0,1fr) 250px; } #toolbar { padding: 10px 12px; gap: 8px; } .project-title { display: none; } #tool-shelf { padding: 7px 10px; gap: 6px; } .transform-tools { padding-right: 6px; } .transform-tools kbd { display: none; } .transform-tools button { padding: 6px; } .transform-tools button span { display: none; } .local-badge { font-size: 8px; } .axis-field { padding: 5px; } .viewcube { width: 92px; height: 92px; top: 8px; right: 8px; } }
 @media (max-height: 760px) { #ai-panel { min-height: 215px; gap: 8px; } }

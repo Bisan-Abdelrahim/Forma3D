@@ -33,7 +33,8 @@ export class AIController {
     if (!container) return;
     const row = document.createElement('p');
     row.className = `ai-message ai-message-${message.role}`;
-    row.textContent = `${message.role}${message.local ? ' (local, not stored)' : ''}: ${message.content}`;
+    const speaker = message.role === 'user' ? 'Creator' : message.role === 'assistant' ? 'Formi' : message.role;
+    row.textContent = `${speaker}${message.local ? ' (local, not stored)' : ''}: ${message.content}`;
     container.appendChild(row);
     container.scrollTop = container.scrollHeight;
   }
@@ -50,7 +51,7 @@ export class AIController {
       document.querySelector('#ai-history')?.replaceChildren();
       history.messages.forEach(message => this.renderMessage(message));
       if (note) {
-        note.textContent = `User messages are stored in Supabase. Assistant messages and execution records require a trusted backend. ${models.length} registered AI model(s).`;
+        note.textContent = `Your messages are stored in Supabase. Saving Formi’s replies and execution records requires a trusted backend. ${models.length} registered AI model(s).`;
       }
     } catch (error) {
       if (!this.disposed && note) {
@@ -94,7 +95,7 @@ export class AIController {
       return;
     }
 
-    if (this.editor.viewport.transformControls.dragging) {
+    if (this.editor.viewport.transformControls.dragging || this.editor.modifiers?.transaction) {
       this.aiStatus.textContent =
         'Finish dragging first.';
       return;
@@ -106,10 +107,12 @@ export class AIController {
 
     this.aiStatus.textContent = 'Running Forma3D Stage 3 AI...';
 
-    const sceneContext = this.editor.commands.getSceneContext();
-    const snapshot = JSON.stringify(this.editor.history.takeSnapshot());
-
+    const companion = this.editor.companion;
+    const token = companion?.beginGeneration();
+    let outcome = 'cancelled';
     try {
+      const sceneContext = this.editor.commands.getSceneContext();
+      const snapshot = JSON.stringify(this.editor.history.takeSnapshot());
       if (this.editor.projectId && this.editor.conversations) {
         try {
           const message = await this.editor.conversations.appendUser(
@@ -143,6 +146,8 @@ export class AIController {
       }
 
       const result = this.editor.commands.executeCommand(command);
+      // Some successfully applied commands, including delete, have no return value.
+      outcome = 'applied';
       this.renderMessage({
         role: 'assistant',
         content: `Executed validated ${command.action} command in this browser.`,
@@ -154,7 +159,11 @@ export class AIController {
         (result ? ` - ${result.name}` : '');
     } catch (error) {
       if (this.disposed || this.editor.disposed) return;
-
+      if (error.name === 'AbortError') {
+        this.aiStatus.textContent = 'Command cancelled.';
+        return;
+      }
+      outcome = 'failed';
       this.aiStatus.textContent =
         `Error: ${error.message}`;
     } finally {
@@ -163,6 +172,7 @@ export class AIController {
         this.aiSend.disabled = false;
         this.aiInput.disabled = false;
       }
+      companion?.finishGeneration(token, outcome);
     }
   };
 }

@@ -339,7 +339,7 @@ export class EditorUI {
 
   mount() {
     document.querySelector('#app').innerHTML =
-      editorLayout(!!this.editor.cadPreview);
+      editorLayout(!!this.editor.cadPreview, !!this.editor.scadPreview);
 
     this.viewport = document.querySelector('#viewport');
     this.outliner = document.querySelector('#outliner');
@@ -850,10 +850,18 @@ export class EditorUI {
       'translation-snap',
       'rotation-snap',
       'scale-snap',
-      'view-preset',
+      'view-projection',
       'view-mode'
     ]) {
-      document.getElementById(id).disabled = dragging;
+      const control = document.getElementById(id);
+      if (control) control.disabled = dragging;
+    }
+
+    const projectionControl = document.getElementById('view-projection');
+    if (projectionControl) {
+      projectionControl.value = this.editor.viewport?.camera?.isOrthographicCamera
+        ? 'orthographic'
+        : 'perspective';
     }
 
     const editButton = document.querySelector('#edit-mode');
@@ -945,6 +953,7 @@ export class EditorUI {
     }
 
     this.editor.cadPreview?.updateButton();
+    this.editor.scadPreview?.refreshDesign();
     this.guide.update();
   };
 }

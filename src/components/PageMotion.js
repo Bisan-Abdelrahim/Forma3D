@@ -2,7 +2,7 @@
 export function mountPageMotion(root,signal) {
   const preference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   if(signal.aborted||preference?.matches||!window.IntersectionObserver||!root.querySelectorAll)return;
-  const targets=[...root.querySelectorAll('.p-section-header,.p-feature-grid>article,.p-roadmap-grid>article,.p-gallery-card,.p-cta')];
+  const targets=[...root.querySelectorAll('.p-section-header,.p-feature-grid>article,.p-roadmap-grid>article,.p-gallery-card,.p-cta,.chapters>section:not(.p-hero)>.story-copy')];
   if(!targets.length)return;
   const observer=new window.IntersectionObserver(entries=>{
     if(signal.aborted)return;

@@ -13,6 +13,7 @@ export class HistoryService {
     if (!action) return;
     this.redoHistory.push(action);
     this.restoreSnapshot(action.before);
+    this.editor.companion?.react('curious');
   };
 
   redo = () => {
@@ -21,6 +22,7 @@ export class HistoryService {
     if (!action) return;
     this.undoHistory.push(action);
     this.restoreSnapshot(action.after);
+    this.editor.companion?.react('curious');
   };
 
   takeSnapshot = () => {
@@ -59,16 +61,18 @@ export class HistoryService {
         this.editor.state.selectedObject?.userData.editorId ?? null,
 
       nameCounts: { ...this.editor.state.nameCounts },
+      scadDesigns: structuredClone(this.editor.state.scadDesigns ?? []),
       nextObjectId: this.editor.state.nextObjectId
     };
   };
 
-  recordAction = (before) => {
+  recordAction = (before, { cancelled = false } = {}) => {
     const after = this.takeSnapshot();
 
     if (
       JSON.stringify(before.objects) ===
-      JSON.stringify(after.objects)
+      JSON.stringify(after.objects) &&
+      JSON.stringify(before.scadDesigns ?? []) === JSON.stringify(after.scadDesigns)
     ) {
       return;
     }
@@ -78,6 +82,11 @@ export class HistoryService {
 
     this.editor.ui.updateButtons();
     this.onChange?.();
+    // One cue per changed snapshot. AI owns its own terminal feedback.
+    if (!cancelled && !this.editor.ai?.aiBusy && !this.editor.cadPreview?.busy) {
+      const created = after.objects.length > before.objects.length;
+      this.editor.companion?.react(created ? 'magicCasting' : 'encouraging');
+    }
   };
 
   restoreSnapshot = (snapshot) => {
@@ -91,6 +100,7 @@ export class HistoryService {
     }
 
     this.editor.state.objects.length = 0;
+    this.editor.state.scadDesigns = structuredClone(snapshot.scadDesigns ?? []);
 
     Object.assign(this.editor.state.nameCounts, snapshot.nameCounts);
     this.editor.state.nextObjectId = snapshot.nextObjectId;

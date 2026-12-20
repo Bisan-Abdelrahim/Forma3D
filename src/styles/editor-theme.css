@@ -1,5 +1,5 @@
 /* Navy workspace variant. UI colors only: no viewport, geometry or gizmo changes. */
-.editor-route { --line:#567c8d66;--muted:#b1c8d5;--blue:#c8d9e6;--soft-blue:#405f73;color-scheme:dark; }
+.editor-route { --line:#567c8d66;--muted:#b1c8d5;--blue:#c8d9e6;--soft-blue:#405f73;--viewcube-face:#33485e;--viewcube-face-hover:#4f7a96;--viewcube-edge:#2a3e52;--viewcube-edge-hover:#5c8ba8;--viewcube-corner:#243547;--viewcube-corner-hover:#70a2bf;--viewcube-border:#61879b;--viewcube-text:#eef4f8;--viewcube-text-hover:#ffffff;--viewcube-outline:#7ea3b7;color-scheme:dark; }
 body.editor-route { background:#233647;color:#f5efeb; }
 .editor-route #toolbar,.editor-route #tool-shelf { background:#2f4156;border-color:#567c8d80; }
 .editor-route .brand { color:#ffffff; }.editor-route .brand .icon { color:#c8d9e6; }
@@ -35,6 +35,12 @@ body.editor-route { background:#233647;color:#f5efeb; }
 .editor-route #ai-panel { background:#263c4f;border-color:#567c8d80; }
 .editor-route #ai-status { background:#314d60;border-color:#567c8d80;color:#e2ebf0; }
 .editor-route .ai-composer { background:#233647;border-color:#7898aa; }
+.editor-route #scad-panel .ai-composer { display:grid; gap:8px; }
+.editor-route #scad-file,.editor-route #scad-source,.editor-route #scad-manifest { width:100%; min-width:0; }
+.editor-route #scad-source,.editor-route #scad-manifest { resize:vertical; font-family:monospace; }
+.editor-route #scad-design-controls:not([hidden]),.editor-route #scad-parameters { display:grid; gap:6px; min-width:0; }
+.editor-route #scad-parameters label { display:grid; gap:3px; }
+.editor-route #scad-status { margin:0; overflow-wrap:anywhere; }
 .editor-route #ai-instruction { color:#f5efeb; }
 .editor-route #ai-send { background:#c8d9e6;color:#2f4156; }
 .editor-route .ai-heading h2 .icon { color:#c8d9e6; }
@@ -60,3 +66,31 @@ body.editor-route { background:#233647;color:#f5efeb; }
 .editor-route .mode-guide p,.editor-route .mode-guide-footer { color:#496574; }
 @media(max-width:1100px) { .editor-route .workspace-badge { display:none; } }
 @media(prefers-reduced-motion:reduce) { .editor-route button,.editor-route select { transition:none; } }
+
+.editor-route #tool-shelf { background:#243849; border-bottom-color:#57768b; }
+.editor-route #toolbar .main-menus { gap:4px; }
+.editor-route :is(#toolbar,#tool-shelf) :is(button,summary) { min-height:32px; }
+.editor-route .panel-heading { padding:14px 14px 12px; border-bottom:1px solid var(--line); margin-bottom:10px; }
+.editor-route .panel-heading h2,.editor-route .menu-heading { letter-spacing:.06em; font-size:12px; }
+.editor-route .object-row { min-height:36px; border-radius:5px; }
+.editor-route .object-row:hover { background:#365369; }
+.editor-route .object-row:has(.selected) { background:#41637a; box-shadow:inset 3px 0 #a5e0e6; }
+.editor-route .object-row:has(.selected) .object-name { color:white; }
+.editor-route :is(.inspector,.objects-panel) { scrollbar-color:#7898aa #273b4d; }
+.editor-route :is(.menu-panel,.inspector) label { line-height:1.5; }
+.editor-route .menu-panel { max-height:65dvh; overflow:auto; }
+.editor-route :is(summary,a,input,textarea,select,button):focus-visible { outline:2px solid #baf5ff; outline-offset:2px; }
+.editor-route :is(button,select):disabled { opacity:.6; cursor:not-allowed; }
+.editor-route button[aria-pressed=true]:enabled:hover { background:#dfedf4; color:#203749; }
+.editor-route [aria-busy=true] { cursor:progress; }
+.editor-route .scene-status { background:#c8d9e6; color:#203749; padding:8px 14px; font-size:13px; }
+.editor-route dialog { max-width:94vw; max-height:90dvh; overflow:auto; }
+@media(max-width:760px) {
+  .editor-route #app { min-width:0; overflow:auto; }
+  .editor-route #toolbar { flex-wrap:wrap; }
+  .editor-route #editor { display:flex; flex-direction:column; flex:none; }
+  .editor-route .viewport-column { order:-1; height:max(380px,60svh); }
+  .editor-route .objects-panel { height:260px; }
+  .editor-route .inspector { overflow:visible; }
+  .editor-route .dropdown[open]>.menu-panel { position:fixed; inset:20% auto auto 4vw; width:min(320px,92vw); }
+}

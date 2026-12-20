@@ -3,7 +3,7 @@ export const GUIDE_STORAGE_KEY = 'forma3d:mode-guides:v1';
 const step = (target, title, text) => ({target, title, text});
 export const MODE_GUIDES = {
   object: [
-    step(['#outliner'], 'Select an object', 'Click a model in the viewport or the Objects list. Ctrl/Shift-click adds or removes objects from the selection.'),
+    step(['#outliner'], 'Select an object', 'Let’s start with a model, creator. Click it in the viewport or the Objects list. Ctrl/Shift-click to add or remove objects from your selection.'),
     step(['.transform-tools'], 'Move, rotate and scale', 'Choose a tool and drag the coloured handles. M, R and S switch tools. World/Local changes the gizmo axes.'),
     step(['#edit-mode'], 'Edit the whole object or its parts', 'Object Mode transforms the whole model. Select a Cube and press Tab, or click Object Mode, to edit its vertices, edges and faces.')
   ],
@@ -46,6 +46,8 @@ function readSeen(value) {
 export class ModeGuide {
   constructor(editor, {storage} = {}) {
     this.editor = editor;
+    this.enabled = true;
+    this.loading = false;
     try { this.storage = storage === undefined ? window.localStorage : storage; } catch { this.storage = null; }
     try { this.seen = new Set(readSeen(this.storage?.getItem(GUIDE_STORAGE_KEY))); } catch { this.seen = new Set(); }
     this.previous = null;
@@ -86,6 +88,9 @@ export class ModeGuide {
     this.nextButton.className = 'mode-guide-next';
     footer.appendChild(this.progress); footer.appendChild(this.nextButton);
     this.root.appendChild(content); this.root.appendChild(footer);
+    this.root.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') event.stopPropagation();
+    }, options);
     document.body.appendChild(this.root);
     this.closeButton.addEventListener('click', () => this.dismiss(true), options);
     this.nextButton.addEventListener('click', () => this.next(), options);
@@ -109,24 +114,48 @@ export class ModeGuide {
   }
 
   update() {
-    if (!this.root) return;
+    if (!this.root || this.loading) return;
     const state = this.snapshot(), previous = this.previous;
     let key = this.context;
     if (!previous || state.workspace !== previous.workspace) key = state.tool ?? state.workspace;
     else if (state.tool !== previous.tool) key = state.tool ?? state.workspace;
     else if (state.transform !== previous.transform && !state.tool) key = `transform:${state.editing ? 'edit' : 'object'}:${state.transform}`;
     this.previous = state;
-    if (key !== this.context) {
-      this.dismiss();
-      this.context = key;
-      this.refreshSeen();
-      if (Object.hasOwn(MODE_GUIDES, key) && !this.seen.has(key)) this.current = {key, index: 0, target: null, rendered: false};
-    }
+    if (key !== this.context) this.selectGuide(key);
     if (this.suspendForGesture()) return;
     if (this.current) {
       if (this.current.rendered) this.position();
       else this.render();
     }
+  }
+
+  selectGuide(key, replay = false) {
+    this.dismiss();
+    this.context = key;
+    this.refreshSeen();
+    if (Object.hasOwn(MODE_GUIDES, key) && (replay || (this.enabled && !this.seen.has(key)))) {
+      this.current = {key, index: 0, target: null, rendered: false};
+    }
+  }
+
+  // Move can be explicitly selected while the gizmo is already in translate mode.
+  activateTransform(mode) {
+    if (!this.root || this.loading) return;
+    const key = `transform:${this.editor.mesh.editMode ? 'edit' : 'object'}:${mode}`;
+    if (this.context === key) return;
+    this.selectGuide(key);
+    this.update();
+  }
+
+  replay() {
+    if (!this.root || this.loading) return;
+    this.selectGuide(this.context ?? this.snapshot().workspace, true);
+    this.update();
+  }
+
+  hideNote() {
+    if (this.root) this.root.hidden = true;
+    this.editor.companion?.clearGuide();
   }
 
   suspendForGesture() {
@@ -135,7 +164,7 @@ export class ModeGuide {
     if (this.current && !this.seen.has(this.current.key)) {
       this.current.target?.classList.remove('mode-guide-target');
       this.current.target = null;
-      this.root.hidden = true;
+      this.hideNote();
     } else this.dismiss();
     return true;
   }
@@ -188,8 +217,13 @@ export class ModeGuide {
       this.current.target?.classList.remove('mode-guide-target');
       this.current.target = target;
     }
-    if (!target) { this.root.hidden = true; return; }
+    if (!target) { this.hideNote(); return; }
     target.classList.add('mode-guide-target');
+    if (this.editor.companion?.positionGuide(this.root, target)) {
+      if (!this.root.hidden) this.markSeen(this.current.key);
+      return;
+    }
+    this.root.classList.remove('formi-bubble');
     const width = window.innerWidth || 1280, height = window.innerHeight || 720, margin = 12, gap = 14;
     this.root.style.width = `${Math.min(316, width - margin * 2)}px`;
     this.root.style.maxHeight = `${height - margin * 2}px`;
@@ -230,7 +264,7 @@ export class ModeGuide {
     const focused = this.root?.contains(document.activeElement);
     target?.classList.remove('mode-guide-target');
     this.current = null;
-    if (this.root) this.root.hidden = true;
+    this.hideNote();
     if (restoreFocus && focused) {
       const focusTarget = target?.matches('button, input, select, textarea, summary, a[href]') && !target.disabled
         ? target : this.editor.viewport.renderer.domElement;

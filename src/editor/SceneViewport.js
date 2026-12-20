@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { AdaptiveWorkspace } from './AdaptiveWorkspace.js';
+import { ViewCube } from './ViewCube.js';
 
 export class SceneViewport {
   constructor(editor) { this.editor = editor; }
@@ -48,10 +50,27 @@ export class SceneViewport {
     this.controls.enableDamping = true;
     this.controls.enableZoom = true;
     this.controls.enablePan = true;
-    this.grid = new THREE.GridHelper(20, 20);
-    this.grid.position.y = -1;
-    this.scene.add(this.grid);
-    this.scene.add(new THREE.AxesHelper(3));
+    this.workspace = new AdaptiveWorkspace(this);
+    this.workspace.setup();
+    this.viewCube = new ViewCube(this.editor).mount(this.editor.ui.viewport);
+    const base = new THREE.Color(0x46596a);
+    const gridColor = new THREE.Color();
+    let currentTheme;
+    const applyTheme = () => {
+      const style = getComputedStyle(this.editor.ui.viewport);
+      this.scene.background.set(style.getPropertyValue('--drawing').trim() || '#202b38');
+      // Tint only the two helper grids. Leave model materials and axis colors intact.
+      gridColor.set(style.getPropertyValue('--grid').trim() || '#46596a');
+      for (const grid of [this.workspace.grid, this.workspace.overviewGrid]) {
+        grid.material.color.setRGB(gridColor.r/base.r, gridColor.g/base.g, gridColor.b/base.b);
+      }
+      if (currentTheme !== document.documentElement.dataset.theme) {
+        currentTheme = document.documentElement.dataset.theme;
+        this.viewCube.refreshPalette();
+      }
+    };
+    this.editor.listen(window, 'forma-theme', applyTheme);
+    applyTheme();
   }
 
   resizeRenderer = () => {
@@ -68,11 +87,14 @@ export class SceneViewport {
     this.camera.updateProjectionMatrix();
 
     this.renderer.setSize(width, height);
+    this.viewCube?.resize?.();
   };
 
   dispose() {
     if (this.animationFrame !== undefined) cancelAnimationFrame(this.animationFrame);
     this.resizeObserver?.disconnect();
+    this.viewCube?.dispose?.();
+    this.viewCube = null;
     this.transformControls?.detach();
     this.transformControls?.dispose();
     this.controls?.dispose();
@@ -89,7 +111,9 @@ export class SceneViewport {
     if (this.controls.enabled) {
       this.controls.update();
     }
+    this.workspace.update(performance.now());
 
+    this.viewCube?.update();
     this.editor.skewTool?.update();
     this.editor.taperTool?.update();
     this.editor.extrudeTool?.update();
