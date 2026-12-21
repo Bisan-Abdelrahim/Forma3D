@@ -32,7 +32,11 @@ export const MODE_GUIDES = {
   'tool:bevel': [step(['#bevel-tool'], 'Bevel the whole cube', 'Drag the yellow handle right to chamfer all edges, or left to reduce the width. For individual edges, use Edge selection in Edit Mode.')],
   'tool:bevel-edges': [step(['#bevel-tool'], 'Bevel selected edges', 'Drag the yellow handle right to widen the chamfer, or left to reduce it. Release to apply. The new rim edges stay selected for further editing.')],
   'tool:extrude': [step(['#extrude-tool'], 'Extrude a face', 'With one face selected, drag right to extend it outward or left to pull it inward. Release to apply; Esc cancels. Click Extrude again to return to the gizmo.')],
-  'tool:inset': [step(['#inset-tool'], 'Inset a face', 'Drag the yellow handle right to shrink the selected face and create a border. Then use Extrude on the inner face to make a panel or recess. Esc cancels.')]
+  'tool:inset': [step(['#inset-tool'], 'Inset a face', 'Drag the yellow handle right to shrink the selected face and create a border. Then use Extrude on the inner face to make a panel or recess. Esc cancels.')],
+  sketch: [
+    step(['#sketch-toolbar'], 'Sketch Workspace', 'Draw custom 2D shapes using lines, rectangles, circles, arcs, splines, or freehand. Snapping and exact numeric entry help you draw precisely.'),
+    step(['#sketch-quick-extrude', '#sketch-finish'], 'Turn profiles into 3D', 'Closed regions automatically shade blue. Click Extrude 3D to push them into a watertight 3D solid, or Finish Sketch to return to 3D.')
+  ]
 };
 
 function readSeen(value) {
@@ -106,7 +110,7 @@ export class ModeGuide {
     const e = this.editor, mesh = e.mesh;
     const active = ['skew', 'taper', 'bend', 'bevel', 'extrude', 'inset'].find(name => e[`${name}Tool`]?.active);
     return {
-      workspace: mesh.editMode ? `edit:${mesh.meshSelectionMode}` : 'object',
+      workspace: e.sketch?.sketchMode ? 'sketch' : (mesh.editMode ? `edit:${mesh.meshSelectionMode}` : 'object'),
       tool: active ? `tool:${active === 'bevel' && mesh.editMode ? 'bevel-edges' : active}` : null,
       transform: e.viewport.transformControls.getMode(),
       editing: mesh.editMode

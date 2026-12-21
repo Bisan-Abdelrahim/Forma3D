@@ -5,7 +5,7 @@ import {validateScene} from '../../supabase/functions/_shared/sceneValidation.js
 export class PublicSceneViewer{
  constructor(container,snapshot){
   this.container=container;this.scene=new THREE.Scene();this.scene.background=new THREE.Color();
-  this.theme=()=>{this.scene.background.set(getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()||'#e6eef2');this.draw?.()};
+  this.theme=()=>{this.scene.background.set(getComputedStyle(container).getPropertyValue('--drawing').trim()||'#e6eef2');this.draw?.()};
   this.theme();window.addEventListener('forma-theme',this.theme);
   this.camera=new THREE.PerspectiveCamera(50,1,0.01,100000);this.camera.position.set(7,5,7);
   this.renderer=new THREE.WebGLRenderer({antialias:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));container.append(this.renderer.domElement);

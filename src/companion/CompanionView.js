@@ -202,7 +202,9 @@ export class CompanionView {
   // Keep the greeting in the page flow. Only the owl follows a visitor past it.
   followWelcome = () => {
     if (!this.root.classList.contains('is-welcoming')) return;
-    this.root.classList.toggle('is-pinned', this.root.getBoundingClientRect().bottom <= 0);
+    const study = this.root.closest('.story.live')?.querySelector('.study');
+    const edge = study && innerWidth <= 800 ? study.getBoundingClientRect().bottom : 0;
+    this.root.classList.toggle('is-pinned', this.root.getBoundingClientRect().bottom <= edge);
     const {left, top} = this.avatar.getBoundingClientRect();
     this.x = left;
     this.y = top;

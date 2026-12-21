@@ -14,7 +14,7 @@ export function mountLanding({ root, signal }) {
     <div class="studio-story"><div class="studio-stage"><canvas class="horizon" aria-hidden="true"></canvas>
     <div class="stage-grid" aria-hidden="true"></div>
     <div class="stage-marks" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-    <nav class="chapters" aria-label="Design stages"><div class="chapter-track" aria-hidden="true"><i></i></div>${chapters.map(ch=>`<button aria-label="${ch.label}" title="${ch.label}" data-label="${ch.num} ${ch.label}"></button>`).join('')}</nav>
+    <nav class="studio-chapters" aria-label="Design stages"><div class="chapter-track" aria-hidden="true"><i></i></div>${chapters.map(ch=>`<button aria-label="${ch.label}" title="${ch.label}" data-label="${ch.num} ${ch.label}"></button>`).join('')}</nav>
     <canvas class="studio-knot" role="img" aria-label="Trefoil, gear, owl and turned part in particles"></canvas>
     <div class="stage-hud" aria-hidden="true"><span class="hud-fig" data-hud-fig>${chapters[0].fig}</span><span class="hud-sep"></span><span class="hud-readout" data-hud-pct>00%</span></div>
     <div class="scroll-cue" aria-hidden="true"><span>Scroll to morph</span><i></i></div></div><section class="p-hero" data-index="00">
@@ -25,6 +25,6 @@ export function mountLanding({ root, signal }) {
     <section id="gallery" data-index="03"><div class="p-hero-copy"><p class="p-eyebrow"><i></i> 03 / DESIGN WITH AI</p><h2>Start with a<br><span>single sentence.</span></h2><p>Try “Create a centered plate measuring 60 × 40 × 10 mm” in the CAD assistant. Inspect the result in the editor or explore other creators’ work.</p><a class="p-text-link story-link" href="/explore" data-route>Explore public projects <span>↗</span></a></div></section>
     </div>
     <section class="p-cta p-container"><p class="p-eyebrow">YOUR NEXT CHAPTER, IN 3D</p><h2>Give your ideas<br><span>a little dimension.</span></h2><a class="p-button p-primary" href="/editor/demo" data-route>Start exploring <span>↗</span></a><p class="p-micro">A graduation project, built for creative exploration.</p></section>
-  </main><footer class="p-footer p-container">${brand}<p>Ideas take shape here.</p><nav aria-label="Footer"><a href="/dashboard" data-route>My workspace</a><a href="/login" data-route>Log in</a><a href="/#features" data-route>Features</a></nav><small>Forma3D · A workspace for ideas</small></footer>`;
+  </main><footer class="p-footer p-container">${brand}<p>Ideas take shape here.</p><nav aria-label="Footer"><a href="/study" data-route>Interactive geometry study</a><a href="/dashboard" data-route>My workspace</a><a href="/login" data-route>Log in</a><a href="/#features" data-route>Features</a></nav><small>Forma3D · A workspace for ideas</small></footer>`;
   sculpture(root,signal);
 }

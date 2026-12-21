@@ -260,6 +260,28 @@ export class ViewCube {
     return this;
   }
 
+  refreshPalette() {
+    const next = this._readThemePalette();
+    if (Object.keys(next).every(key => next[key] === this.palette[key])) return;
+    this.palette = next;
+    for (const texture of this.textures) texture.dispose();
+    this.textures.length = 0;
+    for (const mesh of this.interactiveMeshes) {
+      const { viewType, name, baseMaterial, hoverMaterial } = mesh.userData;
+      for (const [material, hover] of [[baseMaterial, false], [hoverMaterial, true]]) {
+        const color = next[viewType + (hover ? 'Hover' : '')];
+        if (viewType === 'face') {
+          material.map = this._createFaceTexture(name, color, hover ? next.textHover : next.text,
+            hover ? next.textHover : next.border);
+          material.needsUpdate = true;
+        }
+        material.color.set(material.map ? 0xffffff : color);
+      }
+    }
+    this.seamMaterial.color.set(next.outline);
+    this.syncFromCamera(true);
+  }
+
   _readThemePalette() {
     const palette = { ...DEFAULT_PALETTE };
     try {
@@ -448,6 +470,7 @@ export class ViewCube {
       transparent: true,
       opacity: 0.72
     });
+    this.seamMaterial = seamMaterial;
     this._track(seamGeometry, seamMaterial);
     const seams = new THREE.LineSegments(seamGeometry, seamMaterial);
     seams.scale.setScalar(1.003);

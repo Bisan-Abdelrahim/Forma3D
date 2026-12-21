@@ -22,5 +22,5 @@ export function accountTabs(active='profile') {
 }
 export const projectNotice = `<div class="p-notice"><span aria-hidden="true">ⓘ</span><p><strong>Your private workspace.</strong> Only you and project members have access. Save scene changes in the editor to keep your latest work.</p></div>`;
 export function emptyState(title, text, action = '') {
-  return `<div class="p-empty"><svg class="studio-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg><h3>${escapeHTML(title)}</h3><p>${escapeHTML(text)}</p>${action}</div>`;
+  return `<div class="p-empty"><span class="studio-icon" aria-hidden="true">${logo}</span><h3>${escapeHTML(title)}</h3><p>${escapeHTML(text)}</p>${action}</div>`;
 }

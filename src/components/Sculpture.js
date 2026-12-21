@@ -46,7 +46,7 @@ export function sculpture(root,signal){
  const n=low?5600:studio.density==='high'?23000:15000;
  const points=Array.from({length:n},(_,i)=>sample(i,n)),push=new Float32Array(n);
  let x=-999,y=-999,visible=false,frame=0,last=-100,phase=0;
- const buttons=[...story.querySelectorAll('.chapters button')],sections=[...story.querySelectorAll(':scope > section')];
+ const buttons=[...story.querySelectorAll('.studio-chapters button')],sections=[...story.querySelectorAll(':scope > section')];
  const copy=sections.map(section=>section.querySelector('.p-hero-copy')||section);
  const progressBar=root.querySelector('.story-progress i');
  const chapterFill=root.querySelector('.chapter-track i');
