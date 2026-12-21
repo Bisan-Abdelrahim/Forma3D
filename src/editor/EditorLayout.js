@@ -19,7 +19,8 @@ export function icon(name) {
     send: '<path d="m3 3 19 9-19 9 4-9-4-9ZM7 12h15"/>',
     frame: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
     chevron: '<path d="m7 10 5 5 5-5"/>',
-    magnet: '<path d="M5 3v10a7 7 0 0 0 14 0V3h-5v10a2 2 0 0 1-4 0V3H5ZM5 7h5m4 0h5"/>'
+    magnet: '<path d="M5 3v10a7 7 0 0 0 14 0V3h-5v10a2 2 0 0 1-4 0V3H5ZM5 7h5m4 0h5"/>',
+    sketch: '<path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M13.5 6.5 17.5 10.5"/><path d="M3 20h18"/>'
   };
   return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] ?? paths.cube}</svg>`;
 }
@@ -59,6 +60,16 @@ export function editorLayout(showCadPreview = false, showScadPreview = false) {
   </header>
   <nav id="tool-shelf" aria-label="Modeling tools">
     <button id="edit-mode" class="mode-button" title="Switch Object / Edit Mode (Tab)">Object Mode</button>
+    <button id="create-sketch-btn" class="sketch-mode-btn" title="Create or edit a 2D Sketch" aria-pressed="false">${icon('sketch')}<span>Sketch</span></button>
+    <details class="dropdown" id="profile-3d-menu"><summary>3D Create ${icon('chevron')}</summary>
+      <div class="menu-panel">
+        <p class="menu-heading">Profile-Based 3D</p>
+        <button id="sketch-extrude-btn"><span>Extrude Profile</span><small>Solid / Cut</small></button>
+        <button id="sketch-revolve-btn"><span>Revolve Profile</span><small>360° / Partial</small></button>
+        <button id="sketch-sweep-btn"><span>Sweep Along Path</span><small>2D → 3D</small></button>
+        <button id="sketch-loft-btn"><span>Loft Profiles</span><small>Multi-plane</small></button>
+      </div>
+    </details>
     <div class="transform-tools" role="group" aria-label="Transform mode">
       <button id="move-mode" aria-pressed="true" title="Move (M)">${icon('move')}<span>Move</span><kbd>M</kbd></button>
       <button id="rotate-mode" aria-pressed="false" title="Rotate (R)">${icon('rotate')}<span>Rotate</span><kbd>R</kbd></button>

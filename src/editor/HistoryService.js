@@ -1,4 +1,5 @@
 import { materialSnapshot } from '../services/SceneSerializer.js';
+import { SketchDocument } from './sketch/SketchDocument.js';
 import * as THREE from 'three';
 export class HistoryService {
   constructor(editor) {
@@ -53,8 +54,13 @@ export class HistoryService {
         } : null,
         position: object.position.toArray(),
         rotation: object.rotation.toArray(),
-        scale: object.scale.toArray()
+        scale: object.scale.toArray(),
+        sketchFeatureId: object.userData.sketchFeatureId ?? null
       })),
+
+      sketches: (this.editor.state.sketches ?? []).map(s => s.toJSON()),
+      sketchFeatures: (this.editor.state.sketchFeatures ?? []).map(f => structuredClone(f)),
+      nextSketchId: this.editor.state.nextSketchId ?? 1,
 
       selectedIds: this.editor.state.selectedObjects.map(o => o.userData.editorId),
       selectedId:
@@ -70,9 +76,10 @@ export class HistoryService {
     const after = this.takeSnapshot();
 
     if (
-      JSON.stringify(before.objects) ===
-      JSON.stringify(after.objects) &&
-      JSON.stringify(before.scadDesigns ?? []) === JSON.stringify(after.scadDesigns)
+      JSON.stringify(before.objects) === JSON.stringify(after.objects) &&
+      JSON.stringify(before.scadDesigns ?? []) === JSON.stringify(after.scadDesigns ?? []) &&
+      JSON.stringify(before.sketches ?? []) === JSON.stringify(after.sketches ?? []) &&
+      JSON.stringify(before.sketchFeatures ?? []) === JSON.stringify(after.sketchFeatures ?? [])
     ) {
       return;
     }
@@ -136,7 +143,8 @@ export class HistoryService {
         type: saved.type,
         editorId: saved.id,
         persistentId: saved.persistentId ?? crypto.randomUUID(),
-        locked: saved.locked ?? false
+        locked: saved.locked ?? false,
+        sketchFeatureId: saved.sketchFeatureId ?? null
       };
 
       object.visible = saved.visible ?? true;
@@ -158,8 +166,13 @@ export class HistoryService {
     this.editor.views?.applyMaterials();
     this.editor.viewport.scene.updateMatrixWorld(true);
 
+    this.editor.state.sketches = (snapshot.sketches ?? []).map(s => SketchDocument.fromJSON(s));
+    this.editor.state.sketchFeatures = (snapshot.sketchFeatures ?? []).map(f => structuredClone(f));
+    this.editor.state.nextSketchId = snapshot.nextSketchId ?? Math.max(1, ...this.editor.state.sketches.map(s => s.id + 1));
+
     const ids = snapshot.selectedIds ?? [snapshot.selectedId];
     this.editor.selection.setSelection(ids.map(id => this.editor.state.objects.find(o => o.userData.editorId === id)).filter(Boolean));
+    this.editor.sketch?.onStateRestored();
     this.onChange?.();
   };
 }

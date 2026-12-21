@@ -132,7 +132,7 @@
 #app .studio-story .story-link span{color:var(--gleam)}
 
 /* Elevated interactive chapter rail with connecting progress track & floating labels */
-.chapters{position:absolute;left:2.6%;top:50%;transform:translateY(-50%);display:grid;gap:10px;z-index:6}
+.studio-chapters{position:absolute;left:2.6%;top:50%;transform:translateY(-50%);display:grid;gap:10px;z-index:6}
 .chapter-track{
  position:absolute;left:50%;top:18px;bottom:18px;width:1px;transform:translateX(-50%);
  background:color-mix(in srgb,var(--p-muted) 28%,transparent);pointer-events:none;
@@ -141,11 +141,11 @@
  display:block;width:100%;height:100%;transform-origin:50% 0;transform:scaleY(0);
  background:var(--gleam);box-shadow:0 0 8px var(--gleam);
 }
-#app .chapters button{
+#app .studio-chapters button{
  position:relative;display:grid;place-items:center;width:36px;height:36px;padding:0;
  background:none;border:none;cursor:pointer;
 }
-.chapters button:before{
+.studio-chapters button:before{
  content:attr(data-label);position:absolute;left:38px;white-space:nowrap;
  padding:4px 9px;border-radius:6px;font:600 10px/1 Inter,"Segoe UI",sans-serif;letter-spacing:.12em;text-transform:uppercase;
  color:var(--p-text);background:color-mix(in srgb,var(--glass) 88%,transparent);
@@ -153,12 +153,12 @@
  opacity:0;transform:translateX(-6px);pointer-events:none;
  transition:opacity .25s var(--ease),transform .25s var(--ease);
 }
-.chapters button:is(:hover,:focus-visible):before{opacity:1;transform:none}
-.chapters button:after{
+.studio-chapters button:is(:hover,:focus-visible):before{opacity:1;transform:none}
+.studio-chapters button:after{
  content:"";width:6px;height:6px;border-radius:50%;background:var(--p-bg);
  border:1px solid var(--p-muted);transition:.4s var(--ease);position:relative;z-index:1;
 }
-.chapters button:is(:hover,[aria-current=true]):after{
+.studio-chapters button:is(:hover,[aria-current=true]):after{
  background:var(--gleam);border-color:var(--gleam);
  box-shadow:0 0 0 5px var(--p-bg),0 0 0 6px var(--copper),0 0 18px var(--gleam)
 }
@@ -177,7 +177,7 @@
 
 @media(max-width:800px){
  #app:has(.studio-story) .p-header{height:62px}
- .chapters,.stage-marks,.scroll-cue{display:none}
+ .studio-chapters,.stage-marks,.scroll-cue{display:none}
  .studio-knot{width:100%;height:min(38svh,calc(48svh - 88px));top:max(10svh,88px);left:0}
  .stage-hud{left:50%;bottom:auto;top:calc(max(10svh,88px) + min(36svh,calc(46svh - 88px)));font-size:9px;padding:5px 11px}
  .studio-story>section:before{display:none}

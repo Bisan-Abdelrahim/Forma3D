@@ -114,8 +114,9 @@ export class EditorUI {
   }
 
   bindSurface() {
-    this.menus = ['add-menu', 'object-menu', 'view-menu', 'snap-menu']
-      .map(id => document.getElementById(id));
+    this.menus = ['add-menu', 'object-menu', 'view-menu', 'snap-menu', 'profile-3d-menu']
+      .map(id => document.getElementById(id))
+      .filter(Boolean);
 
     for (const menu of this.menus) {
       this.editor.listen(menu, 'toggle', () => {
@@ -480,6 +481,78 @@ export class EditorUI {
     };
 
     e.workflow.roots().forEach(object => addRow(object));
+
+    // Render Sketches in Outliner when present
+    const sketches = e.state.sketches ?? [];
+    const matchingSketches = sketches.filter(s => !search || s.name.toLowerCase().includes(search));
+    if (matchingSketches.length > 0 && e.sketch) {
+      const heading = document.createElement('p');
+      heading.className = 'outliner-section-heading';
+      heading.textContent = `Sketches (${matchingSketches.length})`;
+      this.outliner.appendChild(heading);
+
+      for (const sketch of matchingSketches) {
+        const row = document.createElement('div');
+        row.className = 'object-row sketch-outliner-row';
+
+        const btn = document.createElement('button');
+        btn.innerHTML = icon('sketch');
+        const label = document.createElement('span');
+        label.textContent = `${sketch.name} (${sketch.plane.kind})`;
+        btn.appendChild(label);
+        btn.className = 'object-name';
+        btn.title = `${sketch.name} · Double-click or click Edit to open in Sketch Mode`;
+        const isSelected = e.sketch.selectedSketchId === sketch.id || (e.sketch.sketchMode && e.sketch.activeSketchId === sketch.id);
+        btn.classList.toggle('selected', isSelected);
+        btn.setAttribute('aria-pressed', String(isSelected));
+        this.editor.listen(btn, 'click', () => e.sketch.selectSketch(sketch.id));
+        this.editor.listen(btn, 'dblclick', () => e.sketch.enterSketchMode(sketch.id));
+        row.appendChild(btn);
+
+        const addCtrl = (text, title, onClick, pressed = false) => {
+          const ctrl = document.createElement('button');
+          ctrl.className = 'row-control';
+          ctrl.innerHTML = text;
+          ctrl.title = title;
+          ctrl.setAttribute('aria-label', title);
+          ctrl.setAttribute('aria-pressed', String(pressed));
+          ctrl.disabled = !!e.readOnly;
+          this.editor.listen(ctrl, 'click', onClick);
+          row.appendChild(ctrl);
+        };
+
+        addCtrl('✎', `Edit ${sketch.name}`, () => e.sketch.enterSketchMode(sketch.id), e.sketch.sketchMode && e.sketch.activeSketchId === sketch.id);
+        addCtrl(icon(sketch.visible ? 'eye' : 'hidden'), `${sketch.visible ? 'Hide' : 'Show'} ${sketch.name}`, () => e.sketch.toggleSketchVisibility(sketch.id), !sketch.visible);
+
+        this.outliner.appendChild(row);
+
+        // Show Rename / Duplicate / Delete neatly in a compact action strip for the selected sketch
+        // so the sketch name always remains fully readable in the Outliner sidebar.
+        if (isSelected) {
+          const actions = document.createElement('div');
+          actions.className = 'sketch-outliner-actions';
+          const addMini = (lbl, title, onClick, danger = false) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = danger ? 'sketch-mini-btn danger' : 'sketch-mini-btn';
+            b.textContent = lbl;
+            b.title = title;
+            b.disabled = !!e.readOnly;
+            this.editor.listen(b, 'click', onClick);
+            actions.appendChild(b);
+          };
+          addMini('Rename', `Rename ${sketch.name}`, () => {
+            const next = typeof window !== 'undefined' && typeof window.prompt === 'function'
+              ? window.prompt('Rename sketch', sketch.name)
+              : null;
+            if (next) e.sketch.renameSketch(sketch.id, next);
+          });
+          addMini('Duplicate', `Duplicate ${sketch.name}`, () => e.sketch.duplicateSketch(sketch.id));
+          addMini('Delete', `Delete ${sketch.name}`, () => e.sketch.deleteSketch(sketch.id), true);
+          this.outliner.appendChild(actions);
+        }
+      }
+    }
 
     document.querySelector('#object-count').textContent =
       String(e.state.objects.length);
@@ -920,6 +993,20 @@ export class EditorUI {
           this.editor.mesh.meshSelectionMode === mode
         )
       );
+    }
+
+    const sketchActive = !!this.editor.sketch?.sketchMode;
+    const sketchBtn = document.getElementById('create-sketch-btn');
+    if (sketchBtn) {
+      sketchBtn.disabled = dragging || !!this.editor.readOnly;
+      sketchBtn.setAttribute('aria-pressed', String(sketchActive));
+    }
+    const hasSketches = (this.editor.state.sketches?.length ?? 0) > 0;
+    for (const id of ['sketch-extrude-btn', 'sketch-revolve-btn', 'sketch-sweep-btn', 'sketch-loft-btn']) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.disabled = dragging || !!this.editor.readOnly || !hasSketches || (id === 'sketch-loft-btn' && (this.editor.state.sketches?.length ?? 0) < 2);
+      }
     }
 
     if (this.editor.readOnly) {

@@ -22,9 +22,6 @@ export class SceneViewport {
   setup() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color();
-    const applyTheme = () => this.scene.background.set(getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim() || '#202b38');
-    applyTheme();
-    this.editor.listen(window, 'forma-theme', applyTheme);
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x667788, 2));
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
     keyLight.position.set(4, 7, 5);
@@ -57,6 +54,24 @@ export class SceneViewport {
     this.workspace = new AdaptiveWorkspace(this);
     this.workspace.setup();
     this.viewCube = new ViewCube(this.editor).mount(this.editor.ui.viewport);
+    const base = new THREE.Color(0x46596a);
+    const gridColor = new THREE.Color();
+    let currentTheme;
+    const applyTheme = () => {
+      const style = getComputedStyle(this.editor.ui.viewport);
+      this.scene.background.set(style.getPropertyValue('--drawing').trim() || '#202b38');
+      // Tint only the two helper grids. Leave model materials and axis colors intact.
+      gridColor.set(style.getPropertyValue('--grid').trim() || '#46596a');
+      for (const grid of [this.workspace.grid, this.workspace.overviewGrid]) {
+        grid.material.color.setRGB(gridColor.r/base.r, gridColor.g/base.g, gridColor.b/base.b);
+      }
+      if (currentTheme !== document.documentElement.dataset.theme) {
+        currentTheme = document.documentElement.dataset.theme;
+        this.viewCube.refreshPalette();
+      }
+    };
+    this.editor.listen(window, 'forma-theme', applyTheme);
+    applyTheme();
   }
 
   resizeRenderer = () => {
@@ -145,6 +160,7 @@ export class SceneViewport {
         lines.material.opacity=.6*Math.sin(Math.PI*t);
       }
     }
+    this.editor.sketch?.update();
     this.renderer.render(this.scene, this.camera);
   };
 }

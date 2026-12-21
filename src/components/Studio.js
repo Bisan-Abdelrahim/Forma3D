@@ -2,6 +2,10 @@ const media=globalThis.matchMedia?.('(prefers-color-scheme: dark)');
 const key='forma.studio.v1';
 let prefs={theme:'system',density:'auto',motion:true,delivery:true,sound:false,performance:false,formi:true,focus:false};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(key)))}catch{}
+try{
+ const mode=localStorage.getItem('forma3d:appearance');
+ if(mode==='light'||mode==='dark')prefs.theme=mode;
+}catch{}
 function sync(){
  const html=document.documentElement;
  html.dataset.theme=prefs.theme==='system'?(media?.matches?'dark':'light'):prefs.theme;
@@ -13,12 +17,24 @@ function sync(){
 }
 if(typeof document!=='undefined'&&document.documentElement?.dataset){
  sync();media?.addEventListener('change',sync);
+ globalThis.addEventListener?.('storage',event=>{
+  if(event.key==='forma3d:appearance'||event.key===null){
+   prefs.theme=['light','dark'].includes(event.newValue)?event.newValue:'system';
+   sync();
+  }
+ });
 }
 export const studio=prefs;
 export const reduced=()=>!prefs.motion||matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function update(k,v){
  prefs[k]=v;
- try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}
+ try{
+  localStorage.setItem(key,JSON.stringify(prefs));
+  if(k==='theme'){
+   if(v==='system')localStorage.removeItem('forma3d:appearance');
+   else localStorage.setItem('forma3d:appearance',v);
+  }
+ }catch{}
  sync();
 }
 export function mountStudio(root,path,signal){
@@ -29,16 +45,6 @@ export function mountStudio(root,path,signal){
  const box=tile.getBoundingClientRect();
  tile.style.setProperty('--pointer',(e.clientX-box.left)/box.width*100+'%');
  },{signal});
- const target=root.querySelector('.p-header-actions,.p-auth-top,.p-sidebar-bottom,#toolbar')||root.querySelector('.p-header');
- if(target){
- const button=document.createElement('button');
- button.type='button';button.className='studio-switch';button.ariaLabel='Change theme';
- button.innerHTML='<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="8"/><path fill="currentColor" d="M10 2a8 8 0 010 16Z"/></svg>';
- const label=()=>button.title='Theme: '+prefs.theme+' · Switch theme';
- label();window.addEventListener('forma-theme',label,{signal});
- button.onclick=()=>update('theme',document.documentElement.dataset.theme==='dark'?'light':'dark');
- target.append(button);
- }
  if(path==='/settings'){
  const panel=document.createElement('section');
  panel.className='p-surface studio-settings';

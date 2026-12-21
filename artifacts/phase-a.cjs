@@ -23,11 +23,11 @@ const snap=label=>p.screenshot({path:'artifacts/phase-a/'+process.env.PASS+'/'+t
 p.setDefaultTimeout(60000);p.setDefaultNavigationTimeout(60000);
 if(name==='landing'){
  if(process.env.PASS==='after'){
- await p.locator('.studio-switch').first().click();
+ await p.locator('.appearance button[aria-pressed=false]').first().click();
  await p.reload({waitUntil:'domcontentloaded'});
  await p.waitForTimeout(550);
  if(await p.evaluate(()=>document.documentElement.dataset.theme)===theme)throw Error('Theme reset');
- await p.locator('.studio-switch').first().click();
+ await p.locator('.appearance button[aria-pressed=false]').first().click();
  await p.evaluate(()=>scrollTo(0,innerHeight*.46));await p.waitForTimeout(980);await snap('transition');
  }
  for(const [index,shape] of ['gear','owl','part'].entries()){

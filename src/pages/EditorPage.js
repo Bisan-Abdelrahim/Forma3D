@@ -37,7 +37,15 @@ export async function mountEditor({root,services,params,signal,router}){
     if(!demo){
       session=new EditorSession({editor,project,scenes:services.scenes,projects:services.projects,root,signal});
       root.classList.add('is-loading-scene');
-      await session.start();root.classList.remove('is-loading-scene');if(signal.aborted)return dispose;
+      const status=document.createElement('div');
+      status.className='scene-status';
+      status.setAttribute('role','status');
+      status.textContent='Loading project geometry…';
+      root.querySelector('.viewport-column').prepend(status);
+      try { await session.start(); }
+      finally { status.remove(); }
+      if(signal.aborted)return dispose;
+      root.classList.remove('is-loading-scene');
       editor.ai.loadHistory();
     }
     editor.companion = services.companion;
