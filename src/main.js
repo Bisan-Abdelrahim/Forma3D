@@ -1,5 +1,7 @@
 import { ConversationService } from './services/ConversationService.js';
 import './style.css';
+import './styles/theme.css';
+import './styles/landing.css';
 import './styles/platform.css';
 import './styles/editor-theme.css';
 import { Router } from './routing/Router.js';

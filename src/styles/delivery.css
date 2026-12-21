@@ -1,0 +1,445 @@
+/* All delivery layers are local to the invitation bell's native top layer. */
+.post-active summary small{box-shadow:0 0 0 2px #f5ae70,0 0 20px #f4ad6899}
+html[data-theme] .owl-post{
+ position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;
+ padding:0;border:none;background:transparent;overflow:hidden;color:var(--ink);
+ --paper:#f4e6c7;--paper-deep:#d9ba86;--bronze:#a96c3a;
+ --wax-hi:#d96256;--wax-mid:#8f1b22;--wax-dark:#460a0f;
+ --emerald:#184232;--emerald-deep:#102f23;--ink-sepia:#2c1e12;--ink-muted:#5f4731;--gold-line:#b68846;
+ --letter-serif:'IM Fell English','Cormorant Garamond',Georgia,'Palatino Linotype',serif;
+ --letter-crest:'Cinzel','IM Fell English',Georgia,serif;
+ --letter-hand:'IM Fell English','Cormorant Garamond',Georgia,serif;
+}
+.owl-post[open]{display:grid;place-items:center}
+.owl-post::backdrop{background:#061124ad;transition:background .75s}
+.owl-post:is([data-step=sealed],[data-step=opening],[data-step=ready])::backdrop{
+ background:radial-gradient(circle at 50% 48%,#1e2438bf 0%,#060f20d6 72%);
+ backdrop-filter:blur(5px)
+}
+.owl-post>canvas{position:absolute;inset:0;pointer-events:none}
+
+/* --- HEAVY AGED PARCHMENT ENVELOPE --- */
+.owl-post .post-envelope{
+ position:absolute;top:0;left:0;width:min(410px,78vw,74vh);aspect-ratio:1.58;
+ transform-origin:50% 0;perspective:1000px;isolation:isolate;
+ background:linear-gradient(155deg,#e9d3a8 0%,#caa370 62%,#a97f4e 100%);
+ box-shadow:0 2px 0 #8d6841,0 6px 0 -2px #ead7b2,0 32px 68px #0408128a,0 0 80px #d4964e1f;
+ border-radius:4px;pointer-events:none;
+}
+.owl-post[data-step=opening] .post-envelope{
+ animation:post-env-settle 2.8s var(--ease) forwards;
+}
+@keyframes post-env-settle{
+ 0%,42%{filter:drop-shadow(0 0 0 transparent)}
+ 65%{filter:drop-shadow(0 18px 42px #050a1499)}
+ 100%{filter:drop-shadow(0 28px 60px #050a1466)}
+}
+
+/* Starlit midnight-indigo velvet inner envelope liner */
+.post-liner{
+ position:absolute;inset:1.5%;border-radius:2px;overflow:hidden;
+ background:
+  radial-gradient(circle at 22% 28%,#ffe3a8 0 1px,transparent 1.8px),
+  radial-gradient(circle at 74% 22%,#ffd896 0 1.2px,transparent 2px),
+  radial-gradient(circle at 48% 42%,#f8d59b 0 .9px,transparent 1.6px),
+  radial-gradient(circle at 64% 62%,#ffe6b4 0 1px,transparent 1.8px),
+  radial-gradient(circle at 31% 68%,#ffd998 0 .8px,transparent 1.5px),
+  radial-gradient(circle at 84% 54%,#f8e3be 0 .9px,transparent 1.6px),
+  repeating-radial-gradient(circle at 50% 60%,transparent 0 28px,#d7a65c21 29px,transparent 30px 44px),
+  linear-gradient(180deg,#0f1e35 0%,#183052 58%,#0d182b 100%);
+ box-shadow:inset 0 12px 26px #040914b5;
+}
+.post-glow{
+ position:absolute;left:10%;right:10%;top:-12%;height:68%;border-radius:50%;
+ background:radial-gradient(ellipse at 50% 80%,#ffd992d9 0%,#f5b25b66 42%,transparent 76%);
+ opacity:0;pointer-events:none;z-index:1;
+}
+.owl-post[data-step=opening] .post-glow{
+ animation:post-bloom 2.1s .28s ease-out forwards;
+}
+@keyframes post-bloom{
+ 0%{opacity:0;transform:scale(.75)}
+ 38%{opacity:.95;transform:scale(1.12)}
+ 100%{opacity:.22;transform:scale(1.25) translateY(-18%)}
+}
+
+.post-fold,.post-base,.post-flap{position:absolute;inset:0;pointer-events:none}
+.post-fold:before,.post-base:before,.post-flap:before{
+ content:'';position:absolute;inset:0;
+ background-image:var(--grain),radial-gradient(ellipse at 50% 42%,transparent 48%,#7a512a2e 100%),var(--tint);
+}
+.post-fold{
+ z-index:2;
+ --tint:linear-gradient(62deg,#d6b98b 0%,#f6e6c3 64%,#fff4dc 100%);
+ filter:drop-shadow(2px -2px 4px #4a2a1252)
+}
+.post-fold:before{clip-path:polygon(0 0,55% 53%,0 100%)}
+.post-fold.right{transform:scaleX(-1);--tint:linear-gradient(28deg,#c9a878 0%,#f2e0bc 66%,#fbf0d6 100%)}
+.post-base{
+ z-index:2;
+ filter:drop-shadow(0 -2px 4px #4b2b1255);
+ --tint:linear-gradient(170deg,#fcf1d6 0%,#f1dbae 48%,#cfa979 100%)
+}
+.post-base:before{clip-path:polygon(0 100%,47% 43%,53% 43%,100% 100%)}
+/* Subtle gold hairline edging along base flap */
+.post-base:after{
+ content:'';position:absolute;inset:0;border-radius:4px;
+ box-shadow:inset 0 0 0 1px #8c60303b,inset 0 0 0 5px transparent,inset 0 0 0 6px #fff2d445;
+}
+
+.post-flap{
+ z-index:3;transform-origin:top center;transform-style:preserve-3d;
+ filter:drop-shadow(0 6px 8px #2b14088a);
+ --tint:linear-gradient(170deg,#fdf2d8 0%,#eed6a8 44%,#c59863 88%)
+}
+.post-flap:before{clip-path:polygon(0 0,100% 0,53.5% 54.5%,50% 57.5%,46.5% 54.5%)}
+.owl-post[data-step=opening] .post-flap{
+ animation:post-open 1.05s .22s cubic-bezier(.34,.04,.22,1) forwards;
+}
+@keyframes post-open{
+ 0%{transform:rotateX(0);filter:drop-shadow(0 6px 8px #2b14088a);z-index:3}
+ 48%{z-index:3;filter:drop-shadow(0 1px 4px #2b140855)}
+ 52%{z-index:0}
+ 100%{transform:rotateX(176deg);z-index:0;filter:drop-shadow(0 -2px 6px #07122466)}
+}
+
+/* --- ILLUMINATED PARCHMENT LETTER INSIDE THE ENVELOPE --- */
+.post-sheet{
+ position:absolute;left:50%;top:4%;width:92%;height:92%;
+ z-index:1;opacity:0;
+ transform:translate(-50%,10%) scale(.9) rotateX(-38deg);
+ transform-origin:50% 85%;
+ border-radius:3px;
+ background:
+  var(--grain),
+  radial-gradient(ellipse at 50% 35%,#fffaf0 0%,#f5e6c5 62%,#e2c794 100%);
+ box-shadow:0 18px 46px #060e1c9e,inset 0 0 26px #9e6e3633;
+ border:1px solid #c39a62;
+ padding:10px;
+ overflow:hidden;
+}
+.owl-post[data-step=opening] .post-sheet{
+ animation:post-unfold 1.85s .58s cubic-bezier(.22,.82,.26,1) forwards;
+}
+@keyframes post-unfold{
+ 0%{opacity:0;z-index:1;transform:translate(-50%,8%) scale(.88) rotateX(-40deg) rotateZ(0deg)}
+ 14%{opacity:1;z-index:1}
+ 46%{opacity:1;z-index:1;transform:translate(-50%,-78%) scale(1.01) rotateX(6deg) rotateZ(1.4deg)}
+ 50%{opacity:1;z-index:4;transform:translate(-50%,-80%) scale(1.02) rotateX(7deg) rotateZ(1.7deg)}
+ 84%{opacity:1;z-index:4;transform:translate(-50%,-18%) scale(1.1) rotateX(2deg) rotateZ(3.2deg)}
+ 100%{opacity:1;z-index:4;transform:translate(-50%,-14%) scale(1.12) rotateX(0deg) rotateZ(3.38deg)}
+}
+.post-sheet-inner{
+ height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ text-align:center;padding:8px 16px;
+ border:1.5px solid #1e4b3847;
+ outline:1px solid #b688464d;outline-offset:-4px;
+ position:relative;color:var(--ink-sepia);font-family:var(--letter-serif);
+}
+.post-sheet-crest{width:26px;height:26px;color:var(--emerald);margin-bottom:4px;opacity:.92}
+.post-sheet-crest svg{width:100%;height:100%;stroke:currentColor;stroke-width:1.8;fill:none}
+.post-sheet-eyebrow{
+ margin:0;font:600 8.5px/1.3 var(--letter-crest);letter-spacing:.22em;text-transform:uppercase;color:#1b4b38cc;
+}
+.post-sheet-title{
+ margin:4px 0 3px;font:400 clamp(17px,3.2vw,23px)/1.12 var(--letter-hand);color:var(--emerald);
+ letter-spacing:.015em;text-shadow:0 1px 0 #fff9e680;
+ max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.post-sheet-rule{
+ display:flex;align-items:center;gap:6px;width:58%;margin:3px 0 6px;color:#b68846;font-size:9px;
+}
+.post-sheet-rule:before,.post-sheet-rule:after{
+ content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#b6884699,transparent);
+}
+.post-sheet-body{
+ margin:0;font:400 clamp(12px,2.1vw,14px)/1.38 var(--letter-hand);color:#362518;max-width:92%;
+}
+.post-sheet-body em{font-style:italic;color:var(--emerald);font-weight:400}
+.owl-post .post-sheet-art{
+ width:80%;height:58px;margin-top:6px;color:#7a542d;opacity:.56;
+ stroke-dasharray:340;stroke-dashoffset:340;
+}
+.owl-post[data-step=opening] .post-sheet-art{
+ animation:post-draft 1.1s .92s ease-out forwards;
+}
+@keyframes post-draft{from{stroke-dashoffset:340}to{stroke-dashoffset:0}}
+
+/* --- CRIMSON HOGWARTS WAX SEAL --- */
+html[data-theme] .owl-post button.post-wax{
+ z-index:4;position:absolute;left:50%;top:53%;width:22%;aspect-ratio:1;
+ transform:translate(-50%,-50%);border:0;border-radius:50%;background:transparent;
+ opacity:1;padding:0;pointer-events:auto;cursor:pointer;
+ box-shadow:0 7px 14px #2a090ba8,0 0 0 0 #f6b66855;
+ transition:transform .25s ease,filter .25s ease;
+}
+html[data-theme] .owl-post[data-step=sealed] button.post-wax{
+ animation:post-wax-pulse 2.4s ease-in-out infinite;
+}
+html[data-theme] .owl-post[data-step=sealed] button.post-wax:hover{
+ transform:translate(-50%,-50%) scale(1.07);
+ filter:brightness(1.08);
+}
+@keyframes post-wax-pulse{
+ 0%,100%{box-shadow:0 8px 16px #2a090bb0,0 0 18px #e99a4a33,0 0 0 0 #f5be7055}
+ 50%{box-shadow:0 8px 18px #2a090bb8,0 0 28px #f5b36566,0 0 0 10px transparent}
+}
+html[data-theme] .owl-post .post-wax:focus:not(:focus-visible){outline:none}
+.post-wax span,.owl-post [data-seal]:before{
+ background:
+  radial-gradient(circle at 38% 32%,#e87b6d55 0%,transparent 34%),
+  radial-gradient(circle at 50% 50%,#a8262b 0%,#77141b 50%,#d9a25e 53%,#530d12 57%,transparent 59%),
+  conic-gradient(from 25deg,#4f0b10,#c9423d,#6c1118,#e58b77,#5e0f14,#b93632,#45090d);
+ border-radius:47% 53% 44% 56%/53% 45% 55% 47%;
+ box-shadow:inset 1px 2px 3px #f8c6a6b8,inset -2px -4px 6px #320609d9;
+}
+.post-wax span{position:absolute;inset:0;display:grid;place-items:center;transition:transform .68s cubic-bezier(.3,.9,.3,1),opacity .58s ease}
+.owl-post .post-wax svg{width:46%;height:46%;stroke:#f7d59c;stroke-width:1.65;fill:none;filter:drop-shadow(0 1px 1px #2f0609)}
+.post-wax span:before{content:'';position:absolute;inset:14%;border:1px solid #f4cc8e;border-radius:50%;box-shadow:inset 0 2px 4px #2a0508b8,0 1px 0 #ffdfad44}
+.post-wax span:first-child{clip-path:polygon(0 0,58% 0,45% 33%,56% 52%,41% 78%,48% 100%,0 100%)}
+.post-wax span+span{clip-path:polygon(57% 0,100% 0,100% 100%,47% 100%,40% 78%,55% 52%,44% 33%)}
+[data-step=opening] .post-wax span{transform:translate(-52%,42%) rotate(-38deg) scale(.86);opacity:0}
+[data-step=opening] .post-wax span+span{transform:translate(52%,38%) rotate(34deg) scale(.86);opacity:0}
+html[data-theme] .owl-post[data-step=opening] button.post-wax{box-shadow:none;pointer-events:none;animation:none}
+
+/* Golden wax-crack sparkle burst */
+.post-sparks{position:absolute;left:50%;top:53%;width:0;height:0;z-index:5;pointer-events:none}
+.post-sparks i{
+ position:absolute;left:0;top:0;width:var(--s);height:var(--s);border-radius:50%;
+ background:#ffe1a0;box-shadow:0 0 8px #ffb963;opacity:0;
+ transform:rotate(var(--a)) translateX(0) scale(0);
+}
+.owl-post[data-step=opening] .post-sparks i{
+ animation:post-spark .75s .04s cubic-bezier(.15,.8,.25,1) forwards;
+}
+@keyframes post-spark{
+ 0%{opacity:0;transform:rotate(var(--a)) translateX(6px) scale(.4)}
+ 25%{opacity:1;transform:rotate(var(--a)) translateX(calc(var(--d) * .55)) scale(1.25)}
+ 100%{opacity:0;transform:rotate(var(--a)) translateX(var(--d)) scale(.2)}
+}
+
+/* Subtle invitation whisper under the sealed envelope */
+.post-seal-hint{
+ position:absolute;left:50%;top:calc(100% + 22px);transform:translateX(-50%);
+ margin:0;white-space:nowrap;font:italic 17px/1.2 var(--letter-hand);
+ letter-spacing:.035em;color:#f5deb4;text-shadow:0 2px 10px #060e1f;
+ opacity:0;pointer-events:none;transition:opacity .45s ease;
+}
+.owl-post[data-step=sealed] .post-seal-hint{opacity:.9;animation:post-hint-float 3s ease-in-out infinite}
+@keyframes post-hint-float{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-4px)}}
+
+/* Delicate celestial astrolabe ring framing the sealed letter */
+.post-orbit{
+ position:absolute;width:min(545px,92vw,84vh);aspect-ratio:1;
+ border:1px solid #f5c3845e;border-radius:50%;opacity:0;transition:opacity .8s;pointer-events:none
+}
+.post-orbit:before,.post-orbit:after{
+ content:'';position:absolute;inset:3.5%;border:1px dashed #e9c58e61;border-radius:50%
+}
+.post-orbit:after{inset:19% -2.5%;transform:rotate(-32deg);border-style:solid;border-color:#e9c58e40}
+:is([data-step=sealed],[data-step=opening]) .post-orbit{opacity:.85}
+.owl-post[data-step=ready] :is(.post-envelope,.post-orbit,.post-skip,canvas){display:none}
+
+html[data-theme] .owl-post :is(.post-skip,.post-close){
+ position:absolute;z-index:6;border:1px solid #e7c99a5e;color:#f7ead0;
+ background:#102034d9;border-radius:9px;min-width:42px;backdrop-filter:blur(6px)
+}
+.owl-post .post-close{right:18px;top:16px;font-size:22px!important}
+.post-skip{bottom:22px;left:50%;transform:translateX(-50%);padding:8px 20px}
+
+/* --- OPENED INVITATION: HEIRLOOM HOGWARTS-INSPIRED PARCHMENT LETTER --- */
+html[data-theme] .owl-post .p-notification-panel,
+html[data-theme] .owl-post .p-notification-panel.p-collaboration{
+ position:relative;inset:auto!important;width:min(520px,93vw)!important;
+ max-height:calc(100dvh - 110px)!important;max-width:none;margin:auto;
+ overflow-y:auto;overflow-x:hidden;
+ --p-text:var(--ink-sepia);--p-muted:var(--ink-muted);--p-line:#b88e5652;--p-accent:var(--emerald);
+ color:var(--ink-sepia);
+ font-family:var(--letter-serif);
+ background-image:
+  var(--grain),
+  radial-gradient(ellipse at 50% 18%,#fffbf1 0%,#f6ebd0 55%,#e8d3a8 88%,#d8ba84 100%);
+ background-color:#f5e9cc;
+ backdrop-filter:none;
+ border:1.5px solid #9d713c;
+ border-radius:6px;
+ padding:clamp(28px,5vw,44px) clamp(24px,5vw,42px) clamp(22px,4vw,30px);
+ box-shadow:
+  0 0 0 1px #f8ecd244,
+  inset 0 0 0 7px transparent,
+  inset 0 0 0 8px #b6884666,
+  inset 0 0 38px #8f602833,
+  0 28px 80px #040a169c;
+ animation:post-letter-arrive .55s cubic-bezier(.22,.82,.26,1);
+}
+@keyframes post-letter-arrive{
+ from{opacity:0;transform:translateY(14px) scale(.97)}
+ to{opacity:1;transform:none}
+}
+/* Delicate emerald-and-gold inner parchment border */
+.owl-post .p-notification-panel:before{
+ content:'';position:absolute;inset:12px;pointer-events:none;
+ border:1px solid #18423236;border-radius:3px;
+}
+.owl-post .p-notification-panel[hidden]{display:none!important}
+
+/* Heading in classic emerald Hogwarts calligraphy ink */
+.owl-post .p-notification-panel h2{
+ font:400 clamp(32px,5.2vw,40px)/1.08 var(--letter-hand);
+ letter-spacing:.025em;text-align:center;color:var(--emerald);
+ text-shadow:0 1px 0 #fff9e699;
+ margin:0 0 18px;padding-bottom:14px;
+ border-bottom:1px solid #b6884655;
+ position:relative;
+}
+.owl-post .p-notification-panel h2:before{
+ content:'✦';display:block;color:var(--gold-line);font-size:18px;margin-bottom:4px;
+}
+.owl-post .p-notification-panel h2:after{
+ content:'FORMA3D · STUDIO DISPATCH';display:block;
+ font:600 9.5px/1.2 var(--letter-crest);
+ letter-spacing:.26em;color:#1b4b38bb;margin-top:9px;
+}
+
+/* Invitation row styled as formal letterhead content */
+html[data-theme] .owl-post .p-invitation-row{
+ border-top:0;padding:18px 2px 14px;gap:16px;align-items:flex-start;flex-wrap:wrap;
+ background:transparent;
+}
+html[data-theme] .owl-post .p-invitation-row+.p-invitation-row{
+ border-top:1px dashed #9e733c4d;margin-top:8px;padding-top:20px;
+}
+/* Inviter avatar transformed into a miniature crimson wax medallion */
+html[data-theme] .owl-post .p-invitation-row .p-avatar{
+ background:radial-gradient(circle at 38% 30%,#c8423c 0%,#861920 55%,#520d12 100%)!important;
+ color:#fde5b8!important;
+ font:italic 600 18px Georgia,serif;
+ width:46px;height:46px;flex:none;
+ border:2px solid #d9a760!important;
+ box-shadow:inset 0 1px 2px #ffd8be80,0 3px 8px #3c180f44;
+}
+html[data-theme] .owl-post .p-invitation-from{
+ color:#5a4128!important;font:italic 16.5px/1.35 var(--letter-hand);margin:0 0 4px;
+}
+html[data-theme] .owl-post .p-invitation-copy strong{
+ color:var(--emerald-deep)!important;
+ font:400 clamp(26px,4.2vw,31px)/1.15 var(--letter-hand);
+ text-shadow:0 1px 0 #fff8e277;
+ margin:2px 0 10px;display:block;letter-spacing:.01em;
+}
+html[data-theme] .owl-post .p-invitation-copy small{
+ color:var(--ink-muted)!important;font:14.5px/1.5 var(--letter-serif);display:block;
+}
+html[data-theme] .owl-post .p-invitation-role{
+ display:inline-block;padding:2px 10px;border-radius:999px;
+ background:#18423217;border:1px solid #18423255;
+ color:var(--emerald);font:600 9.5px/1.4 var(--letter-crest);
+ letter-spacing:.14em;text-transform:uppercase;vertical-align:middle;margin-right:4px;
+}
+
+/* Tactile emerald-velvet Accept & sepia-vellum Decline actions */
+html[data-theme] .owl-post .p-invitation-actions{
+ margin:16px 0 0;flex-basis:100%;display:flex;gap:12px;
+}
+.owl-post .p-invitation-actions button{
+ flex:1;padding:11px 18px;border-radius:5px;
+ font:400 17px/1.15 var(--letter-hand);letter-spacing:.035em;
+ cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease;
+}
+html[data-theme] .owl-post .p-invitation-actions .p-primary{
+ background:linear-gradient(180deg,#1f5641 0%,#153d2e 100%)!important;
+ color:#fbf0d9!important;
+ border:1px solid #9d7738!important;
+ box-shadow:0 4px 12px #102a1f47,inset 0 1px 0 #ffffff24;
+}
+html[data-theme] .owl-post .p-invitation-actions .p-primary:hover{
+ background:linear-gradient(180deg,#25634b 0%,#194735 100%)!important;
+ color:#fff8ea!important;transform:translateY(-1px);
+ box-shadow:0 6px 16px #102a1f59,inset 0 1px 0 #ffe6b233;
+}
+html[data-theme] .owl-post .p-invitation-actions .p-secondary{
+ background:#efe0be99!important;
+ color:var(--ink-sepia)!important;
+ border:1px solid #9a74417a!important;
+}
+html[data-theme] .owl-post .p-invitation-actions .p-secondary:hover{
+ background:#e6d0a2!important;transform:translateY(-1px);
+}
+
+/* Empty & accepted states */
+html[data-theme] .owl-post .p-inbox-empty{
+ color:var(--ink-muted);text-align:center;padding:18px 8px 12px;
+}
+html[data-theme] .owl-post .p-inbox-empty strong{color:var(--emerald);font:400 24px var(--letter-hand)}
+html[data-theme] .owl-post .p-inbox-empty span{
+ display:inline-grid;place-items:center;width:42px;height:42px;margin-bottom:8px;
+ border-radius:50%;border:1px solid #18423244;color:var(--emerald);background:#18423212;font-size:18px;
+}
+.owl-post .p-notification-panel [data-seal]{
+ display:flex;gap:14px;align-items:center;margin:14px 0 8px;
+ color:var(--emerald-deep);font:italic 17px/1.45 var(--letter-hand);
+}
+.owl-post .p-notification-panel [data-seal]:before{
+ flex:none;width:58px;height:58px;font:italic 29px var(--letter-hand);color:#ffe6ba;
+ animation:post-stamp .65s cubic-bezier(.2,1.25,.35,1);
+}
+@keyframes post-stamp{
+ from{opacity:0;transform:scale(1.45) rotate(-14deg)}
+ to{opacity:1;transform:none}
+}
+
+/* Enchanted brass-rimmed 3D scene preview inset */
+.owl-post .post-viewer{
+ position:relative;height:200px;overflow:hidden;border-radius:5px;margin-block:14px;
+ border:1.5px solid #9e733a;
+ background:#102036;
+ box-shadow:inset 0 0 0 1px #f3d29b33,0 6px 18px #33200f38;
+}
+.owl-post .post-viewer canvas{display:block;width:100%;height:100%}
+.owl-post .post-viewer+button{margin-top:8px}
+
+/* Quiet sepia footer controls */
+.owl-post [data-inbox-refresh]{margin-top:12px}
+.owl-post [data-inbox-refresh]+button{margin-left:14px}
+html[data-theme] .owl-post .p-notification-panel>[data-inbox-refresh],
+html[data-theme] .owl-post .p-notification-panel>button:last-child{
+ border:0;color:#6c5136!important;background:transparent!important;
+ font:italic 15px var(--letter-hand);padding:7px 4px;
+ text-decoration:underline;text-underline-offset:3px;text-decoration-color:#9e733c66;
+ cursor:pointer;
+}
+html[data-theme] .owl-post .p-notification-panel>[data-inbox-refresh]:hover,
+html[data-theme] .owl-post .p-notification-panel>button:last-child:hover{
+ color:var(--emerald)!important;text-decoration-color:var(--emerald);
+}
+.owl-post .p-notification-panel:has([data-seal]) .p-inbox-empty{display:none}
+html[data-theme] .owl-post .p-notification-panel>[data-inbox-status]{
+ color:var(--ink-sepia);font:italic 16px/1.45 var(--letter-hand);margin:10px 0 4px;
+}
+html[data-theme] .owl-post .post-wax span{display:grid;place-items:center}
+
+/* Beacon ring around the bell badge during owl flight */
+.owl-post[data-step=flight]:before{
+ content:'';position:absolute;top:var(--pin-y);left:var(--pin-x);width:32px;height:32px;border-radius:50%;
+ border:1px solid #ffc084;box-shadow:0 0 15px #f2a45a88,inset 0 0 9px #f2a45a55;
+ animation:post-ring 2.9s both;pointer-events:none
+}
+@keyframes post-ring{
+ 0%{opacity:0;transform:translate(-50%,-50%) scale(.65)}
+ 22%,77%{opacity:1;transform:translate(-50%,-50%)}
+ 100%{opacity:0;transform:translate(-50%,-50%) scale(1.35)}
+}
+
+@media(max-width:640px){
+ .owl-post:not([data-step=ready]) .post-close{top:auto;bottom:22px}
+ .post-seal-hint{top:calc(100% + 16px);font-size:13px}
+ html[data-theme] .owl-post .p-notification-panel,
+ html[data-theme] .owl-post .p-notification-panel.p-collaboration{
+  padding:24px 18px 18px;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .owl-post .p-notification-panel,
+ .owl-post[data-step=sealed] button.post-wax,
+ .owl-post[data-step=sealed] .post-seal-hint{animation:none!important}
+}

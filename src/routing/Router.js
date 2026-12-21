@@ -1,3 +1,5 @@
+import {commands} from '../components/Incantations.js';
+import { mountStudio } from '../components/Studio.js';
 import { safeRedirect, authErrorMessage } from '../services/AuthService.js';
 import { skeleton, toast } from '../components/UI.js';
 import { mountPageMotion } from '../components/PageMotion.js';
@@ -154,8 +156,10 @@ export class Router {
       const cleanup = await page.mount({ root: this.root, router: this, services: this.services, params: match.params, signal, user, url: new URL(location.href) });
       if (signal.aborted || version !== this.version) { cleanup?.(); return; }
       this.cleanup = cleanup;
+      mountStudio(this.root,match.path,signal);
+      if(mode==='editor-route')commands(this.root,signal);
       this.services.companion?.enter(this.root, match.path, signal);
-      if(protectedPage&&mode!=='editor-route')mountNotificationBell({root:this.root,service:this.services.collaboration,signal});
+      if(protectedPage&&mode!=='editor-route')mountNotificationBell({root:this.root,user,services:this.services,service:this.services.collaboration,signal});
       if(mode!=='editor-route')mountPageMotion(this.root,signal);
       if(authPage&&this.services.auth)this.checkAuthPage(signal,version);
       const heading = this.root.querySelector('h1');
