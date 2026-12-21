@@ -1,6 +1,6 @@
 """Use the Phase CQ worker protocol with a fixed trusted kernel, never model code."""
 from pathlib import Path
-import json,base64,time
+import json,base64,time,os
 import subprocess,threading,uuid
 
 ROOT=Path(__file__).resolve().parent
@@ -9,14 +9,24 @@ def source(*names):
     return '\n'.join((ROOT/(n+'.py')).read_text(encoding='utf-8-sig') for n in names)
 def invoke(folder,job):
     mode=job['mode']
+    if mode=='generate':
+        script=source('openrouter_worker')
+    elif mode=='measure':
+        script=source('tools','openrouter_checks','inspection')
+    elif mode=='topology':
+        script=(ROOT.parent/'research_cadquery/topology_worker.py').read_text(encoding='utf-8-sig')
+    else:
+        script=source('tools','kernel','inspection')
     name='cq-'+uuid.uuid4().hex
     cmd=['docker','run','--rm','-i','--pull=never','--name',name,'--network=none','--read-only',
          '--user=65534:65534','--cap-drop=ALL','--security-opt=no-new-privileges','--pids-limit=48',
          '--memory=1500m','--memory-swap=1500m','--cpus=2','--ulimit','fsize=6291456:6291456',
          '--tmpfs','/tmp:rw,nosuid,nodev,noexec,size=96m,mode=1777','--workdir=/tmp',
          '-e','HOME=/tmp','-e','OPENBLAS_NUM_THREADS=1','-e','OMP_NUM_THREADS=1',
-         IMAGE,'python','-IB','-c',(ROOT.parent/'research_cadquery/topology_worker.py').read_text(encoding='utf-8-sig') if mode=='topology' else source('tools','kernel','inspection')]
-    p=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+         IMAGE,'env','-i','HOME=/tmp','PATH=/usr/local/bin:/usr/bin:/bin',
+         'OPENBLAS_NUM_THREADS=1','OMP_NUM_THREADS=1','python','-IB','-c',script]
+    env={k:v for k,v in os.environ.items() if k.upper() in ('PATH','SYSTEMROOT','USERPROFILE','HOME','TEMP','TMP','LOCALAPPDATA','APPDATA')}
+    p=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=env)
     buf=bytearray()
     def stream():
         while chunk:=p.stdout.read(65536):
@@ -26,15 +36,21 @@ def invoke(folder,job):
                 break
     reader=threading.Thread(target=stream)
     reader.start()
+    data=json.dumps(job).encode()
+    def send():
+        try:
+            with p.stdin:p.stdin.write(data)
+        except BrokenPipeError:pass
+    writer=threading.Thread(target=send)
+    writer.start()
     try:
-        p.stdin.write(json.dumps(job).encode())
-        p.stdin.close()
         p.wait(timeout=60)
     except (subprocess.TimeoutExpired,BrokenPipeError):
         p.kill()
     finally:
         if p.wait()!=0:
-            subprocess.run(['docker','kill',name],capture_output=True,timeout=15)
+            subprocess.run(['docker','kill',name],capture_output=True,timeout=15,env=env)
+        writer.join()
         reader.join()
         p.stdout.close()
         p.stdin.close()
@@ -42,6 +58,7 @@ def invoke(folder,job):
     (folder/(mode+'.log')).write_bytes((log if sep else bytes(buf))[:64000])
     if p.returncode or not sep:return dict(error='worker failure '+str(p.returncode))
     result=json.loads(payload)
+    if mode=='generate':return result
     for k in ['stl','step','png']:
         if k in result:
             raw=base64.b64decode(result.pop(k),validate=True)
@@ -63,4 +80,3 @@ def export(folder,job):
     out['execution_seconds']=time.perf_counter()-start
     save(folder,'inspection.json',out)
     return out
-

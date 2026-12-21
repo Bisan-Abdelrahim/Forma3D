@@ -63,3 +63,4 @@ __pycache__/
 /research_cadquery/**/*.stl
 /research_cadquery/**/*.step
 /research_cadquery/**/*.png
+/design_ai/openrouter_runs/
