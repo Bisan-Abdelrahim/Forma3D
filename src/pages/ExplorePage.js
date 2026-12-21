@@ -1,3 +1,4 @@
+import {sky} from '../components/Sky.js';
 import {shell,emptyState,avatar,escapeHTML} from '../components/Shell.js';
 import {publicProjectCard,publicProjectSearchRow,publicPersonCard} from '../components/PublicCards.js';
 import {authErrorMessage} from '../services/AuthService.js';
@@ -6,6 +7,13 @@ export async function mountExplore({root,services,user,signal}){
  root.innerHTML=shell(`<section class="p-explore p-explore-feed"><header class="p-explore-heading"><p class="p-eyebrow">MADE TO BE DISCOVERED</p><h1>Explore</h1><p class="p-subtle">New perspectives. Your next inspiration.</p></header><form class="p-explore-search" role="search"><label class="p-explore-field"><span class="p-sr-only">Search Forma3D</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" name="search" aria-label="Search Forma3D" maxlength="150" placeholder="Search public projects…" autocomplete="off" spellcheck="false"><button type="button" data-clear-search aria-label="Clear search" hidden>×</button></label></form><div class="p-explore-tabs" role="group" aria-label="Explore sections"><button type="button" data-explore-kind="discover" aria-pressed="true">Discover</button><button type="button" data-explore-kind="following" aria-pressed="false">Following</button><button type="button" data-explore-kind="people" aria-pressed="false">People</button></div><div class="p-discovery-layout"><div><p data-explore-status role="status" aria-live="polite"></p><section class="p-search-results" data-explore-results aria-label="Search results"></section><div class="p-public-pagination" data-pagination hidden><button class="p-button p-secondary" data-prev disabled>Previous</button><button class="p-button p-secondary" data-next disabled>Next</button></div></div><aside class="p-suggestions"><h2>Suggested creators</h2><p class="p-subtle">Fresh work. New connections.</p><div data-suggestions></div><p data-suggestions-status role="status"></p></aside></div></section>`,'explore',user);
  const form=root.querySelector('form'),input=form.elements.search,results=root.querySelector('[data-explore-results]'),status=root.querySelector('[data-explore-status]');
  const clear=root.querySelector('[data-clear-search]'),pagination=root.querySelector('[data-pagination]'),prev=root.querySelector('[data-prev]'),next=root.querySelector('[data-next]');
+ let stars=false;
+ const toggle=root.ownerDocument?.createElement('button');
+ if(toggle){
+ toggle.textContent='Sky view';toggle.type='button';
+ root.querySelector('.p-explore-tabs').append(toggle);
+ toggle.onclick=()=>{stars=!stars;toggle.textContent=stars?'Grid view':'Sky view';load()};
+ }
  let kind='discover',offset=0,version=0,timer;
  const idle=()=>{results.className='p-search-results';results.innerHTML='<div class="p-search-idle"><span aria-hidden="true">⌕</span><h2>Find your creative circle.</h2><p>Start typing a username or full name.</p></div>';status.textContent='';results.setAttribute('aria-busy','false');pagination.hidden=true;prev.disabled=next.disabled=true;};
  const load=async()=>{
@@ -21,6 +29,7 @@ export async function mountExplore({root,services,user,signal}){
    const shown=rows.slice(0,24),grid=category!=='people'&&!query;
    results.className=grid?'p-project-grid p-feed-grid':'p-search-results';
    results.innerHTML=shown.map(category==='people'?publicPersonCard:grid?publicProjectCard:publicProjectSearchRow).join('')||emptyState(category==='following'?'Your creative circle starts here.':'No matches yet.',category==='following'?'Follow creators to see their public projects here.':'Try a different name or check back for new public projects.',category==='following'?'<button class="p-button p-secondary" data-discover>Browse Discover</button>':'');
+   if(stars&&category!=='people'&&shown.length)sky(results,shown,category==='following');
    const resultName=category==='people'?(shown.length===1?'person':'people'):(shown.length===1?'project':'projects');
    status.textContent=query&&shown.length?`${shown.length}${rows.length>24?'+':''} ${resultName} found`:'';
    results.setAttribute('aria-busy','false');pagination.hidden=offset===0&&rows.length<25;prev.disabled=offset===0;next.disabled=rows.length<25;
@@ -30,7 +39,7 @@ export async function mountExplore({root,services,user,signal}){
  input.addEventListener('input',search,{signal});
  form.addEventListener('submit',event=>{event.preventDefault();clearTimeout(timer);offset=0;load();},{signal});
  clear.addEventListener('click',()=>{input.value='';search();input.focus();},{signal});
- const switchTab=category=>{if(kind===category)return;kind=category;for(const item of root.querySelectorAll('[data-explore-kind]'))item.setAttribute('aria-pressed',String(item.dataset.exploreKind===kind));input.placeholder=kind==='people'?'Search usernames or full names…':'Search public projects…';search();};
+ const switchTab=category=>{if(kind===category)return;kind=category;if(toggle)toggle.hidden=kind==='people';for(const item of root.querySelectorAll('[data-explore-kind]'))item.setAttribute('aria-pressed',String(item.dataset.exploreKind===kind));input.placeholder=kind==='people'?'Search usernames or full names…':'Search public projects…';search();};
  for(const tab of root.querySelectorAll('[data-explore-kind]'))tab.addEventListener('click',()=>switchTab(tab.dataset.exploreKind),{signal});
  results.addEventListener('click',event=>{if(event.target.closest('[data-discover]')){input.value='';switchTab('discover');}},{signal});
  for(const[button,step]of[[prev,-24],[next,24]])button.addEventListener('click',()=>{clearTimeout(timer);offset=Math.max(0,offset+step);load();},{signal});

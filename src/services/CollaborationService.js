@@ -1,4 +1,12 @@
 import {getSupabaseClient} from './supabaseClient.js';
+export function invitationError(error,origin=globalThis.location?.origin){
+  const local=/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  if(local&&origin!=='http://localhost:5173'&&(!error.context||error.context.status===403)){
+    return 'Open http://localhost:5173/dashboard and sign in there to use invitations. Refresh the invitation list before sending again.';
+  }
+  if(error.context?.status===401)return 'Sign in again with a verified account to invite collaborators.';
+  return 'Invitation service unavailable. Refresh invitations before retrying.';
+}
 export function normalizeInvitationEmail(value) {
   const email=typeof value==='string'?value.trim().toLowerCase():'';
   if(email.length>255||!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email))throw new Error('Enter a valid email address.');
@@ -12,11 +20,16 @@ export class CollaborationService {
   async edge(body){
     await this.auth.requireUser();
     const {data,error}=await this.provider().functions.invoke('send-project-invitation',{body});
-    if(error){let message;try{message=(await error.context?.json())?.error;}catch{}throw new Error(message||'The request could not be completed. Refresh invitations before retrying.');}
+    if(error){
+      let message;
+      try{message=(await error.context?.json())?.error;}catch{}
+      throw new Error(message||invitationError(error));
+    }
     return data;
   }
   async search(projectId,query){
-    query=query.trim();if(query.length<3||query.length>255)throw new Error('Enter a username or email (3–255 characters).');
+    query=query.trim().replace(/^@(?=[^@]+$)/,'');
+    if(query.length<3||query.length>255)throw new Error('Enter a username or email (3–255 characters).');
     const data=await this.edge({action:'search',projectId,query});
     if(!Array.isArray(data?.users))throw new Error('User search is unavailable.');return data.users;
   }

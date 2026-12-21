@@ -90,11 +90,12 @@ def execute(job,out):
     out['step_valid']=len(loaded)==len(parts) and all(s.isValid() for s in loaded) and math.isclose(sum(s.Volume() for s in loaded),result.Volume(),rel_tol=1e-5)
     if not out['step_valid']:out['issues'].append('STEP roundtrip')
     out['step']=encode('model.step')
+    if job.get('mode')=='measure':
+        out['checks']=functional(job['case'],parts,out)
+        out['issues'].extend(k for k,v in out['checks'].items() if not v)
 if __name__=='__main__':
     assert os.getuid()==65534 and Path('/.dockerenv').exists() and set(os.listdir('/sys/class/net'))<={'lo'}
     out={'issues':[]}
     try:execute(json.load(sys.stdin),out)
     except Exception as e:out['issues'].append(type(e).__name__+': '+str(e)[:500])
     print('\nRESULT='+json.dumps(out,allow_nan=False))
-
-

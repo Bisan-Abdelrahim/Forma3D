@@ -12,6 +12,7 @@ export class Companion {
     this.renderer = new FormiRenderer(this.view.art);
     this.motion = matchMedia('(prefers-reduced-motion: reduce)');
     this.motion.addEventListener('change', this.applyMotion);
+    window.addEventListener("forma-theme",this.applyMotion);
     this.applyMotion();
     this.controller = new FormiController(id => {
       this.view.root.dataset.state = id;
@@ -22,9 +23,10 @@ export class Companion {
   get tipsEnabled() { return this.view.preferences.tips; }
 
   applyMotion = () => {
-    this.view.still.checked = this.motion.matches || this.view.preferences.still;
+    this.view.still.checked = this.motion.matches || document.documentElement.dataset.motion==='reduce' || this.view.preferences.still;
     this.view.still.disabled = this.motion.matches;
     this.renderer.setReduced(this.view.still.checked);
+    if (this.controller) this.renderer.setVisible(document.documentElement.dataset.companion!=='hide' && this.view.expanded && !this.view.root.hidden);
   };
 
   enter(root, path, signal) {
@@ -33,6 +35,10 @@ export class Companion {
     this.view.show(page, this.editor?.ui.viewport);
     signal.addEventListener('abort', () => this.leave(), { once: true });
 
+    root.addEventListener('collaboration-accepted',()=>this.react('happy'),{signal});
+    root.addEventListener('toggle',event=>{
+      if(event.target.matches?.('[data-notification-bell][open]'))this.react('curious');
+    },{signal,capture:true});
     if (auth) this.bindForm(auth, signal);
     if (page === 'home') {
       const hero = root.querySelector('.p-hero');
@@ -40,7 +46,7 @@ export class Companion {
         hero.append(this.view.root);
         if (!location.hash && !this.view.preferences.positions.home) {
           this.react('wave');
-          this.view.message({ welcome: true });
+          // The avatar opens guidance on demand.
         }
         window.addEventListener('scroll', this.view.followWelcome, { passive: true, signal });
       }
@@ -244,12 +250,12 @@ export class Companion {
     const guide = this.editor?.ui.guide;
     switch (action) {
       case 'visibility':
-        this.renderer.setVisible(this.view.expanded && !this.view.root.hidden);
+        this.renderer.setVisible(document.documentElement.dataset.companion!=='hide' && this.view.expanded && !this.view.root.hidden);
         guide?.position();
         break;
       case 'welcome':
         this.react('wave');
-        this.view.message({ welcome: true });
+        // The avatar opens guidance on demand.
         this.view.note.scrollIntoView({ block: 'nearest' });
         this.view.intro.querySelector('a').focus({ preventScroll: true });
         break;
@@ -276,6 +282,7 @@ export class Companion {
   };
 
   dispose() {
+    window.removeEventListener("forma-theme",this.applyMotion);
     this.leave();
     this.motion.removeEventListener('change', this.applyMotion);
     this.controller.dispose();
