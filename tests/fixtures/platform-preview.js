@@ -1,5 +1,6 @@
 // Browser QA only. Never imported by main.js; no real credentials or SDK requests.
 import '../../src/style.css';
+import '../../src/styles/theme.css';
 import '../../src/styles/platform.css';
 import '../../src/styles/appearance.css';
 import {Router} from '../../src/routing/Router.js';

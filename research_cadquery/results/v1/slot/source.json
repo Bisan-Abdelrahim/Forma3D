@@ -1,0 +1,28 @@
+{
+  "name": "Guide block",
+  "source": "",
+  "parameters": [
+    {
+      "id": "length",
+      "name": "Length",
+      "type": "number",
+      "value": 48,
+      "unit": "mm",
+      "min": 48,
+      "max": 60
+    },
+    {
+      "id": "include_cut",
+      "name": "Include cut",
+      "type": "boolean",
+      "value": true
+    }
+  ],
+  "components": [
+    {
+      "id": "guide_block",
+      "name": "Guide block",
+      "source": "difference() {\n  union() {\ndifference(){cube([readme_length,24,12]);translate([0,0,-1])cube([readme_length,24,13]);}\n  }\n  if ($forma_include_cut) {\ntranslate([0,12,-1])cube([readme_length,8,5]);\n  }\n}"
+    }
+  ]
+}

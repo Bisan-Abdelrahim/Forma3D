@@ -1,0 +1,44 @@
+{
+  "v1": {
+    "extracted": 9,
+    "executed": 9,
+    "geometry": 9,
+    "size": 4,
+    "volume_ok": 3,
+    "features": 2,
+    "full": 2,
+    "hit_token_limit": 0,
+    "manifest": 3,
+    "seconds": 39.09137550002197,
+    "allocated": 2966376448,
+    "reserved": 3110076416
+  },
+  "v2": {
+    "extracted": 7,
+    "executed": 6,
+    "geometry": 4,
+    "size": 3,
+    "volume_ok": 2,
+    "features": 2,
+    "full": 2,
+    "hit_token_limit": 3,
+    "manifest": 7,
+    "seconds": 33.22158075001789,
+    "allocated": 3024020480,
+    "reserved": 3183476736
+  },
+  "cq": {
+    "extracted": 10,
+    "executed": 9,
+    "geometry": 8,
+    "size": 0,
+    "volume_ok": 0,
+    "features": 0,
+    "full": 0,
+    "hit_token_limit": 0,
+    "step_valid": 8,
+    "seconds": 15.823562150006182,
+    "allocated": 2140523008,
+    "reserved": 2172649472
+  }
+}

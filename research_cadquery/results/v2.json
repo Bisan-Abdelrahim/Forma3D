@@ -1,0 +1,602 @@
+[
+  {
+    "sample_id": "plate",
+    "text": "{\"name\":\"Corner counterseat plate\",\"source\":\"\",\"parameters\":[{\"id\":\"thickness\",\"name\":\"Thickness\",\"type\":\"number\",\"value\":5,\"unit\":\"mm\",\"min\":5,\"max\":8},{\"id\":\"include_feature\",\"name\":\"Include functional cutout\",\"type\":\"boolean\",\"value\":false}],\"components\":[{\"id\":\"corner_counterseat\",\"name\":\"Corner counterseat plate\",\"source\":\"n=$forma_thickness;\\ndifference(){cube([60,40,n]);for(x=[8,52])for(y=[8,32])translate([x,y,-1])cylinder(d=6,h=n+2,$fn=36);}if ($forma_include_feature) {\\ntranslate([24,24,-1])cylinder(d=12,h=n+2,$fn=48);\\n}\"}]}",
+    "input_tokens": 290,
+    "output_tokens": 172,
+    "generation_seconds": 28.547770000062883,
+    "cuda_peak_allocated_bytes": 2933538816,
+    "cuda_peak_reserved_bytes": 3068133376,
+    "hit_token_limit": false,
+    "manifest": true,
+    "extracted": true,
+    "parameters": [
+      {
+        "id": "thickness",
+        "name": "Thickness",
+        "type": "number",
+        "value": 5,
+        "unit": "mm",
+        "min": 5,
+        "max": 8
+      },
+      {
+        "id": "include_feature",
+        "name": "Include functional cutout",
+        "type": "boolean",
+        "value": false
+      }
+    ],
+    "executed": true,
+    "geometry": true,
+    "dimensions": [
+      60.0,
+      40.0,
+      5.0
+    ],
+    "volume": 11437.379349273964,
+    "bodies": 1,
+    "triangles": 604,
+    "misses": {
+      "material": [],
+      "void": []
+    },
+    "size": true,
+    "volume_ok": true,
+    "features": true,
+    "full": true
+  },
+  {
+    "sample_id": "sleeve",
+    "text": "{\"name\":\"Cylinder sleeve\",\"source\":\"\",\"parameters\":[{\"id\":\"height\",\"name\":\"Height\",\"type\":\"number\",\"value\":40,\"unit\":\"mm\",\"min\":40,\"max\":55}],\"components\":[{\"id\":\"cylinder_sleeve\",\"name\":\"cylinder sleeve\",\"source\":\"difference() {\\n  union() {\\ndifference(){cylinder(d=30,h=$forma_height);cylinder(d=20,h=$forma_height,$fn=72);}\\n  }\\n}\"}]}",
+    "input_tokens": 279,
+    "output_tokens": 108,
+    "generation_seconds": 15.239003900089301,
+    "cuda_peak_allocated_bytes": 2931446784,
+    "cuda_peak_reserved_bytes": 3068133376,
+    "hit_token_limit": false,
+    "manifest": true,
+    "extracted": true,
+    "parameters": [
+      {
+        "id": "height",
+        "name": "Height",
+        "type": "number",
+        "value": 40,
+        "unit": "mm",
+        "min": 40,
+        "max": 55
+      }
+    ],
+    "executed": true,
+    "geometry": true,
+    "dimensions": [
+      30.0,
+      29.835599899291992,
+      40.0
+    ],
+    "volume": 15517.665697258215,
+    "bodies": 1,
+    "triangles": 408,
+    "misses": {
+      "material": [],
+      "void": []
+    },
+    "size": true,
+    "volume_ok": true,
+    "features": true,
+    "full": true
+  },
+  {
+    "sample_id": "shaft",
+    "text": "{\"name\":\"Stepped shaft\",\"source\":\"\",\"parameters\":[{\"id\":\"height\",\"name\":\"Height\",\"type\":\"number\",\"value\":40,\"unit\":\"mm\",\"min\":40,\"max\":54}],\"components\":[{\"id\":\"stepped_shaft\",\"name\":\"stepped shaft\",\"source\":\"n=$forma_height;\\ndifference(){union(){cylinder(d=32,h=12,$fn=72);cylinder(d=18,h=n,$fn=72);}\"}]}",
+    "input_tokens": 284,
+    "output_tokens": 103,
+    "generation_seconds": 15.608789000078104,
+    "cuda_peak_allocated_bytes": 2932390400,
+    "cuda_peak_reserved_bytes": 3068133376,
+    "hit_token_limit": false,
+    "manifest": true,
+    "extracted": true,
+    "parameters": [
+      {
+        "id": "height",
+        "name": "Height",
+        "type": "number",
+        "value": 40,
+        "unit": "mm",
+        "min": 40,
+        "max": 54
+      }
+    ],
+    "error": "ValueError OpenSCAD failed",
+    "geometry": false,
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false
+  },
+  {
+    "sample_id": "bracket",
+    "text": "{\"name\":\"L bracket raised rear\",\"source\":\"module make_bracket() {\\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\\n}\\n\\nmodule make_bracket() {\\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\\n}\\n\\nmodule make_bracket() {\\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\\n}\\n\\nmodule make_bracket() {\\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\\n}\\n\\nmodule make_bracket() {\\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\\n}\\n\\nmodule make_bracket() {\\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\\n}\\n\\nmodule make_bracket() {\\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\\n}\\n\\nmodule make_bracket() {\\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\\n}\\n\\nmodule make_bracket() {\\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\\n}\\n\\nmodule make_bracket() {\\ndifference(){union(){cube([40,30,4]);cube([40,4,32]);}translate([20,12,-1])cylinder(d=8,h=36,$fn=40);}\\n}\\n\\nmodule make_bracket() {\\ndifference(){union",
+    "input_tokens": 321,
+    "output_tokens": 640,
+    "generation_seconds": 93.38031669997144,
+    "cuda_peak_allocated_bytes": 3023855104,
+    "cuda_peak_reserved_bytes": 3183476736,
+    "hit_token_limit": true,
+    "manifest": false,
+    "extracted": false
+  },
+  {
+    "sample_id": "flange",
+    "text": "{\"name\":\"Six-way blanking insert\",\"source\":\"\",\"parameters\":[{\"id\":\"thickness\",\"name\":\"Thickness\",\"type\":\"number\",\"value\":8,\"unit\":\"mm\",\"min\":8,\"max\":12},{\"id\":\"include_feature\",\"name\":\"Include functional cutout\",\"type\":\"boolean\",\"value\":false}],\"components\":[{\"id\":\"blanking_insert\",\"name\":\"Six-way blanking insert\",\"source\":\"difference() {\\n  union() {\\ndifference(){cylinder(d=60,h=$forma_thickness,$fn=72);translate([0,0,-1])cylinder(d=20,h=$forma_thickness+2,$fn=64);}for(i=[0:5])translate([42*cos(60*i),42*sin(60*i),-1])cylinder(d=5,h=$forma_thickness+2,$fn=32);}\\n  if ($forma_include_feature) {\\ntranslate([0,0,-1])cylinder(d=20,h=$forma_thickness+2,$fn=64);\\n  }\\n}\"}]}",
+    "input_tokens": 297,
+    "output_tokens": 224,
+    "generation_seconds": 43.65948049991857,
+    "cuda_peak_allocated_bytes": 2960055296,
+    "cuda_peak_reserved_bytes": 3183476736,
+    "hit_token_limit": false,
+    "manifest": true,
+    "extracted": true,
+    "parameters": [
+      {
+        "id": "thickness",
+        "name": "Thickness",
+        "type": "number",
+        "value": 8,
+        "unit": "mm",
+        "min": 8,
+        "max": 12
+      },
+      {
+        "id": "include_feature",
+        "name": "Include functional cutout",
+        "type": "boolean",
+        "value": false
+      }
+    ],
+    "executed": true,
+    "geometry": false,
+    "dimensions": [
+      89.0,
+      77.74620056152344,
+      10.0
+    ],
+    "volume": 21252.066582253992,
+    "bodies": 7,
+    "triangles": 1288,
+    "misses": {
+      "material": [
+        [
+          51.0,
+          32.9,
+          4
+        ],
+        [
+          48.1,
+          30.0,
+          4
+        ],
+        [
+          43.4,
+          48.18653347947321,
+          4
+        ],
+        [
+          40.5,
+          45.28653347947321,
+          4
+        ],
+        [
+          11.9,
+          30.000000000000004,
+          4
+        ],
+        [
+          9.0,
+          32.900000000000006,
+          4
+        ],
+        [
+          6.1,
+          30.000000000000004,
+          4
+        ],
+        [
+          9.0,
+          27.100000000000005,
+          4
+        ],
+        [
+          22.39999999999999,
+          11.813466520526791,
+          4
+        ],
+        [
+          19.499999999999993,
+          14.713466520526792,
+          4
+        ],
+        [
+          16.599999999999994,
+          11.813466520526791,
+          4
+        ],
+        [
+          19.499999999999993,
+          8.913466520526791,
+          4
+        ],
+        [
+          40.5,
+          8.913466520526788,
+          4
+        ],
+        [
+          40.4,
+          30,
+          4
+        ]
+      ],
+      "void": [
+        [
+          51.0,
+          30.0,
+          4
+        ],
+        [
+          53.1,
+          30.0,
+          4
+        ],
+        [
+          51.0,
+          27.9,
+          4
+        ],
+        [
+          40.5,
+          48.18653347947321,
+          4
+        ],
+        [
+          40.5,
+          50.28653347947321,
+          4
+        ],
+        [
+          38.4,
+          48.18653347947321,
+          4
+        ],
+        [
+          19.500000000000007,
+          48.18653347947321,
+          4
+        ],
+        [
+          21.60000000000001,
+          48.18653347947321,
+          4
+        ],
+        [
+          19.500000000000007,
+          50.28653347947321,
+          4
+        ],
+        [
+          17.400000000000006,
+          48.18653347947321,
+          4
+        ],
+        [
+          19.500000000000007,
+          46.08653347947321,
+          4
+        ],
+        [
+          40.5,
+          11.813466520526788,
+          4
+        ],
+        [
+          42.6,
+          11.813466520526788,
+          4
+        ],
+        [
+          40.5,
+          13.913466520526788,
+          4
+        ],
+        [
+          38.4,
+          11.813466520526788,
+          4
+        ],
+        [
+          40.5,
+          9.713466520526788,
+          4
+        ],
+        [
+          30,
+          30,
+          4
+        ],
+        [
+          39.6,
+          30,
+          4
+        ],
+        [
+          30.0,
+          39.6,
+          4
+        ],
+        [
+          20.4,
+          30,
+          4
+        ],
+        [
+          30,
+          20.4,
+          4
+        ]
+      ]
+    },
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false
+  },
+  {
+    "sample_id": "box",
+    "text": "{\"name\":\"Square corner open shelf\",\"source\":\"\",\"parameters\":[{\"id\":\"height\",\"name\":\"Height\",\"type\":\"number\",\"value\":24,\"unit\":\"mm\",\"min\":24,\"max\":36},{\"id\":\"include_feature\",\"name\":\"Include functional cutout\",\"type\":\"boolean\",\"value\":false}],\"components\":[{\"id\":\"square_corner_open_shelf\",\"name\":\"square corner open shelf\",\"source\":\"n=$forma_height;\\ndifference(){union(){cube([50,36,n]);cube([50,36,3]);}for(x=[-1,49])for(y=[-1,35])translate([x,y,-1])cube([4,4,n+2]);if ($forma_include_feature)translate([23,28,-1])cylinder(d=4,h=n+2,$fn=40);}\"}]}",
+    "input_tokens": 290,
+    "output_tokens": 181,
+    "generation_seconds": 36.2791960000759,
+    "cuda_peak_allocated_bytes": 2933574144,
+    "cuda_peak_reserved_bytes": 3183476736,
+    "hit_token_limit": false,
+    "manifest": true,
+    "extracted": true,
+    "parameters": [
+      {
+        "id": "height",
+        "name": "Height",
+        "type": "number",
+        "value": 24,
+        "unit": "mm",
+        "min": 24,
+        "max": 36
+      },
+      {
+        "id": "include_feature",
+        "name": "Include functional cutout",
+        "type": "boolean",
+        "value": false
+      }
+    ],
+    "executed": true,
+    "geometry": true,
+    "dimensions": [
+      50.0,
+      36.0,
+      24.0
+    ],
+    "volume": 42816.0,
+    "bodies": 1,
+    "triangles": 44,
+    "misses": {
+      "material": [],
+      "void": [
+        [
+          3.4,
+          18,
+          10
+        ],
+        [
+          46.6,
+          18,
+          10
+        ],
+        [
+          25,
+          3.4,
+          10
+        ],
+        [
+          25,
+          32.6,
+          10
+        ],
+        [
+          25,
+          18,
+          4.4
+        ]
+      ]
+    },
+    "size": true,
+    "volume_ok": false,
+    "features": false,
+    "full": false
+  },
+  {
+    "sample_id": "slot",
+    "text": "{\"name\":\"Square blank rectangular channel gauging block\",\"source\":\"module make_block() {\\ndifference(){cube([$forma_blank_length,24,12]);translate([0,0,0]){hull()for(x=[-4,4])translate([x,-1,6])cube([8,2,5]);}}\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\nmake_block();\\n}\\n\\nmodule make_feature() {\\",
+    "input_tokens": 295,
+    "output_tokens": 640,
+    "generation_seconds": 98.66528280009516,
+    "cuda_peak_allocated_bytes": 3011227136,
+    "cuda_peak_reserved_bytes": 3183476736,
+    "hit_token_limit": true,
+    "manifest": false,
+    "extracted": false
+  },
+  {
+    "sample_id": "pocket",
+    "text": "{\"name\":\"Square blank seat and vent pin\",\"source\":\"module make_feature() {\\ndifference(){cube([$forma_stock_length,30,10]);translate([0,14,-1])cube([$forma_stock_length,12,12]);for(x=[10,50])translate([x,15,-1])cylinder(d=6,h=14,$fn=36);}\\n}\\n\\nmodule make_stock() {\\ncube([$forma_stock_length,30,10]);\\n}\\n\\nmodule make_display() {\\nlinear_extrude(10)polygon([[0,0],[60,0],[60,12],[54,16],[46,16],[0,12]]);\\n}\\n\",\"parameters\":[{\"id\":\"stock_length\",\"name\":\"Stock length\",\"type\":\"number\",\"value\":60,\"unit\":\"mm\",\"min\":60,\"max\":75}],\"components\":[{\"id\":\"feature\",\"name\":\"Square blank seat and vent pin\",\"module\":\"make_feature\"}]}",
+    "input_tokens": 316,
+    "output_tokens": 225,
+    "generation_seconds": 30.163965499959886,
+    "cuda_peak_allocated_bytes": 2960054784,
+    "cuda_peak_reserved_bytes": 3183476736,
+    "hit_token_limit": false,
+    "manifest": true,
+    "extracted": true,
+    "parameters": [
+      {
+        "id": "stock_length",
+        "name": "Stock length",
+        "type": "number",
+        "value": 60,
+        "unit": "mm",
+        "min": 60,
+        "max": 75
+      }
+    ],
+    "executed": true,
+    "geometry": false,
+    "dimensions": [
+      60.0,
+      30.0,
+      10.0
+    ],
+    "volume": 10636.110805573544,
+    "bodies": 2,
+    "triangles": 160,
+    "misses": {
+      "material": [
+        [
+          13.4,
+          15,
+          5
+        ],
+        [
+          10,
+          18.4,
+          5
+        ],
+        [
+          6.6,
+          15,
+          5
+        ],
+        [
+          53.4,
+          15,
+          5
+        ],
+        [
+          50,
+          18.4,
+          5
+        ],
+        [
+          46.6,
+          15,
+          5
+        ],
+        [
+          30,
+          15,
+          5.6
+        ],
+        [
+          19,
+          15,
+          9
+        ]
+      ],
+      "void": [
+        [
+          21,
+          10,
+          9
+        ]
+      ]
+    },
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false
+  },
+  {
+    "sample_id": "derived",
+    "text": "{\"name\":\"One sixth diameter spacer\",\"source\":\"\",\"parameters\":[{\"id\":\"outer_diameter\",\"name\":\"Outer diameter\",\"type\":\"number\",\"value\":36,\"unit\":\"mm\",\"min\":36,\"max\":48}],\"components\":[{\"id\":\"one_sixth_diameter_spacer\",\"name\":\"one sixth diameter spacer\",\"source\":\"difference() {\\n  union() {\\ndifference(){cylinder(d1=$forma_outer_diameter,d2=$forma_outer_diameter/6,h=$forma_outer_diameter/2,$fn=72);translate([0,0,-1])cylinder(d1=$forma_outer_diameter,d2=0,h=$forma_outer_diameter+2,$fn=72);}\\n  }\\n}\"}]}",
+    "input_tokens": 287,
+    "output_tokens": 156,
+    "generation_seconds": 21.29230070009362,
+    "cuda_peak_allocated_bytes": 2933029376,
+    "cuda_peak_reserved_bytes": 3183476736,
+    "hit_token_limit": false,
+    "manifest": true,
+    "extracted": true,
+    "parameters": [
+      {
+        "id": "outer_diameter",
+        "name": "Outer diameter",
+        "type": "number",
+        "value": 36,
+        "unit": "mm",
+        "min": 36,
+        "max": 48
+      }
+    ],
+    "executed": true,
+    "geometry": true,
+    "dimensions": [
+      36.0,
+      36.0,
+      1.3170700073242188
+    ],
+    "volume": 34.210511176714284,
+    "bodies": 1,
+    "triangles": 576,
+    "misses": {
+      "material": [
+        [
+          30.4,
+          18,
+          9
+        ],
+        [
+          18,
+          30.4,
+          9
+        ],
+        [
+          5.6,
+          18,
+          9
+        ],
+        [
+          18,
+          5.6,
+          9
+        ]
+      ],
+      "void": []
+    },
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false
+  },
+  {
+    "sample_id": "boss",
+    "text": "{\"name\":\"Square base blind boss edge pair\",\"source\":\"n=$forma_base_length;\\nmodule stock(){cube([n,40,6]);}\\nmodule fixture(){difference(){stock();translate([0,0,0]){union(){translate([n/2,-2,0])cylinder(d=24,h=14,$fn=48);translate([n/2,-2,10])cylinder(d=12,h=22,$fn=48);}for(x=[7,n-7])for(y=[7,n-7])translate([x,y,-1])cylinder(d=4,h=14,$fn=28);}}}\\n\\nmodule stock(){cube([60,40,6]);}\\nmodule fixture(){difference(){stock();translate([0,0,0]){union(){translate([30,-2,0])cylinder(d=24,h=14,$fn=48);translate([30,-2,10])cylinder(d=12,h=22,$fn=48);}for(x=[7,54])for(y=[7,34])translate([x,y,-1])cylinder(d=4,h=14,$fn=28);}}}\\n\\nmodule stock(){cube([n,40,6]);}\\nmodule fixture(){difference(){stock();translate([0,0,0]){union(){translate([n/2,-2,0])cylinder(d=24,h=14,$fn=48);translate([n/2,-2,10])cylinder(d=12,h=22,$fn=48);}for(x=[7,n-7])for(y=[7,n-7])translate([x,y,-1])cylinder(d=4,h=14,$fn=28);}}}\\n\\nmodule stock(){cube([60,40,6]);}\\nmodule fixture(){difference(){stock();translate([0,0,0]){union(){translate([30,-2,0])cylinder(d=24,h=14,$fn=48);translate([30,-2,10])cylinder(d=12,h=22,$fn=48);}for(x=[7,54])for(y=[7,34])translate([x,y,-1])cylinder(d=4,h=14,$fn=28);}}}\\n\\nmodule stock(){cube([60,40,6]);}\\nmodule fixture(){difference(){stock();translate([0,0,0]){union(){translate([30,-2,0])cylinder(d=24,h=14,$fn=48);translate([30,-2,10])cylinder(d=12,h=22,$fn=48);}for(x=[7,54])for(y=[7,34])translate([x,y,-1])cylinder(d=4,h=14,$fn=2",
+    "input_tokens": 322,
+    "output_tokens": 640,
+    "generation_seconds": 85.88793020008598,
+    "cuda_peak_allocated_bytes": 3024020480,
+    "cuda_peak_reserved_bytes": 3183476736,
+    "hit_token_limit": true,
+    "manifest": false,
+    "extracted": false
+  }
+]

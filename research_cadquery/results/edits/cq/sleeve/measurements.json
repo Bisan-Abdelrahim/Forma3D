@@ -1,0 +1,23 @@
+{
+  "executed": true,
+  "brep_valid": true,
+  "solids": 1,
+  "brep_volume": 0.01942408899869993,
+  "geometry": true,
+  "dimensions": [
+    0.3034000003244728,
+    0.30334003269672394,
+    0.47808000445365906
+  ],
+  "volume": 0.019418969938111593,
+  "bodies": 1,
+  "triangles": 1264,
+  "misses": {
+    "material": [],
+    "void": []
+  },
+  "step_valid": true,
+  "step_volume": 0.01942408899870036,
+  "ratio": 1.1999999850389944,
+  "edit_verified": true
+}

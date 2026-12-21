@@ -1,3 +1,4 @@
+import {reduced,studio} from '../components/Studio.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
@@ -20,7 +21,7 @@ export class SceneViewport {
 
   setup() {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x202b38);
+    this.scene.background = new THREE.Color();
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x667788, 2));
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
     keyLight.position.set(4, 7, 5);
@@ -91,6 +92,7 @@ export class SceneViewport {
   };
 
   dispose() {
+    this.clearReveal();
     if (this.animationFrame !== undefined) cancelAnimationFrame(this.animationFrame);
     this.resizeObserver?.disconnect();
     this.viewCube?.dispose?.();
@@ -102,6 +104,29 @@ export class SceneViewport {
     this.renderer?.forceContextLoss();
     this.renderer?.domElement.remove();
     this.scene?.clear();
+  }
+
+  // Transient helpers share the verified geometry, never the history or object tree.
+  reveal(object) {
+    if (!object.isMesh || reduced() || studio.performance) return;
+    this.clearReveal();
+    const points = new THREE.Points(object.geometry, new THREE.PointsMaterial({
+      color: 0xe1a16f, size: 2, sizeAttenuation: false, transparent: true, depthWrite: false
+    }));
+    const lines = new THREE.Mesh(object.geometry, new THREE.MeshBasicMaterial({
+      color: 0xaccbe2, wireframe: true, transparent: true, opacity: 0, depthWrite: false
+    }));
+    this.scene.add(points, lines);
+    this.revealState = {object,points,lines,start:performance.now()};
+  }
+
+  clearReveal() {
+    if (!this.revealState) return;
+    const {points,lines} = this.revealState;
+    this.scene.remove(points,lines);
+    points.material.dispose();
+    lines.material.dispose();
+    this.revealState = null;
   }
 
   animate = () => {
@@ -120,6 +145,21 @@ export class SceneViewport {
     this.editor.insetTool?.update();
     this.editor.bevelTool?.update();
     this.editor.bendTool?.update();
+    if (this.revealState) {
+      const {object,points,lines,start} = this.revealState;
+      const t = (performance.now()-start)/1050;
+      if (t>=1 || object.parent!==this.scene || !object.visible || reduced()) this.clearReveal();
+      else {
+        object.updateMatrixWorld();
+        for (const helper of [points,lines]) {
+          helper.matrixAutoUpdate=false;
+          helper.matrix.copy(object.matrixWorld);
+          helper.matrixWorldNeedsUpdate=true;
+        }
+        points.material.opacity=Math.max(0,1-t*2);
+        lines.material.opacity=.6*Math.sin(Math.PI*t);
+      }
+    }
     this.editor.sketch?.update();
     this.renderer.render(this.scene, this.camera);
   };

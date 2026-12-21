@@ -1,0 +1,57 @@
+import cadquery as cq
+
+# Part 1: new
+part_1 = (
+    cq.Workplane("XY")
+    .moveTo(0, 0)
+    .lineTo(0.0765, 0)
+    .lineTo(0.0765, 0.0765)
+    .lineTo(0.0765, 0.6765)
+    .lineTo(0.0765, 0.75)
+    .lineTo(0, 0.75)
+    .close()
+    .extrude(0.0781)
+)
+part_1 = part_1.union(
+    cq.Workplane("XY")
+    .moveTo(0.0765, 0)
+    .lineTo(0.5647, 0)
+    .lineTo(0.5647, 0.0765)
+    .lineTo(0.0765, 0.0765)
+    .close()
+    .extrude(0.0781)
+)
+part_1 = part_1.union(
+    cq.Workplane("XY")
+    .moveTo(0.0765, 0.6765)
+    .lineTo(0.5647, 0.6765)
+    .lineTo(0.5647, 0.75)
+    .lineTo(0.0765, 0.75)
+    .close()
+    .extrude(0.0781)
+)
+part_1 = part_1.union(
+    cq.Workplane("XY")
+    .moveTo(0.5647, 0)
+    .lineTo(0.5647, 0.0765)
+    .lineTo(0.5647, 0.6765)
+    .lineTo(0.5647, 0.75)
+    .lineTo(0.75, 0.75)
+    .lineTo(0.75, 0)
+    .close()
+    .extrude(0.0781)
+)
+
+# Part 2: cut
+part_2 = (
+    cq.Workplane("XY")
+    .moveTo(0.0745, 0.0745)
+    .circle(0.0739)
+    .extrude(0.6016)
+)
+part_2 = part_2.translate((0.296875, 0.226562, -0.523438))
+
+result = part_1
+result = result.cut(part_2)
+
+cq.exporters.export(result, "./stlcq/0022/00220060.stl")

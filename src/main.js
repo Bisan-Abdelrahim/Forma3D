@@ -1,5 +1,8 @@
+import { mountGeometryStudy } from './pages/StudyPage.js';
 import { ConversationService } from './services/ConversationService.js';
 import './style.css';
+import './styles/theme.css';
+import './styles/landing.css';
 import './styles/platform.css';
 import './styles/appearance.css';
 import './styles/editor-theme.css';
@@ -39,6 +42,7 @@ const router = new Router({
     '/invitation': {title:'Project invitation',mount:mountInvitation},
     '/forgot-password': { title:'Password recovery', mount:mountRecovery },
     '/reset-password': { title:'New password', mount:mountRecovery },
+    '/study': { title:'Interactive geometry study', mount:mountGeometryStudy },
     '/gallery': { title:'Gallery', mount:mountGallery },
     '/gallery/:id': { title:'Gallery item', mount:mountGallery },
     '/dashboard': { title:'Overview', protected:true, mount:mountDashboard },

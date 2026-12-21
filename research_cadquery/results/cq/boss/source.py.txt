@@ -1,0 +1,79 @@
+import cadquery as cq
+
+# Part 1: new
+part_1 = (
+    cq.Workplane("XY")
+    .moveTo(0, 0)
+    .lineTo(0.0625, 0)
+    .lineTo(0.0625, 0.0398)
+    .lineTo(0.0625, 0.0403)
+    .lineTo(0.0625, 0.0417)
+    .lineTo(0, 0.0417)
+    .close()
+    .extrude(0.0625)
+)
+part_1 = part_1.union(
+    cq.Workplane("XY")
+    .moveTo(0.0625, 0.0398)
+    .lineTo(0.0625, 0.0403)
+    .lineTo(0.0625, 0.0417)
+    .lineTo(0.0625, 0.0417)
+    .threePointArc((0.0625, 0.0403), (0.0625, 0.0398))
+    .close()
+    .extrude(0.0625)
+)
+part_1 = part_1.union(
+    cq.Workplane("XY")
+    .moveTo(0.0625, 0.0398)
+    .lineTo(0.0625, 0.0403)
+    .lineTo(0.0625, 0.0417)
+    .lineTo(0.0625, 0.0417)
+    .threePointArc((0.0625, 0.0403), (0.0625, 0.0398))
+    .close()
+    .extrude(0.0625)
+)
+part_1 = part_1.translate((0, 0, 0.0625))
+
+# Part 2: join
+part_2 = (
+    cq.Workplane("XY")
+    .moveTo(0.0118, 0.0118)
+    .circle(0.0117)
+    .extrude(0.1406)
+)
+part_2 = part_2.translate((0.015625, 0.015625, 0.0625))
+
+# Part 3: cut
+part_3 = (
+    cq.Workplane("XY")
+    .moveTo(0.0118, 0.0118)
+    .circle(0.0117)
+    .extrude(0.1406)
+)
+part_3 = part_3.translate((0.015625, 0.015625, 0.0625))
+
+# Part 4: cut
+part_4 = (
+    cq.Workplane("XY")
+    .moveTo(0.0118, 0.0118)
+    .circle(0.0117)
+    .extrude(0.1406)
+)
+part_4 = part_4.translate((0.015625, 0.015625, 0.0625))
+
+# Part 5: cut
+part_5 = (
+    cq.Workplane("XY")
+    .moveTo(0.0118, 0.0118)
+    .circle(0.0117)
+    .extrude(0.1406)
+)
+part_5 = part_5.translate((0.015625, 0.015625, 0.0625))
+
+result = part_1
+result = result.union(part_2)
+result = result.cut(part_3)
+result = result.cut(part_4)
+result = result.cut(part_5)
+
+cq.exporters.export(result, "./stlcq/0002/00020006.stl")

@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "sample_id": "plate",
+      "instruction": "A rectangular mounting plate 0.75 along X by 0.5 along Y, 0.0625 thick in Z. Drill four vertical diameter 0.075 through holes, each center 0.1 from both adjacent edges at its corner. All dimensions are in normalized units. Make one solid."
+    },
+    {
+      "sample_id": "sleeve",
+      "instruction": "A straight cylindrical sleeve standing on the XY plane, outside diameter 0.5625, concentric bore diameter 0.375 through the full height of 0.75. All dimensions are in normalized units. Make one solid."
+    },
+    {
+      "sample_id": "shaft",
+      "instruction": "A vertical stepped solid shaft. The bottom cylinder is diameter 0.6 and height 0.225. On top is a coaxial cylinder diameter 0.3375 and height 0.525. All dimensions are in normalized units. Make one solid."
+    },
+    {
+      "sample_id": "bracket",
+      "instruction": "An L mounting bracket 0.75 wide along X. The flat foot is 0.5625 deep along Y and 0.075 thick. A full width 0.075 thick upright along the rear (+Y) edge reaches an overall height of 0.6. One vertical diameter 0.15 through hole in the foot centered 0.375 from the left and 0.225 from the front. All dimensions are in normalized units. Make one solid."
+    },
+    {
+      "sample_id": "flange",
+      "instruction": "A circular flange disk diameter 0.75 and thickness 0.1 along Z with a central through bore diameter 0.25. Six diameter 0.0625 vertical through holes equally spaced on a diameter 0.525 bolt circle, first on the positive X radius. All dimensions are in normalized units. Make one solid."
+    },
+    {
+      "sample_id": "box",
+      "instruction": "An open top rectangular enclosure with square corners. Outside 0.75 along X by 0.54 along Y by 0.36 high along Z. Four side walls 0.045 thick and a flat bottom 0.06 thick. All dimensions are in normalized units. Make one solid."
+    },
+    {
+      "sample_id": "slot",
+      "instruction": "A guide block 0.75 along X, 0.375 along Y and 0.1875 tall. Cut a centered straight rectangular channel along the entire X length, open at both ends, 0.125 wide and 0.078125 deep from the top. All dimensions are in normalized units. Make one solid."
+    },
+    {
+      "sample_id": "pocket",
+      "instruction": "A 0.75 X by 0.375 Y by 0.125 Z rectangular block. Cut a centered rectangular pocket 0.25 along X by 0.15 along Y, depth 0.05 from the top. Add two vertical diameter 0.075 through holes on the Y midline at X distances 0.125 and 0.625 from the left. All dimensions are in normalized units. Make one solid."
+    },
+    {
+      "sample_id": "derived",
+      "instruction": "A vertical hollow cylindrical spacer with outer diameter 0.75. The uniform radial wall is one sixth of the outer diameter. Height equals half the outer diameter. The axial bore goes all the way through. All dimensions are in normalized units. Make one solid."
+    },
+    {
+      "sample_id": "boss",
+      "instruction": "A bearing mount with a 0.75 X by 0.5 Y by 0.075 Z rectangular base. Add a centered cylindrical boss diameter 0.3 rising 0.175 above the top face. Bore diameter 0.15 vertically through boss and base. Drill four diameter 0.05 vertical through holes in the base, one per corner, centers 0.0875 from each adjacent edge. All dimensions are in normalized units. Make one solid."
+    }
+  ]
+}

@@ -197,6 +197,7 @@ export class ObjectService {
     e.selection.selectObject(object);
     e.views?.frameSelected?.();
 
+    e.viewport.reveal?.(object);
     // One undo step for the entire AI generation.
     e.history.recordAction(before);
 

@@ -1,0 +1,23 @@
+import cadquery as cq
+
+# Part 1: new
+part_1 = (
+    cq.Workplane("XY")
+    .moveTo(0.0902, 0.0902)
+    .circle(0.0895)
+    .extrude(0.1172)
+)
+
+# Part 2: join
+part_2 = (
+    cq.Workplane("XY")
+    .moveTo(0.0902, 0.0902)
+    .circle(0.0895)
+    .extrude(0.2812)
+)
+part_2 = part_2.translate((0.070312, 0.070312, 0.117188))
+
+result = part_1
+result = result.union(part_2)
+
+cq.exporters.export(result, "./stlcq/0064/00640060.stl")

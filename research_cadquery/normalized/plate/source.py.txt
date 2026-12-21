@@ -1,0 +1,24 @@
+import cadquery as cq
+
+# Part 1: new
+part_1 = (
+    cq.Workplane("XY")
+    .moveTo(0, 0)
+    .lineTo(0.75, 0)
+    .lineTo(0.75, 0.5)
+    .lineTo(0, 0.5)
+    .close()
+    .moveTo(0.0382, 0.4676)
+    .circle(0.0353)
+    .moveTo(0.0382, 0.0382)
+    .circle(0.0353)
+    .moveTo(0.7118, 0.4676)
+    .circle(0.0353)
+    .moveTo(0.7118, 0.0382)
+    .circle(0.0353)
+    .extrude(0.0625)
+)
+
+result = part_1
+
+cq.exporters.export(result, "./stlcq/0099/00990550.stl")

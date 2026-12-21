@@ -1,0 +1,22 @@
+{
+  "name": "Cylinder sleeve",
+  "source": "",
+  "parameters": [
+    {
+      "id": "height",
+      "name": "Height",
+      "type": "number",
+      "value": 40,
+      "unit": "mm",
+      "min": 40,
+      "max": 55
+    }
+  ],
+  "components": [
+    {
+      "id": "cylinder_sleeve",
+      "name": "cylinder sleeve",
+      "source": "difference() {\n  union() {\ndifference(){cylinder(d=30,h=$forma_height);cylinder(d=20,h=$forma_height,$fn=72);}\n  }\n}"
+    }
+  ]
+}

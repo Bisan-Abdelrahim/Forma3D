@@ -1,0 +1,32 @@
+{
+  "executed": true,
+  "native_xyz": [
+    0.560374320243143,
+    0.5602002000000004,
+    0.750174320243143
+  ],
+  "native_volume": 0.10202265593865092,
+  "native_valid": true,
+  "brep_valid": true,
+  "solids": 1,
+  "brep_volume": 15477.214767582003,
+  "geometry": true,
+  "dimensions": [
+    29.87733333557844,
+    29.871427834033966,
+    40.0
+  ],
+  "volume": 15473.135966714108,
+  "bodies": 1,
+  "triangles": 1264,
+  "misses": {
+    "material": [],
+    "void": []
+  },
+  "step_valid": true,
+  "step_volume": 15477.214767583599,
+  "size": true,
+  "volume_ok": true,
+  "features": true,
+  "full": true
+}

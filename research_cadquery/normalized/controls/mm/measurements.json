@@ -1,0 +1,32 @@
+{
+  "executed": true,
+  "native_xyz": [
+    60.0,
+    40.0,
+    5.0
+  ],
+  "native_volume": 12000.0,
+  "native_valid": true,
+  "brep_valid": true,
+  "solids": 1,
+  "brep_volume": 12000.0,
+  "geometry": true,
+  "dimensions": [
+    60.0,
+    40.0,
+    5.0
+  ],
+  "volume": 12000.0,
+  "bodies": 1,
+  "triangles": 12,
+  "misses": {
+    "material": [],
+    "void": []
+  },
+  "step_valid": true,
+  "step_volume": 12000.0,
+  "size": true,
+  "volume_ok": true,
+  "features": true,
+  "full": true
+}

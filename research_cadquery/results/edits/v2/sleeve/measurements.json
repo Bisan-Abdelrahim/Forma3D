@@ -1,0 +1,20 @@
+{
+  "executed": true,
+  "geometry": true,
+  "dimensions": [
+    30.0,
+    29.835599899291992,
+    48.0
+  ],
+  "volume": 18621.198836709857,
+  "bodies": 1,
+  "triangles": 408,
+  "misses": {
+    "material": [],
+    "void": []
+  },
+  "size": true,
+  "volume_ok": true,
+  "features": true,
+  "full": true
+}

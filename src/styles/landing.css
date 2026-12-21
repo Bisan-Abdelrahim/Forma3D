@@ -1,0 +1,193 @@
+#app:has(.studio-story) .p-header{
+ position:fixed;inset:0 5% auto;width:auto;max-width:none;z-index:20;height:78px;border:0;
+ transition:background .35s var(--ease),backdrop-filter .35s var(--ease);
+}
+#app:has(.studio-story) .p-header .p-primary,#app .studio-story .story-more{
+ color:var(--p-text);background:color-mix(in srgb,var(--glass) 60%,transparent);
+ border:1px solid color-mix(in srgb,var(--particle) 40%,transparent);backdrop-filter:blur(10px)
+}
+#app:has(.studio-story) .p-header .p-primary:hover,#app .studio-story .story-more:hover{background:var(--p-raised)}
+#app:has(.studio-story) .p-brand svg{color:var(--gleam);stroke:currentColor}
+
+/* Top drafting scroll-progress beam */
+.story-progress{position:fixed;inset:0 0 auto;height:2.5px;z-index:30;pointer-events:none;background:color-mix(in srgb,var(--p-line) 32%,transparent)}
+.story-progress i{
+ display:block;width:100%;height:100%;transform-origin:0 50%;transform:scaleX(0);
+ background:linear-gradient(90deg,var(--p-blue),var(--gleam));
+ box-shadow:0 0 12px color-mix(in srgb,var(--gleam) 65%,transparent);
+ will-change:transform;
+}
+
+.studio-story{display:grid;isolation:isolate;grid-template-columns:100%}
+.studio-stage{
+ grid-area:1/1/5/2;position:sticky;top:0;height:100svh;overflow:clip;
+ background:
+  radial-gradient(ellipse 52% 48% at 72% 76%,var(--mist),transparent),
+  radial-gradient(ellipse 42% 52% at 74% 48%,var(--mist),transparent),
+  var(--p-bg)
+}
+.horizon,.studio-knot{position:absolute;width:100%;height:100%;inset:0}
+.studio-knot{width:58%;left:42%;height:84%;top:4%}
+
+/* Subtle blueprint drafting grid & corner registration marks framing the sculpture */
+.stage-grid{
+ position:absolute;inset:0;pointer-events:none;opacity:.14;
+ background-image:
+  linear-gradient(to right,var(--p-blue) 1px,transparent 1px),
+  linear-gradient(to bottom,var(--p-blue) 1px,transparent 1px);
+ background-size:56px 56px;
+ mask-image:radial-gradient(ellipse 46% 52% at 71% 50%,black 0%,transparent 80%);
+}
+.stage-marks{position:absolute;left:44%;right:5%;top:11%;bottom:13%;pointer-events:none;opacity:.42}
+.stage-marks i{position:absolute;width:14px;height:14px;border-color:var(--gleam);border-style:solid;border-width:0}
+.stage-marks i:nth-child(1){top:0;left:0;border-top-width:1px;border-left-width:1px}
+.stage-marks i:nth-child(2){top:0;right:0;border-top-width:1px;border-right-width:1px}
+.stage-marks i:nth-child(3){bottom:0;left:0;border-bottom-width:1px;border-left-width:1px}
+.stage-marks i:nth-child(4){bottom:0;right:0;border-bottom-width:1px;border-right-width:1px}
+
+/* Live specimen blueprint HUD under the morphing sculpture */
+.stage-hud{
+ position:absolute;left:71%;bottom:6.5%;transform:translateX(-50%);
+ display:flex;align-items:center;gap:12px;padding:7px 15px;border-radius:999px;
+ background:color-mix(in srgb,var(--glass) 68%,transparent);
+ border:1px solid color-mix(in srgb,var(--p-blue) 32%,transparent);
+ backdrop-filter:blur(10px);pointer-events:none;z-index:4;
+ font:600 10.5px/1 Inter,"Segoe UI",sans-serif;letter-spacing:.18em;color:var(--p-text);white-space:nowrap;
+}
+.hud-sep{width:1px;height:12px;background:color-mix(in srgb,var(--p-blue) 45%,transparent)}
+.hud-readout{color:var(--gleam);font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
+.hud-pulse{animation:hud-swap .45s var(--ease)}
+@keyframes hud-swap{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+/* Creative floating scroll cue on hero */
+.scroll-cue{
+ position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:4;
+ display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;
+ font:600 9.5px/1 Inter,"Segoe UI",sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--p-muted);
+ transition:opacity .2s linear;
+}
+.scroll-cue i{
+ display:block;width:1px;height:36px;position:relative;overflow:hidden;
+ background:color-mix(in srgb,var(--p-blue) 28%,transparent);
+}
+.scroll-cue i:after{
+ content:'';position:absolute;inset:0;height:50%;
+ background:linear-gradient(180deg,transparent,var(--gleam));
+ animation:cue-drop 1.9s ease-in-out infinite;
+}
+@keyframes cue-drop{0%{transform:translateY(-100%)}100%{transform:translateY(220%)}}
+
+.studio-story>.p-hero{grid-row:1}
+.studio-story>#features{grid-row:2}
+.studio-story>#collaborate{grid-row:3}
+.studio-story>#gallery{grid-row:4}
+.studio-story>section{
+ grid-column:1;position:relative;display:flex;flex-direction:column;align-items:start;justify-content:center;
+ width:49%;min-height:100svh;padding:96px 0 64px 10.5%;pointer-events:none;
+}
+/* Giant subtle drafting index watermark moving in parallax behind each chapter */
+.studio-story>section:before{
+ content:attr(data-index);position:absolute;left:7%;top:50%;
+ transform:translateY(calc(-56% + var(--wm-y,0px)));
+ font:700 clamp(140px,18vw,280px)/.85 Inter,"Segoe UI",sans-serif;letter-spacing:-.08em;
+ color:color-mix(in srgb,var(--p-blue) 6%,transparent);
+ pointer-events:none;user-select:none;z-index:-1;
+}
+.studio-story section>*{pointer-events:auto}
+.studio-story .p-hero-copy{will-change:opacity,transform}
+#app .studio-story .p-hero{display:flex;gap:0;margin:0;min-height:100svh;padding:96px 0 64px 10.5%}
+#app .studio-story :is(h1,h2){
+ font:500 clamp(41px,5.12vw,96px)/1.05 Inter,"Segoe UI",sans-serif;letter-spacing:-.055em;margin:22px 0;color:var(--p-text)
+}
+#app .studio-story h2{font-size:clamp(36px,4.35vw,82px)}
+#app .studio-story :is(h1,h2) span{
+ font:italic 1.04em/1.08 'Cormorant Garamond',Georgia,serif;letter-spacing:-.02em;color:var(--gleam);white-space:nowrap
+}
+#app .studio-story .p-eyebrow{
+ font:600 11px/1.5 Inter,"Segoe UI",sans-serif;letter-spacing:.22em;color:var(--p-blue);
+ display:flex;align-items:center;gap:12px;margin:0
+}
+.p-eyebrow i{width:30px;height:1px;background:currentColor}
+#app .studio-story p:not(.p-eyebrow,.p-micro){
+ max-width:41ch;color:var(--p-muted);font-size:clamp(16px,1.25vw,20px);line-height:1.68;margin:0 0 28px
+}
+#app .studio-story .p-hero-actions{display:flex;gap:12px;margin:0 0 14px;flex-wrap:wrap}
+#app .studio-story .p-button{
+ min-height:46px;padding:10px 22px;border-radius:25px;
+ transition:background .35s var(--ease),box-shadow .35s var(--ease),transform .25s var(--ease)
+}
+#app .studio-story .p-button:hover{transform:translateY(-2px)}
+#app .studio-story .p-primary{box-shadow:inset 0 1px 0 #ffffff55,0 8px 30px var(--mist)}
+#app .studio-story .p-micro{font-size:12px;color:var(--p-muted)}
+#app .studio-story .story-link{
+ display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;
+ border:1px solid color-mix(in srgb,var(--p-blue) 42%,transparent);
+ background:color-mix(in srgb,var(--glass) 52%,transparent);
+ backdrop-filter:blur(8px);color:var(--p-text);font-size:13.5px;font-weight:500;text-decoration:none;
+ transition:border-color .3s var(--ease),background .3s var(--ease),transform .25s var(--ease);
+}
+#app .studio-story .story-link:hover{
+ border-color:var(--gleam);background:var(--p-raised);transform:translateX(4px);
+}
+#app .studio-story .story-link span{color:var(--gleam)}
+
+/* Elevated interactive chapter rail with connecting progress track & floating labels */
+.studio-chapters{position:absolute;left:2.6%;top:50%;transform:translateY(-50%);display:grid;gap:10px;z-index:6}
+.chapter-track{
+ position:absolute;left:50%;top:18px;bottom:18px;width:1px;transform:translateX(-50%);
+ background:color-mix(in srgb,var(--p-muted) 28%,transparent);pointer-events:none;
+}
+.chapter-track i{
+ display:block;width:100%;height:100%;transform-origin:50% 0;transform:scaleY(0);
+ background:var(--gleam);box-shadow:0 0 8px var(--gleam);
+}
+#app .studio-chapters button{
+ position:relative;display:grid;place-items:center;width:36px;height:36px;padding:0;
+ background:none;border:none;cursor:pointer;
+}
+.studio-chapters button:before{
+ content:attr(data-label);position:absolute;left:38px;white-space:nowrap;
+ padding:4px 9px;border-radius:6px;font:600 10px/1 Inter,"Segoe UI",sans-serif;letter-spacing:.12em;text-transform:uppercase;
+ color:var(--p-text);background:color-mix(in srgb,var(--glass) 88%,transparent);
+ border:1px solid var(--p-line);backdrop-filter:blur(8px);
+ opacity:0;transform:translateX(-6px);pointer-events:none;
+ transition:opacity .25s var(--ease),transform .25s var(--ease);
+}
+.studio-chapters button:is(:hover,:focus-visible):before{opacity:1;transform:none}
+.studio-chapters button:after{
+ content:"";width:6px;height:6px;border-radius:50%;background:var(--p-bg);
+ border:1px solid var(--p-muted);transition:.4s var(--ease);position:relative;z-index:1;
+}
+.studio-chapters button:is(:hover,[aria-current=true]):after{
+ background:var(--gleam);border-color:var(--gleam);
+ box-shadow:0 0 0 5px var(--p-bg),0 0 0 6px var(--copper),0 0 18px var(--gleam)
+}
+
+/* Closing CTA band elevated to match */
+#app:has(.studio-story) .p-cta{
+ position:relative;border-top:1px solid var(--p-line);
+ background:radial-gradient(ellipse 60% 90% at 50% 100%,var(--mist),transparent);
+ padding-block:clamp(68px,10vw,120px);
+}
+#app:has(.studio-story) .p-cta h2 span{
+ font:italic 1.06em/1.08 'Cormorant Garamond',Georgia,serif;color:var(--gleam);
+}
+
+#formi[data-page=home]:not([data-visibility=small],[data-visibility=hidden]){--owl-size:clamp(150px,17vw,310px)}
+
+@media(max-width:800px){
+ #app:has(.studio-story) .p-header{height:62px}
+ .studio-chapters,.stage-marks,.scroll-cue{display:none}
+ .studio-knot{width:100%;height:min(38svh,calc(48svh - 88px));top:max(10svh,88px);left:0}
+ .stage-hud{left:50%;bottom:auto;top:calc(max(10svh,88px) + min(36svh,calc(46svh - 88px)));font-size:9px;padding:5px 11px}
+ .studio-story>section:before{display:none}
+ #app .studio-story>section,#app .studio-story .p-hero{width:100%;padding:50svh 6% 64px;justify-content:flex-start}
+ #app .studio-story :is(h1,h2){font-size:clamp(32px,9.7vw,49px);margin:12px 0}
+ #app .studio-story p:not(.p-eyebrow,.p-micro){font-size:15px;line-height:1.48;margin-bottom:16px}
+ #app .studio-story .p-button{padding:8px 14px;font-size:12.5px;min-height:42px}
+ #formi[data-page=home]:not([data-visibility=small],[data-visibility=hidden]){--owl-size:78px}
+}
+@media(prefers-reduced-motion:reduce){
+ .scroll-cue i:after,.hud-pulse{animation:none!important}
+ .studio-story .p-hero-copy{opacity:1!important;transform:none!important}
+}

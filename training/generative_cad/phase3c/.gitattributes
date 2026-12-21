@@ -1,0 +1,4 @@
+data/*.jsonl text eol=lf
+data/*.json text eol=lf
+sft/*.jsonl text eol=lf
+sft/*.json text eol=lf

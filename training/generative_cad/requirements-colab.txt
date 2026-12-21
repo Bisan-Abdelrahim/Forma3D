@@ -1,0 +1,9 @@
+# OpenSCAD is installed separately as a native CLI.
+numpy==2.4.6
+scipy==1.18.1
+trimesh==5.2.2
+# Keep the CUDA-enabled torch supplied by the Colab GPU image.
+transformers==5.27.0
+peft==0.22.0
+accelerate==1.16.0
+bitsandbytes==0.50.2

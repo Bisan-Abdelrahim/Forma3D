@@ -1,0 +1,111 @@
+{
+  "field": "height",
+  "value": 24,
+  "checks": {
+    "sample_id": "derived",
+    "level": "simple",
+    "instruction": "A vertical hollow cylindrical spacer with outer diameter 36. The uniform radial wall is one sixth of the outer diameter. Height equals half the outer diameter. The axial bore goes all the way through. All dimensions are in millimeters. Make one solid.",
+    "dimensions": [
+      36,
+      36,
+      24
+    ],
+    "volume": 13571.680263507904,
+    "material": [
+      [
+        30.4,
+        18,
+        12.0
+      ],
+      [
+        18,
+        30.4,
+        12.0
+      ],
+      [
+        5.6,
+        18,
+        12.0
+      ],
+      [
+        18,
+        5.6,
+        12.0
+      ]
+    ],
+    "void": [
+      [
+        18,
+        18,
+        1.3333333333333333
+      ],
+      [
+        29.6,
+        18,
+        1.3333333333333333
+      ],
+      [
+        18.0,
+        29.6,
+        1.3333333333333333
+      ],
+      [
+        6.4,
+        18,
+        1.3333333333333333
+      ],
+      [
+        18,
+        6.4,
+        1.3333333333333333
+      ],
+      [
+        18,
+        18,
+        22.666666666666664
+      ],
+      [
+        29.6,
+        18,
+        22.666666666666664
+      ],
+      [
+        18.0,
+        29.6,
+        22.666666666666664
+      ],
+      [
+        6.4,
+        18,
+        22.666666666666664
+      ],
+      [
+        18,
+        6.4,
+        22.666666666666664
+      ]
+    ]
+  },
+  "design": {
+    "name": "Cylindrical spacer",
+    "source": "",
+    "parameters": [
+      {
+        "id": "height",
+        "name": "Height",
+        "type": "number",
+        "value": 24,
+        "unit": "mm",
+        "min": 18,
+        "max": 36
+      }
+    ],
+    "components": [
+      {
+        "id": "spacer",
+        "name": "Cylindrical spacer",
+        "source": "difference() {\n  union() {\nlinear_extrude($forma_height) circle(d=36, $fn=72);\n  }\n  cylinder(d=24, h=$forma_height, $fn=72);\n}"
+      }
+    ]
+  }
+}

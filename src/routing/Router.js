@@ -1,3 +1,5 @@
+import {commands} from '../components/Incantations.js';
+import { mountStudio } from '../components/Studio.js';
 import {mountAppearance} from '../components/Theme.js';
 import { safeRedirect, authErrorMessage } from '../services/AuthService.js';
 import { skeleton, toast } from '../components/UI.js';
@@ -8,7 +10,7 @@ export function matchRoute(pathname) {
   if(path==='/explore')return{path,params:{}};
   const publicRoute=/^\/(u|view)\/([^/]+)$/.exec(path);
   if(publicRoute){try{return{path:publicRoute[1]==='u'?'/u/:username':'/view/:projectId',params:{[publicRoute[1]==='u'?'username':'projectId']:decodeURIComponent(publicRoute[2])}};}catch{return{path:'404',params:{}};}}
-  if (['/','/login','/register','/invitation','/forgot-password','/reset-password','/dashboard','/projects','/profile','/settings','/gallery'].includes(path)) return { path, params: {} };
+  if (['/','/study','/login','/register','/invitation','/forgot-password','/reset-password','/dashboard','/projects','/profile','/settings','/gallery'].includes(path)) return { path, params: {} };
   const gallery=/^\/gallery\/([^/]+)$/.exec(path);
   if(gallery){try{return{path:'/gallery/:id',params:{id:decodeURIComponent(gallery[1])}};}catch{return{path:'404',params:{}};}}
   const editor = /^\/editor\/([^/]+)$/.exec(path);
@@ -157,9 +159,11 @@ export class Router {
       const cleanup = await page.mount({ root: this.root, router: this, services: this.services, params: match.params, signal, user, url: new URL(location.href) });
       if (signal.aborted || version !== this.version) { cleanup?.(); return; }
       this.cleanup = cleanup;
+      mountStudio(this.root,match.path,signal);
+      if(mode==='editor-route')commands(this.root,signal);
       mountAppearance(this.root,signal);
       this.services.companion?.enter(this.root, match.path, signal);
-      if(protectedPage&&mode!=='editor-route')mountNotificationBell({root:this.root,service:this.services.collaboration,signal});
+      if(protectedPage&&mode!=='editor-route')mountNotificationBell({root:this.root,user,services:this.services,service:this.services.collaboration,signal});
       if(mode!=='editor-route')mountPageMotion(this.root,signal);
       if(authPage&&this.services.auth)this.checkAuthPage(signal,version);
       const heading = this.root.querySelector('h1');

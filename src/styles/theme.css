@@ -1,0 +1,23 @@
+/* Shared Forma design tokens. Platform styles stay scoped away from Three.js UI. */
+:root {
+  --forma-navy:#2f4156; --forma-teal:#567c8d; --forma-sky:#c8d9e6; --forma-beige:#f5efeb; --forma-white:#ffffff;
+  --p-bg:#faf8f2; --p-panel:#ffffff; --p-raised:#e6eef2;
+  --p-line:#d6dfe2; --p-text:#2f4156; --p-muted:#536779;
+  --p-accent:#315f71; --p-blue:#567c8d; --p-danger:#a33d50;
+  --p-radius:11px; --p-space:24px; --p-shadow:0 18px 55px #3542531a;
+}
+:root[data-theme]{
+ --horizon:#bfced5;--gleam:#a35322;--mist:#7398b538;--ink:var(--p-text);--secondary:var(--p-muted);--action:var(--p-accent);--canvas:#e6edf2;--glass:color-mix(in srgb,var(--p-panel) 85%,transparent);
+ --copper:#954e26;--particle:#315b7a;--focus:#257099;--on-action:white;
+ --success:#20694c;--warning:#825519;--rail:#2f4156;--veil:#192d4459;
+ --dialog:var(--p-panel);--input:var(--p-panel);--selected:var(--p-raised);--tooltip:var(--p-text);
+ --skeleton:var(--p-raised);--editor:var(--p-panel);--edge:var(--p-line);--icon:18px;
+ --unit:4px;--ease:cubic-bezier(.22,.65,.22,1);--quick:160ms;--slow:850ms;
+ color-scheme:light;scrollbar-color:var(--p-muted) var(--p-bg)
+}
+:root[data-theme=dark]{
+ color-scheme:dark;--horizon:#070e1b;--gleam:#ffc08b;--mist:#548cd55c;--p-bg:#091321;--p-text:#edf3f8;--p-panel:#142338;--p-raised:#1e3149;
+ --p-line:#31455e;--p-muted:#b6c7dc;--p-accent:#acdaeb;--p-blue:#98c2d6;--p-danger:#ffa6ae;
+ --rail:#08111f;--canvas:#202e3d;--particle:#cde6ff;--copper:#e9ad7c;--focus:#9ad7f7;
+ --success:#8fdfc0;--warning:#efc782;--on-action:#102537;--veil:#05122399;--p-shadow:0 14px 42px #02071261
+}

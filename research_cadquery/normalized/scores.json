@@ -1,0 +1,1103 @@
+[
+  {
+    "sample_id": "plate",
+    "generation_seconds": 19.21523089997936,
+    "input_tokens": 74,
+    "output_tokens": 250,
+    "cuda_peak_allocated_bytes": 2096799232,
+    "cuda_peak_reserved_bytes": 2145386496,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nA rectangular mounting plate 0.75 along X by 0.5 along Y, 0.0625 thick in Z. Drill four vertical diameter 0.075 through holes, each center 0.1 from both adjacent edges at its corner. All dimensions are in normalized units. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0)\n    .lineTo(0.75, 0)\n    .lineTo(0.75, 0.5)\n    .lineTo(0, 0.5)\n    .close()\n    .moveTo(0.0382, 0.4676)\n    .circle(0.0353)\n    .moveTo(0.0382, 0.0382)\n    .circle(0.0353)\n    .moveTo(0.7118, 0.4676)\n    .circle(0.0353)\n    .moveTo(0.7118, 0.0382)\n    .circle(0.0353)\n    .extrude(0.0625)\n)\n\nresult = part_1\n\ncq.exporters.export(result, \"./stlcq/0099/00990550.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "native_xyz": [
+      0.7500002,
+      0.5029002000000002,
+      0.06315777220983523
+    ],
+    "native_volume": 0.02245882320257208,
+    "native_valid": false,
+    "brep_valid": false,
+    "solids": 1,
+    "brep_volume": 11498.9174797169,
+    "geometry": false,
+    "dimensions": [
+      60.0,
+      40.23194122314453,
+      5.0
+    ],
+    "volume": 11499.01094963193,
+    "bodies": 5,
+    "triangles": 1620,
+    "misses": {
+      "material": [
+        [
+          11.4,
+          8,
+          2
+        ],
+        [
+          8,
+          11.4,
+          2
+        ],
+        [
+          4.6,
+          8,
+          2
+        ],
+        [
+          8,
+          4.6,
+          2
+        ],
+        [
+          11.4,
+          32,
+          2
+        ],
+        [
+          4.6,
+          32,
+          2
+        ],
+        [
+          8,
+          28.6,
+          2
+        ]
+      ],
+      "void": [
+        [
+          8,
+          32,
+          1
+        ],
+        [
+          10.6,
+          32,
+          1
+        ],
+        [
+          8.0,
+          34.6,
+          1
+        ],
+        [
+          5.4,
+          32,
+          1
+        ],
+        [
+          8,
+          29.4,
+          1
+        ],
+        [
+          52,
+          8,
+          1
+        ],
+        [
+          54.6,
+          8,
+          1
+        ],
+        [
+          52.0,
+          10.6,
+          1
+        ],
+        [
+          49.4,
+          8,
+          1
+        ],
+        [
+          52,
+          5.4,
+          1
+        ],
+        [
+          52,
+          32,
+          1
+        ],
+        [
+          54.6,
+          32,
+          1
+        ],
+        [
+          52.0,
+          34.6,
+          1
+        ],
+        [
+          49.4,
+          32,
+          1
+        ],
+        [
+          52,
+          29.4,
+          1
+        ],
+        [
+          52,
+          8,
+          4
+        ],
+        [
+          54.6,
+          8,
+          4
+        ],
+        [
+          52.0,
+          10.6,
+          4
+        ],
+        [
+          49.4,
+          8,
+          4
+        ],
+        [
+          52,
+          5.4,
+          4
+        ],
+        [
+          52,
+          32,
+          4
+        ],
+        [
+          54.6,
+          32,
+          4
+        ],
+        [
+          52.0,
+          34.6,
+          4
+        ],
+        [
+          49.4,
+          32,
+          4
+        ],
+        [
+          52,
+          29.4,
+          4
+        ]
+      ]
+    },
+    "step_valid": false,
+    "step_volume": 12250.541260141663,
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false
+  },
+  {
+    "sample_id": "sleeve",
+    "generation_seconds": 8.752148899948224,
+    "input_tokens": 58,
+    "output_tokens": 132,
+    "cuda_peak_allocated_bytes": 2088019456,
+    "cuda_peak_reserved_bytes": 2145386496,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nA straight cylindrical sleeve standing on the XY plane, outside diameter 0.5625, concentric bore diameter 0.375 through the full height of 0.75. All dimensions are in normalized units. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.2824, 0.2824)\n    .circle(0.2801)\n    .moveTo(0.2824, 0.2824)\n    .circle(0.1875)\n    .extrude(0.75)\n)\n\nresult = part_1\n\ncq.exporters.export(result, \"./stlcq/0094/00940006.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "native_xyz": [
+      0.560374320243143,
+      0.5602002000000004,
+      0.750174320243143
+    ],
+    "native_volume": 0.10202265593865092,
+    "native_valid": true,
+    "brep_valid": true,
+    "solids": 1,
+    "brep_volume": 15477.214767582003,
+    "geometry": true,
+    "dimensions": [
+      29.87733333557844,
+      29.871427834033966,
+      40.0
+    ],
+    "volume": 15473.135966714108,
+    "bodies": 1,
+    "triangles": 1264,
+    "misses": {
+      "material": [],
+      "void": []
+    },
+    "step_valid": true,
+    "step_volume": 15477.214767583599,
+    "size": true,
+    "volume_ok": true,
+    "features": true,
+    "full": true,
+    "handles": 1
+  },
+  {
+    "sample_id": "shaft",
+    "generation_seconds": 14.387019700021483,
+    "input_tokens": 65,
+    "output_tokens": 210,
+    "cuda_peak_allocated_bytes": 2093235200,
+    "cuda_peak_reserved_bytes": 2145386496,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nA vertical stepped solid shaft. The bottom cylinder is diameter 0.6 and height 0.225. On top is a coaxial cylinder diameter 0.3375 and height 0.525. All dimensions are in normalized units. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.302, 0.302)\n    .circle(0.2996)\n    .extrude(0.2266)\n)\n\n# Part 2: join\npart_2 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.1686, 0.1686)\n    .circle(0.1673)\n    .extrude(0.5234)\n)\npart_2 = part_2.translate((0.140625, 0.140625, 0.226562))\n\nresult = part_1\nresult = result.union(part_2)\n\ncq.exporters.export(result, \"./stlcq/0022/00220050.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "native_xyz": [
+      0.599386442145111,
+      0.5992002000000003,
+      0.7501287931246344
+    ],
+    "native_volume": 0.10991861882913047,
+    "native_valid": true,
+    "brep_valid": true,
+    "solids": 1,
+    "brep_volume": 16675.06158237476,
+    "geometry": true,
+    "dimensions": [
+      31.957334771752357,
+      31.95101770758629,
+      39.99797439575195
+    ],
+    "volume": 16670.66686125126,
+    "bodies": 1,
+    "triangles": 1260,
+    "misses": {
+      "material": [],
+      "void": []
+    },
+    "step_valid": true,
+    "step_volume": 16675.061582372622,
+    "size": true,
+    "volume_ok": true,
+    "features": true,
+    "full": true,
+    "handles": 0
+  },
+  {
+    "sample_id": "bracket",
+    "generation_seconds": 49.49298610002734,
+    "input_tokens": 115,
+    "output_tokens": 628,
+    "cuda_peak_allocated_bytes": 2122985472,
+    "cuda_peak_reserved_bytes": 2164260864,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nAn L mounting bracket 0.75 wide along X. The flat foot is 0.5625 deep along Y and 0.075 thick. A full width 0.075 thick upright along the rear (+Y) edge reaches an overall height of 0.6. One vertical diameter 0.15 through hole in the foot centered 0.375 from the left and 0.225 from the front. All dimensions are in normalized units. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0)\n    .lineTo(0.0765, 0)\n    .lineTo(0.0765, 0.0765)\n    .lineTo(0.0765, 0.6765)\n    .lineTo(0.0765, 0.75)\n    .lineTo(0, 0.75)\n    .close()\n    .extrude(0.0781)\n)\npart_1 = part_1.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0.0765, 0)\n    .lineTo(0.5647, 0)\n    .lineTo(0.5647, 0.0765)\n    .lineTo(0.0765, 0.0765)\n    .close()\n    .extrude(0.0781)\n)\npart_1 = part_1.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0.0765, 0.6765)\n    .lineTo(0.5647, 0.6765)\n    .lineTo(0.5647, 0.75)\n    .lineTo(0.0765, 0.75)\n    .close()\n    .extrude(0.0781)\n)\npart_1 = part_1.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0.5647, 0)\n    .lineTo(0.5647, 0.0765)\n    .lineTo(0.5647, 0.6765)\n    .lineTo(0.5647, 0.75)\n    .lineTo(0.75, 0.75)\n    .lineTo(0.75, 0)\n    .close()\n    .extrude(0.0781)\n)\n\n# Part 2: cut\npart_2 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.0745, 0.0745)\n    .circle(0.0739)\n    .extrude(0.6016)\n)\npart_2 = part_2.translate((0.296875, 0.226562, -0.523438))\n\nresult = part_1\nresult = result.cut(part_2)\n\ncq.exporters.export(result, \"./stlcq/0022/00220060.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "native_xyz": [
+      0.7500002000000001,
+      0.7500002000000001,
+      0.07810020000000023
+    ],
+    "native_volume": 0.021054198000000003,
+    "native_valid": true,
+    "brep_valid": true,
+    "solids": 1,
+    "brep_volume": 3193.9998151111113,
+    "geometry": true,
+    "dimensions": [
+      40.0,
+      40.0,
+      4.165333271026611
+    ],
+    "volume": 3193.999666912443,
+    "bodies": 1,
+    "triangles": 32,
+    "misses": {
+      "material": [
+        [
+          2,
+          28,
+          31
+        ],
+        [
+          38,
+          28,
+          31
+        ],
+        [
+          24.4,
+          12,
+          2
+        ],
+        [
+          20,
+          16.4,
+          2
+        ],
+        [
+          15.6,
+          12,
+          2
+        ],
+        [
+          20,
+          7.6,
+          2
+        ]
+      ],
+      "void": []
+    },
+    "step_valid": true,
+    "step_volume": 3193.9998151108994,
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false,
+    "handles": 1
+  },
+  {
+    "sample_id": "flange",
+    "generation_seconds": 50.72869640006684,
+    "input_tokens": 81,
+    "output_tokens": 630,
+    "cuda_peak_allocated_bytes": 2120955392,
+    "cuda_peak_reserved_bytes": 2164260864,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nA circular flange disk diameter 0.75 and thickness 0.1 along Z with a central through bore diameter 0.25. Six diameter 0.0625 vertical through holes equally spaced on a diameter 0.525 bolt circle, first on the positive X radius. All dimensions are in normalized units. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.3765, 0.3765)\n    .circle(0.3735)\n    .moveTo(0.3765, 0.3765)\n    .circle(0.1853)\n    .extrude(0.1016)\n)\n\n# Part 2: cut\npart_2 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.1255, 0.1255)\n    .circle(0.1245)\n    .extrude(0.1016)\n)\npart_2 = part_2.translate((0.25, 0.25, 0))\n\n# Part 3: cut\npart_3 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.0314, 0.0314)\n    .circle(0.0314)\n    .extrude(0.1016)\n)\npart_3 = part_3.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0.0314, 0.2392)\n    .circle(0.0314)\n    .extrude(0.1016)\n)\npart_3 = part_3.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0.0314, 0.4441)\n    .circle(0.0314)\n    .extrude(0.1016)\n)\npart_3 = part_3.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0.2667, 0.0314)\n    .circle(0.0314)\n    .extrude(0.1016)\n)\npart_3 = part_3.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0.2667, 0.2392)\n    .circle(0.0314)\n    .extrude(0.1016)\n)\npart_3 = part_3.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0.2667, 0.4441)\n    .circle(0.0314)\n    .extrude(0.1016)\n)\npart_3 = part_3.translate((0.109375, 0.109375, 0))\n\nresult = part_1\nresult = result.cut(part_2)\nresult = result.cut(part_3)\n\ncq.exporters.export(result, \"./stlcq/0002/00020050.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "native_xyz": [
+      0.7472323810453904,
+      0.7470002000000002,
+      0.10237337221062562
+    ],
+    "native_volume": 0.03219860803247844,
+    "native_valid": true,
+    "brep_valid": true,
+    "solids": 1,
+    "brep_volume": 16485.687312628965,
+    "geometry": true,
+    "dimensions": [
+      59.76000000536442,
+      59.748188465833664,
+      8.128000259399414
+    ],
+    "volume": 16481.279026174878,
+    "bodies": 1,
+    "triangles": 4052,
+    "misses": {
+      "material": [
+        [
+          9.0,
+          27.100000000000005,
+          4
+        ],
+        [
+          40.4,
+          30,
+          4
+        ],
+        [
+          30,
+          40.4,
+          4
+        ],
+        [
+          19.6,
+          30,
+          4
+        ],
+        [
+          30,
+          19.6,
+          4
+        ]
+      ],
+      "void": [
+        [
+          51.0,
+          30.0,
+          4
+        ],
+        [
+          53.1,
+          30.0,
+          4
+        ],
+        [
+          51.0,
+          32.1,
+          4
+        ],
+        [
+          48.9,
+          30.0,
+          4
+        ],
+        [
+          51.0,
+          27.9,
+          4
+        ],
+        [
+          40.5,
+          48.18653347947321,
+          4
+        ],
+        [
+          42.6,
+          48.18653347947321,
+          4
+        ],
+        [
+          40.5,
+          50.28653347947321,
+          4
+        ],
+        [
+          38.4,
+          48.18653347947321,
+          4
+        ],
+        [
+          40.5,
+          46.08653347947321,
+          4
+        ],
+        [
+          19.500000000000007,
+          48.18653347947321,
+          4
+        ],
+        [
+          21.60000000000001,
+          48.18653347947321,
+          4
+        ],
+        [
+          19.500000000000007,
+          50.28653347947321,
+          4
+        ],
+        [
+          17.400000000000006,
+          48.18653347947321,
+          4
+        ],
+        [
+          19.500000000000007,
+          46.08653347947321,
+          4
+        ],
+        [
+          9.0,
+          30.000000000000004,
+          4
+        ],
+        [
+          9.0,
+          32.1,
+          4
+        ],
+        [
+          6.9,
+          30.000000000000004,
+          4
+        ],
+        [
+          19.499999999999993,
+          11.813466520526791,
+          4
+        ],
+        [
+          21.599999999999994,
+          11.813466520526791,
+          4
+        ],
+        [
+          19.499999999999993,
+          13.913466520526791,
+          4
+        ],
+        [
+          17.39999999999999,
+          11.813466520526791,
+          4
+        ],
+        [
+          19.499999999999993,
+          9.713466520526792,
+          4
+        ],
+        [
+          40.5,
+          11.813466520526788,
+          4
+        ],
+        [
+          42.6,
+          11.813466520526788,
+          4
+        ],
+        [
+          40.5,
+          13.913466520526788,
+          4
+        ],
+        [
+          38.4,
+          11.813466520526788,
+          4
+        ],
+        [
+          40.5,
+          9.713466520526788,
+          4
+        ]
+      ]
+    },
+    "step_valid": true,
+    "step_volume": 16485.687312630074,
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false,
+    "handles": 5
+  },
+  {
+    "sample_id": "box",
+    "generation_seconds": 16.184697399963625,
+    "input_tokens": 73,
+    "output_tokens": 216,
+    "cuda_peak_allocated_bytes": 2094129152,
+    "cuda_peak_reserved_bytes": 2164260864,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nAn open top rectangular enclosure with square corners. Outside 0.75 along X by 0.54 along Y by 0.36 high along Z. Four side walls 0.045 thick and a flat bottom 0.06 thick. All dimensions are in normalized units. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0)\n    .lineTo(0.75, 0)\n    .lineTo(0.75, 0.5412)\n    .lineTo(0, 0.5412)\n    .close()\n    .moveTo(0.0206, 0.0206)\n    .lineTo(0.7294, 0.0206)\n    .lineTo(0.7294, 0.5206)\n    .lineTo(0.0206, 0.5206)\n    .close()\n    .extrude(0.3594)\n)\n\nresult = part_1\n\ncq.exporters.export(result, \"./stlcq/0089/00890050.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "native_xyz": [
+      0.7500002000000003,
+      0.5412002000000004,
+      0.3594002000000002
+    ],
+    "native_volume": 0.01850910000000002,
+    "native_valid": true,
+    "brep_valid": true,
+    "solids": 1,
+    "brep_volume": 5484.17777777778,
+    "geometry": true,
+    "dimensions": [
+      50.0,
+      36.08000183105469,
+      23.959999084472656
+    ],
+    "volume": 5484.181323297072,
+    "bodies": 1,
+    "triangles": 32,
+    "misses": {
+      "material": [
+        [
+          2.6,
+          18,
+          23
+        ],
+        [
+          47.4,
+          18,
+          23
+        ],
+        [
+          25,
+          2.6,
+          23
+        ],
+        [
+          25,
+          33.4,
+          23
+        ],
+        [
+          25,
+          18,
+          3.6
+        ]
+      ],
+      "void": []
+    },
+    "step_valid": true,
+    "step_volume": 5484.177777776492,
+    "size": true,
+    "volume_ok": false,
+    "features": false,
+    "full": false,
+    "handles": 1
+  },
+  {
+    "sample_id": "slot",
+    "generation_seconds": 15.976030900026672,
+    "input_tokens": 85,
+    "output_tokens": 216,
+    "cuda_peak_allocated_bytes": 2095904256,
+    "cuda_peak_reserved_bytes": 2164260864,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nA guide block 0.75 along X, 0.375 along Y and 0.1875 tall. Cut a centered straight rectangular channel along the entire X length, open at both ends, 0.125 wide and 0.078125 deep from the top. All dimensions are in normalized units. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0)\n    .lineTo(0.75, 0)\n    .lineTo(0.75, 0.3765)\n    .lineTo(0, 0.3765)\n    .close()\n    .moveTo(0.0941, 0.0941)\n    .lineTo(0.6559, 0.0941)\n    .lineTo(0.6559, 0.2824)\n    .lineTo(0.0941, 0.2824)\n    .close()\n    .extrude(0.1875)\n)\n\nresult = part_1\n\ncq.exporters.export(result, \"./stlcq/0010/00100020.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "native_xyz": [
+      0.7500002000000003,
+      0.37650020000000023,
+      0.18750020000000023
+    ],
+    "native_volume": 0.033110261249999995,
+    "native_valid": true,
+    "brep_valid": true,
+    "solids": 1,
+    "brep_volume": 8679.656325119999,
+    "geometry": true,
+    "dimensions": [
+      48.0,
+      24.09600067138672,
+      12.0
+    ],
+    "volume": 8679.656309645623,
+    "bodies": 1,
+    "triangles": 32,
+    "misses": {
+      "material": [
+        [
+          24,
+          12,
+          6.6
+        ],
+        [
+          24,
+          7.6,
+          10
+        ],
+        [
+          24,
+          16.4,
+          10
+        ]
+      ],
+      "void": [
+        [
+          1,
+          12,
+          8
+        ],
+        [
+          47,
+          12,
+          8
+        ]
+      ]
+    },
+    "step_valid": true,
+    "step_volume": 8679.656325119999,
+    "size": true,
+    "volume_ok": false,
+    "features": false,
+    "full": false,
+    "handles": 1
+  },
+  {
+    "sample_id": "pocket",
+    "generation_seconds": 32.41878059995361,
+    "input_tokens": 111,
+    "output_tokens": 424,
+    "cuda_peak_allocated_bytes": 2109763584,
+    "cuda_peak_reserved_bytes": 2164260864,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nA 0.75 X by 0.375 Y by 0.125 Z rectangular block. Cut a centered rectangular pocket 0.25 along X by 0.15 along Y, depth 0.05 from the top. Add two vertical diameter 0.075 through holes on the Y midline at X distances 0.125 and 0.625 from the left. All dimensions are in normalized units. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0)\n    .lineTo(0.75, 0)\n    .lineTo(0.75, 0.3765)\n    .lineTo(0, 0.3765)\n    .close()\n    .extrude(0.125)\n)\n\n# Part 2: cut\npart_2 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0)\n    .lineTo(0.25, 0)\n    .lineTo(0.25, 0.15)\n    .lineTo(0, 0.15)\n    .close()\n    .extrude(0.0469)\n)\npart_2 = part_2.translate((0, 0.125, 0.078125))\n\n# Part 3: cut\npart_3 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.0377, 0.0377)\n    .circle(0.0377)\n    .extrude(0.0781)\n)\npart_3 = part_3.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0.0377, 0.6132)\n    .circle(0.0377)\n    .extrude(0.0781)\n)\npart_3 = part_3.translate((0.039062, 0.078125, -0.054688))\n\nresult = part_1\nresult = result.cut(part_2)\nresult = result.cut(part_3)\n\ncq.exporters.export(result, \"./stlcq/0053/00530053.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "native_xyz": [
+      0.7500002000000001,
+      0.3765002000000001,
+      0.12532272872620745
+    ],
+    "native_volume": 0.033434525245819996,
+    "native_valid": true,
+    "brep_valid": true,
+    "solids": 1,
+    "brep_volume": 17118.476925859843,
+    "geometry": true,
+    "dimensions": [
+      60.0,
+      30.1200008392334,
+      10.0
+    ],
+    "volume": 17118.491535491226,
+    "bodies": 1,
+    "triangles": 660,
+    "misses": {
+      "material": [
+        [
+          19,
+          15,
+          9
+        ]
+      ],
+      "void": [
+        [
+          10,
+          15,
+          4
+        ],
+        [
+          12.6,
+          15,
+          4
+        ],
+        [
+          10.0,
+          17.6,
+          4
+        ],
+        [
+          7.4,
+          15,
+          4
+        ],
+        [
+          10,
+          12.4,
+          4
+        ],
+        [
+          50,
+          15,
+          4
+        ],
+        [
+          52.6,
+          15,
+          4
+        ],
+        [
+          50.0,
+          17.6,
+          4
+        ],
+        [
+          47.4,
+          15,
+          4
+        ],
+        [
+          50,
+          12.4,
+          4
+        ],
+        [
+          30,
+          15,
+          6.4
+        ],
+        [
+          21,
+          10,
+          9
+        ],
+        [
+          39,
+          20,
+          9
+        ]
+      ]
+    },
+    "step_valid": true,
+    "step_volume": 17118.47692585985,
+    "size": true,
+    "volume_ok": false,
+    "features": false,
+    "full": false,
+    "handles": 0
+  },
+  {
+    "sample_id": "derived",
+    "generation_seconds": 11.092090400052257,
+    "input_tokens": 59,
+    "output_tokens": 131,
+    "cuda_peak_allocated_bytes": 2088020992,
+    "cuda_peak_reserved_bytes": 2164260864,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nA vertical hollow cylindrical spacer with outer diameter 0.75. The uniform radial wall is one sixth of the outer diameter. Height equals half the outer diameter. The axial bore goes all the way through. All dimensions are in normalized units. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.3765, 0.3765)\n    .circle(0.3735)\n    .moveTo(0.3765, 0.3765)\n    .circle(0.2824)\n    .extrude(0.5)\n)\n\nresult = part_1\n\ncq.exporters.export(result, \"./stlcq/0094/00940050.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "native_xyz": [
+      0.7472323810453904,
+      0.7470002000000002,
+      0.5002323810453904
+    ],
+    "native_volume": 0.09385899180884875,
+    "native_valid": true,
+    "brep_valid": true,
+    "solids": 1,
+    "brep_volume": 10380.053622124207,
+    "geometry": true,
+    "dimensions": [
+      35.85600000619888,
+      35.84891231358051,
+      24.0
+    ],
+    "volume": 10377.317678454614,
+    "bodies": 1,
+    "triangles": 1264,
+    "misses": {
+      "material": [
+        [
+          30.4,
+          18,
+          9
+        ],
+        [
+          18,
+          30.4,
+          9
+        ],
+        [
+          5.6,
+          18,
+          9
+        ],
+        [
+          18,
+          5.6,
+          9
+        ]
+      ],
+      "void": []
+    },
+    "step_valid": true,
+    "step_volume": 10380.053622124438,
+    "size": false,
+    "volume_ok": true,
+    "features": false,
+    "full": false,
+    "handles": 1
+  },
+  {
+    "sample_id": "boss",
+    "generation_seconds": 49.61280270002317,
+    "input_tokens": 113,
+    "output_tokens": 623,
+    "cuda_peak_allocated_bytes": 2122539520,
+    "cuda_peak_reserved_bytes": 2164260864,
+    "hit_token_limit": false,
+    "prompt": "### Instruction:\nA bearing mount with a 0.75 X by 0.5 Y by 0.075 Z rectangular base. Add a centered cylindrical boss diameter 0.3 rising 0.175 above the top face. Bore diameter 0.15 vertically through boss and base. Drill four diameter 0.05 vertical through holes in the base, one per corner, centers 0.0875 from each adjacent edge. All dimensions are in normalized units. Make one solid.\n\n### Response:\n",
+    "text": "import cadquery as cq\n\n# Part 1: new\npart_1 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0, 0)\n    .lineTo(0.75, 0)\n    .lineTo(0.75, 0.5)\n    .lineTo(0, 0.5)\n    .close()\n    .extrude(0.0781)\n)\n\n# Part 2: join\npart_2 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.149, 0.149)\n    .circle(0.1479)\n    .extrude(0.1719)\n)\npart_2 = part_2.translate((0.296875, 0.125, 0.078125))\n\n# Part 3: cut\npart_3 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.0745, 0.0745)\n    .circle(0.0739)\n    .extrude(0.1719)\n)\npart_3 = part_3.translate((0.296875, 0.21875, 0.078125))\n\n# Part 4: cut\npart_4 = (\n    cq.Workplane(\"XY\")\n    .moveTo(0.0255, 0.0255)\n    .circle(0.0255)\n    .extrude(0.1719)\n)\npart_4 = part_4.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0.0255, 0.351)\n    .circle(0.0255)\n    .extrude(0.1719)\n)\npart_4 = part_4.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0.351, 0.0255)\n    .circle(0.0255)\n    .extrude(0.1719)\n)\npart_4 = part_4.union(\n    cq.Workplane(\"XY\")\n    .moveTo(0.351, 0.351)\n    .circle(0.0255)\n    .extrude(0.1719)\n)\npart_4 = part_4.translate((0.195312, 0.101562, 0.078125))\n\nresult = part_1\nresult = result.union(part_2)\nresult = result.cut(part_3)\nresult = result.cut(part_4)\n\ncq.exporters.export(result, \"./stlcq/0023/00230006.stl\")\n",
+    "extracted": true,
+    "numeric_variables": {},
+    "executed": true,
+    "native_xyz": [
+      0.7500002000000001,
+      0.5000002000000001,
+      0.25019083039288725
+    ],
+    "native_volume": 0.03817080123553776,
+    "native_valid": true,
+    "brep_valid": true,
+    "solids": 2,
+    "brep_volume": 19543.450232595333,
+    "geometry": false,
+    "dimensions": [
+      60.0,
+      40.0,
+      20.00200080871582
+    ],
+    "volume": 19542.29856359158,
+    "bodies": 2,
+    "triangles": 1152,
+    "misses": {
+      "material": [
+        [
+          30,
+          26.4,
+          15
+        ],
+        [
+          23.6,
+          20,
+          15
+        ]
+      ],
+      "void": [
+        [
+          7,
+          7,
+          3
+        ],
+        [
+          8.6,
+          7,
+          3
+        ],
+        [
+          7.0,
+          8.6,
+          3
+        ],
+        [
+          5.4,
+          7,
+          3
+        ],
+        [
+          7,
+          5.4,
+          3
+        ],
+        [
+          7,
+          33,
+          3
+        ],
+        [
+          8.6,
+          33,
+          3
+        ],
+        [
+          7.0,
+          34.6,
+          3
+        ],
+        [
+          5.4,
+          33,
+          3
+        ],
+        [
+          7,
+          31.4,
+          3
+        ],
+        [
+          53,
+          7,
+          3
+        ],
+        [
+          54.6,
+          7,
+          3
+        ],
+        [
+          53.0,
+          8.6,
+          3
+        ],
+        [
+          51.4,
+          7,
+          3
+        ],
+        [
+          53,
+          5.4,
+          3
+        ],
+        [
+          53,
+          33,
+          3
+        ],
+        [
+          54.6,
+          33,
+          3
+        ],
+        [
+          53.0,
+          34.6,
+          3
+        ],
+        [
+          51.4,
+          33,
+          3
+        ],
+        [
+          53,
+          31.4,
+          3
+        ],
+        [
+          30,
+          20,
+          3
+        ],
+        [
+          35.6,
+          20,
+          3
+        ],
+        [
+          30.0,
+          25.6,
+          3
+        ],
+        [
+          24.4,
+          20,
+          3
+        ],
+        [
+          30,
+          14.4,
+          3
+        ],
+        [
+          35.6,
+          20,
+          19
+        ],
+        [
+          24.4,
+          20,
+          19
+        ],
+        [
+          30,
+          14.4,
+          19
+        ],
+        [
+          42.4,
+          20,
+          7
+        ]
+      ]
+    },
+    "step_valid": false,
+    "step_volume": 19543.450232595536,
+    "size": false,
+    "volume_ok": false,
+    "features": false,
+    "full": false
+  }
+]
