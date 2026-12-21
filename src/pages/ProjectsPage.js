@@ -1,4 +1,5 @@
 import {shell,emptyState,escapeHTML} from '../components/Shell.js';
+import {projectPreview} from '../components/ProjectPreview.js';
 import {projectCard} from '../components/ProjectCards.js';
 import {projectDialog} from '../components/ProjectDialog.js';
 import {skeleton,toast} from '../components/UI.js';
@@ -23,7 +24,9 @@ export async function mountProjects({root,services,signal,url,user}) {
   const disposeCollaborators=services.collaboration?collaboratorDialog({root,services,signal}):()=>{};
   let projects=[],revision=0,loaded=false,searchTimer;
   const createCard='<button type="button" class="p-create-project-card" data-create-project><span aria-hidden="true">＋</span><span>Start a new project</span></button>';
+  const clearPreview=projectPreview(grid,services,()=>projects,signal);
   const renderList=()=>{
+    clearPreview?.();
     if(signal.aborted||!loaded)return;
     root.querySelector('.p-home-heading h1').textContent=filter==='shared'?'Shared with me':welcome;
     root.querySelector('.p-home-heading p').textContent=filter==='shared'?'Projects you have been invited to explore.':'Pick up where you left off.';
@@ -63,6 +66,7 @@ export async function mountProjects({root,services,signal,url,user}) {
     if(event.target.closest('[data-retry-projects]'))refresh();
   },{signal});
   const dialog=projectDialog({root,projects:services.projects,signal,onCreated:async project=>{
+    services.companion?.react('celebrate');
     search.value='';filter='all';sort.value='recent';await refresh();if(!signal.aborted)toast('Project created.');
   },onRemoved:refresh,onUpdated:refresh});
   root.addEventListener('collaboration-accepted',refresh,{signal});

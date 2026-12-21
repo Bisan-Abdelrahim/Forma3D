@@ -13,6 +13,11 @@ export async function mountPublicProject({root,services,user,params,signal,route
   try{await router.navigate(`/editor/${encodeURIComponent(id)}`);}catch{if(!signal.aborted)message.textContent='Copy created. Open it from My Projects.';}
  },{signal});
  signal.addEventListener('abort',()=>{viewer?.dispose();dialog.close();},{once:true});
- try{const [{SceneService},{PublicSceneViewer}]=await Promise.all([import('../services/SceneService.js'),import('../viewer/PublicSceneViewer.js')]);if(signal.aborted)return;const snapshot=await (services.scenes??new SceneService()).load(project);if(signal.aborted)return;viewer=new PublicSceneViewer(root.querySelector('[data-public-viewer]'),snapshot);status.textContent=snapshot?'Orbit, zoom and pan to inspect. This viewer cannot edit the original.':'No scene has been saved yet.';}
+ try{const [{SceneService},{PublicSceneViewer}]=await Promise.all([import('../services/SceneService.js'),import('../viewer/PublicSceneViewer.js')]);if(signal.aborted)return;const snapshot=await (services.scenes??new SceneService()).load(project);if(signal.aborted)return;viewer=new PublicSceneViewer(root.querySelector('[data-public-viewer]'),snapshot);if(snapshot){
+ const mode=document.createElement('button');
+ mode.className='p-button p-secondary';mode.textContent='Wireframe';
+ mode.onclick=()=>{const wire=mode.textContent==='Wireframe';viewer.setWireframe(wire);mode.textContent=wire?'Solid':'Wireframe'};
+ status.after(mode);
+ }status.textContent=snapshot?'Orbit, zoom and pan to inspect. This viewer cannot edit the original.':'No scene has been saved yet.';}
  catch(error){if(!signal.aborted)status.textContent=authErrorMessage(error);}
 }
