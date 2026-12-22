@@ -13,6 +13,8 @@ import { AuthService } from './services/AuthService.js';
 import { ProfileService } from './services/ProfileService.js';
 import { mountLanding } from './pages/LandingPage.js';
 import { mountAuth } from './pages/AuthPage.js';
+import { mountAuthCallback } from './pages/AuthCallbackPage.js';
+import { mountCompleteProfile } from './pages/CompleteProfilePage.js';
 import { mountDashboard } from './pages/DashboardPage.js';
 import { mountProjects } from './pages/ProjectsPage.js';
 import { mountEditor } from './pages/EditorPage.js';
@@ -40,6 +42,8 @@ const router = new Router({
     '/': { title:'Ideas take shape here', mount:mountLanding },
     '/login': { title:'Log in', mount:mountAuth },
     '/register': { title:'Create an account', mount:mountAuth },
+    '/auth/callback': { title:'Signing in', mount:mountAuthCallback },
+    '/complete-profile': { title:'Complete your profile', protected:true, mount:mountCompleteProfile },
     '/invitation': {title:'Project invitation',mount:mountInvitation},
     '/forgot-password': { title:'Password recovery', mount:mountRecovery },
     '/reset-password': { title:'New password', mount:mountRecovery },

@@ -1,9 +1,17 @@
 import { getSupabaseClient } from './supabaseClient.js';
+import { safeOAuthAvatarUrl } from './AuthService.js';
 
+export function validateUsername(username) {
+  if (typeof username !== 'string' || !/^[a-zA-Z0-9_]{3,50}$/.test(username.trim())) {
+    return 'Use 3–50 letters, numbers or underscores.';
+  }
+  return '';
+}
 export function validateProfile({full_name,username,bio}) {
   const errors={};
   if(typeof full_name!=='string'||full_name.trim().length<2||full_name.trim().length>150)errors.full_name='Use a full name of 2–150 characters.';
-  if(typeof username!=='string'||!/^[a-zA-Z0-9_]{3,50}$/.test(username.trim()))errors.username='Use 3–50 letters, numbers or underscores.';
+  const usernameError=validateUsername(username);
+  if(usernameError)errors.username=usernameError;
   if(bio!==undefined&&(typeof bio!=='string'||bio.length>1000))errors.bio='Use a bio of at most 1000 characters.';
   return errors;
 }
@@ -33,6 +41,10 @@ export class ProfileService {
     if(!data.public_avatar_path&&this.avatarsEnabled&&typeof data.avatar_path==='string'&&data.avatar_path.startsWith(`${user.id}/avatars/`)&&!data.avatar_path.includes('..')){
       const result=await this.provider().storage.from('forma-assets').createSignedUrl(data.avatar_path,900);
       if(!result.error)avatarUrl=result.data.signedUrl;
+    }
+    // Custom uploaded photos always take priority; fall back to verified Google avatar only when none is set.
+    if(!avatarUrl&&!data.public_avatar_path&&!data.avatar_path){
+      avatarUrl=safeOAuthAvatarUrl(user);
     }
     return {...data,avatarUrl};
   }
