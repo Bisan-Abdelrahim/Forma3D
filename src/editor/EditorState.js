@@ -17,6 +17,6 @@ export class EditorState {
     this.nextObjectId = 1;
     this.nextSketchId = 1;
     this.originalColor = 0x00ff88;
-    this.selectedColor = 0xccff33;
+    this.selectedColor = 0xff9f1c;
   }
 }

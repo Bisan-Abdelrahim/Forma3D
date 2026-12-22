@@ -69,6 +69,7 @@ export class SceneViewport {
         currentTheme = document.documentElement.dataset.theme;
         this.viewCube.refreshPalette();
       }
+      this.editor.selection?.syncHighlightColors?.();
     };
     this.editor.listen(window, 'forma-theme', applyTheme);
     applyTheme();
@@ -161,6 +162,7 @@ export class SceneViewport {
       }
     }
     this.editor.sketch?.update();
+    this.editor.selection?.updateHighlightTransforms?.();
     this.renderer.render(this.scene, this.camera);
   };
 }

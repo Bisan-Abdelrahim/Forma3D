@@ -149,6 +149,7 @@ export class ScadDesignService {
     }
     if (previous) {
       state.scadDesigns[index] = entry;
+      editor.selection?.syncHighlights?.({ forceRebuild: true });
       editor.ui.updateProperties();
       editor.ui.updateButtons();
     } else {

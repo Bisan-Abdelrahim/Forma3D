@@ -97,6 +97,7 @@ export class InputController {
       'objectChange',
       () => {
         this.editor.selection.updateTransform();
+        this.editor.selection.updateHighlightTransforms();
         // Works for Vertex / Edge / Face modes.
         this.editor.mesh.updateSelectedVertexGeometry();
         this.editor.ui.updateProperties();
