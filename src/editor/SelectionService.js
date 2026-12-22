@@ -314,25 +314,64 @@ export class SelectionService {
     e.state.selectedObjects = selection;
     e.state.selectedObject = selection.at(-1) ?? null;
 
-    this.syncHighlights();
-
-    const control = e.viewport.transformControls;
-    control.detach();
-    const allowed = !e.readOnly && selection.every(o => !e.workflow || e.workflow.transformable(o));
-    if (selection.length === 1 && allowed) control.attach(selection[0]);
-    if (selection.length > 1 && allowed) {
-      const box = new THREE.Box3();
-      selection.forEach(o => box.expandByObject(o));
-      box.getCenter(this.pivot.position);
-      selection.at(-1).getWorldQuaternion(this.pivot.quaternion);
-      this.pivot.scale.setScalar(1);
-      e.viewport.scene.add(this.pivot);
-      this.pivot.updateMatrixWorld(true);
-      control.attach(this.pivot);
+    e.alignment?.invalidateCache?.();
+    if (e.alignmentTool?.active) {
+      e.alignmentTool.refreshFromSelection();
+    } else if (e.alignmentTool?.hasActivePreview?.()) {
+      e.alignmentTool.clearPreview({ keepPinned: false });
     }
+
+    this.syncHighlights();
+    this.syncTransformGizmo();
+
     e.ui.updateOutliner();
     e.ui.updateProperties();
     e.ui.updateButtons();
+  }
+
+  syncTransformGizmo() {
+    const e = this.editor;
+    const control = e.viewport.transformControls;
+    control.detach();
+
+    if (e.mesh?.editMode) {
+      e.mesh.updateVertexSelectionGizmo();
+      return;
+    }
+
+    const modalToolActive = [
+      e.skewTool,
+      e.taperTool,
+      e.extrudeTool,
+      e.bendTool,
+      e.twistTool,
+      e.insetTool,
+      e.bevelTool,
+      e.alignmentTool
+    ].some(tool => tool?.active);
+    if (modalToolActive) return;
+
+    const selection = e.state.selectedObjects;
+    const allowed = !e.readOnly && selection.every(o => !e.workflow || e.workflow.transformable(o));
+    if (selection.length === 1 && allowed) {
+      control.attach(selection[0]);
+    } else if (selection.length > 1 && allowed) {
+      const box = new THREE.Box3();
+      for (const o of selection) {
+        o.updateWorldMatrix(true, true);
+        box.expandByObject(o);
+      }
+      if (!box.isEmpty()) {
+        box.getCenter(this.pivot.position);
+        selection.at(-1).getWorldQuaternion(this.pivot.quaternion);
+        this.pivot.scale.setScalar(1);
+        if (this.pivot.parent !== e.viewport.scene) {
+          e.viewport.scene.add(this.pivot);
+        }
+        this.pivot.updateMatrixWorld(true);
+        control.attach(this.pivot);
+      }
+    }
   }
 
   beginTransform() {

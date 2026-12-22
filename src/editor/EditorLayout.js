@@ -20,7 +20,17 @@ export function icon(name) {
     frame: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
     chevron: '<path d="m7 10 5 5 5-5"/>',
     magnet: '<path d="M5 3v10a7 7 0 0 0 14 0V3h-5v10a2 2 0 0 1-4 0V3H5ZM5 7h5m4 0h5"/>',
-    sketch: '<path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M13.5 6.5 17.5 10.5"/><path d="M3 20h18"/>'
+    sketch: '<path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M13.5 6.5 17.5 10.5"/><path d="M3 20h18"/>',
+    align: '<path d="M4 3v18"/><rect x="7" y="5" width="13" height="5" rx="1"/><rect x="7" y="14" width="9" height="5" rx="1"/>',
+    alignMin: '<path d="M4 3v18"/><rect x="7" y="5" width="12" height="5" rx="1"/><rect x="7" y="14" width="8" height="5" rx="1"/>',
+    alignCenter: '<path d="M12 3v18"/><rect x="5" y="5" width="14" height="5" rx="1"/><rect x="7" y="14" width="10" height="5" rx="1"/>',
+    alignMax: '<path d="M20 3v18"/><rect x="5" y="5" width="12" height="5" rx="1"/><rect x="9" y="14" width="8" height="5" rx="1"/>',
+    alignBottom: '<path d="M3 20h18"/><rect x="5" y="5" width="5" height="12" rx="1"/><rect x="14" y="9" width="5" height="8" rx="1"/>',
+    alignMiddle: '<path d="M3 12h18"/><rect x="5" y="5" width="5" height="14" rx="1"/><rect x="14" y="7" width="5" height="10" rx="1"/>',
+    alignTop: '<path d="M3 4h18"/><rect x="5" y="7" width="5" height="12" rx="1"/><rect x="14" y="7" width="5" height="8" rx="1"/>',
+    distributeCenters: '<path d="M5 4v16M12 4v16M19 4v16"/><rect x="3" y="8" width="4" height="8" rx="1"/><rect x="10" y="6" width="4" height="12" rx="1"/><rect x="17" y="9" width="4" height="6" rx="1"/>',
+    distributeGaps: '<rect x="3" y="6" width="4" height="12" rx="1"/><rect x="10" y="6" width="4" height="12" rx="1"/><rect x="17" y="6" width="4" height="12" rx="1"/><path d="M7 12h3M14 12h3"/>',
+    dropGround: '<path d="M3 20h18"/><path d="M12 4v11m-4-4 4 4 4-4"/>'
   };
   return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] ?? paths.cube}</svg>`;
 }
@@ -75,6 +85,7 @@ export function editorLayout(showCadPreview = false, showScadPreview = false) {
       <button id="rotate-mode" aria-pressed="false" title="Rotate (R)">${icon('rotate')}<span>Rotate</span><kbd>R</kbd></button>
       <button id="scale-mode" aria-pressed="false" title="Scale (S)">${icon('scale')}<span>Scale</span><kbd>S</kbd></button>
     </div>
+    <button id="align-tool" class="align-mode-btn" aria-pressed="false" title="Interactive Align (select 2+ objects)">${icon('align')}<span>Align</span></button>
     <label class="space-control"><span class="sr-only">Transform space</span><select id="transform-space" aria-label="Transform space"><option value="world">World</option><option value="local">Local</option></select></label>
     <details class="dropdown" id="snap-menu"><summary>${icon('magnet')} Snap ${icon('chevron')}</summary><div class="menu-panel">
       <p class="menu-heading">Transform snapping</p>
@@ -152,6 +163,77 @@ export function editorLayout(showCadPreview = false, showScadPreview = false) {
           <div id="bend-options" hidden><label>Along<select id="bend-axis"><option value="x">X</option><option value="y" selected>Y</option><option value="z">Z</option></select></label><label>Toward<select id="bend-direction"><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select></label></div>
           <div id="twist-options" hidden><label class="twist-axis-field">Axis<select id="twist-axis"><option value="x">X</option><option value="y" selected>Y</option><option value="z">Z</option></select></label><label class="twist-angle-field"><span class="twist-angle-header"><span>Angle °</span><span id="twist-live-angle" class="twist-live-angle" aria-live="polite">0°</span></span><span class="twist-angle-controls"><input id="twist-angle" type="number" min="-360" max="360" step="1" value="0" aria-label="Twist angle in degrees"><button id="twist-apply" type="button" title="Apply twist angle">Apply</button></span></label></div></div>
           <p class="section-help">Drag the yellow handle to shape. Esc cancels.</p>
+        </details>
+        <details class="panel-section" id="align-panel">
+          <summary><span>Align &amp; Distribute</span><small id="align-summary">2+ objects</small></summary>
+          <div id="align-controls" class="align-controls">
+            <button id="align-interactive-btn" class="align-interactive-btn" type="button" aria-pressed="false" title="Show interactive 3D alignment handles in the viewport">${icon('align')}<span id="align-interactive-label">Interactive Align</span></button>
+            <div class="align-reference-row">
+              <label for="align-reference" class="align-sub-label">Reference</label>
+              <select id="align-reference" aria-label="Alignment reference">
+                <option value="selection">Selection Bounds</option>
+                <option value="active">Active Object</option>
+              </select>
+            </div>
+            <p id="align-active-ref-label" class="align-active-ref-label" hidden></p>
+            <div class="align-group" role="group" aria-label="Align objects">
+              <span class="align-sub-label">Align</span>
+              <div class="align-axis-rows">
+                <div class="align-axis-row axis-x">
+                  <span class="align-axis-tag">X</span>
+                  <button id="align-x-min" class="align-op-btn" type="button" title="Align Minimum X" aria-label="Align Minimum X">${icon('alignMin')}<span>Min</span></button>
+                  <button id="align-x-center" class="align-op-btn" type="button" title="Align Center X" aria-label="Align Center X">${icon('alignCenter')}<span>Mid</span></button>
+                  <button id="align-x-max" class="align-op-btn" type="button" title="Align Maximum X" aria-label="Align Maximum X">${icon('alignMax')}<span>Max</span></button>
+                </div>
+                <div class="align-axis-row axis-y">
+                  <span class="align-axis-tag">Y</span>
+                  <button id="align-y-min" class="align-op-btn" type="button" title="Align Minimum Y (Bottom)" aria-label="Align Minimum Y">${icon('alignBottom')}<span>Min</span></button>
+                  <button id="align-y-center" class="align-op-btn" type="button" title="Align Center Y (Middle)" aria-label="Align Center Y">${icon('alignMiddle')}<span>Mid</span></button>
+                  <button id="align-y-max" class="align-op-btn" type="button" title="Align Maximum Y (Top)" aria-label="Align Maximum Y">${icon('alignTop')}<span>Max</span></button>
+                </div>
+                <div class="align-axis-row axis-z">
+                  <span class="align-axis-tag">Z</span>
+                  <button id="align-z-min" class="align-op-btn" type="button" title="Align Minimum Z" aria-label="Align Minimum Z">${icon('alignMin')}<span>Min</span></button>
+                  <button id="align-z-center" class="align-op-btn" type="button" title="Align Center Z" aria-label="Align Center Z">${icon('alignCenter')}<span>Mid</span></button>
+                  <button id="align-z-max" class="align-op-btn" type="button" title="Align Maximum Z" aria-label="Align Maximum Z">${icon('alignMax')}<span>Max</span></button>
+                </div>
+              </div>
+            </div>
+            <div id="align-distribute-group" class="align-group" role="group" aria-label="Distribute and space objects">
+              <span class="align-sub-label">Distribute</span>
+              <div class="align-dist-row">
+                <span class="align-dist-label" title="Space bounding-box centers evenly (3+ objects)">${icon('distributeCenters')}<span>Centers</span></span>
+                <div class="align-dist-axes">
+                  <button id="distribute-centers-x" class="align-axis-btn axis-x" type="button" title="Distribute Centers along X (3+ objects)" aria-label="Distribute Centers along X">X</button>
+                  <button id="distribute-centers-y" class="align-axis-btn axis-y" type="button" title="Distribute Centers along Y (3+ objects)" aria-label="Distribute Centers along Y">Y</button>
+                  <button id="distribute-centers-z" class="align-axis-btn axis-z" type="button" title="Distribute Centers along Z (3+ objects)" aria-label="Distribute Centers along Z">Z</button>
+                </div>
+              </div>
+              <div class="align-dist-row">
+                <span class="align-dist-label" title="Equal empty gaps between boundaries (3+ objects)">${icon('distributeGaps')}<span>Gaps</span></span>
+                <div class="align-dist-axes">
+                  <button id="distribute-gaps-x" class="align-axis-btn axis-x" type="button" title="Distribute Equal Gaps along X (3+ objects)" aria-label="Distribute Equal Gaps along X">X</button>
+                  <button id="distribute-gaps-y" class="align-axis-btn axis-y" type="button" title="Distribute Equal Gaps along Y (3+ objects)" aria-label="Distribute Equal Gaps along Y">Y</button>
+                  <button id="distribute-gaps-z" class="align-axis-btn axis-z" type="button" title="Distribute Equal Gaps along Z (3+ objects)" aria-label="Distribute Equal Gaps along Z">Z</button>
+                </div>
+              </div>
+              <div class="align-spacing-group">
+                <span class="align-sub-label">Custom Spacing (mm)</span>
+                <div class="align-spacing-row">
+                  <input id="align-spacing-input" type="number" min="0" step="1" value="5" aria-label="Custom spacing in millimeters" title="Gap distance in millimeters (0 or greater)">
+                  <select id="align-spacing-axis" aria-label="Custom spacing axis" title="Axis for custom spacing">
+                    <option value="x">X</option>
+                    <option value="y">Y</option>
+                    <option value="z">Z</option>
+                  </select>
+                  <button id="align-spacing-preview" class="align-spacing-preview-btn" type="button" aria-pressed="false" title="Preview custom spacing before applying">Preview</button>
+                  <button id="align-spacing-apply" class="align-spacing-apply-btn" type="button" title="Apply custom spacing">Apply</button>
+                </div>
+              </div>
+            </div>
+            <button id="align-drop-ground" class="align-ground-btn" type="button" title="Drop each selected object onto the ground plane (Y = 0)">${icon('dropGround')}<span>Drop to Ground (Y = 0)</span></button>
+            <p id="align-status" class="align-status" role="status" aria-live="polite" hidden></p>
+          </div>
         </details>
       </div>
       <section id="ai-panel" aria-labelledby="ai-title">

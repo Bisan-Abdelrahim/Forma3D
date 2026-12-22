@@ -7,7 +7,8 @@ export class InputController {
     const e = this.editor;
     if (e.readOnly) return;
     if (!['translate', 'rotate', 'scale'].includes(mode) || e.viewport.transformControls.dragging || e.modifiers?.transaction) return;
-    for (const name of ['skewTool','taperTool','bendTool','twistTool','bevelTool','extrudeTool','insetTool']) if (e[name]?.active) e[name].setActive(false);
+    for (const name of ['skewTool','taperTool','bendTool','twistTool','bevelTool','extrudeTool','insetTool','alignmentTool']) if (e[name]?.active) e[name].setActive(false);
+    e.alignmentTool?.clearPreview?.();
     if (e.mesh.editMode) {
       e.mesh.editTransformMode = mode;
       e.mesh.updateVertexSelectionGizmo({preserveTransform: true});
@@ -113,6 +114,7 @@ export class InputController {
         this.dragStartSnapshot = null;
         this.editor.selection.endTransform();
         this.editor.mesh.endVertexTransform();
+        this.editor.alignment?.invalidateCache?.();
       }
     );
     this.editor.listen(this.editor.viewport.transformControls,

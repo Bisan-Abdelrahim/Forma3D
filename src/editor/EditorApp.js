@@ -22,6 +22,10 @@ import { ObjectService } from './ObjectService.js';
 import { SelectionService } from './SelectionService.js';
 import { AppearanceService } from './AppearanceService.js';
 import { AppearanceUI } from './AppearanceUI.js';
+import { AlignmentService } from './AlignmentService.js';
+import { AlignmentOverlay } from './AlignmentOverlay.js';
+import { AlignmentTool } from './AlignmentTool.js';
+import { AlignmentUI } from './AlignmentUI.js';
 import { HistoryService } from './HistoryService.js';
 import { CommandService } from './CommandService.js';
 import { AIController } from './AIController.js';
@@ -72,6 +76,12 @@ export class EditorApp {
     // Object Appearance
     this.appearance = new AppearanceService(this);
     this.appearanceUI = new AppearanceUI(this);
+
+    // Interactive Align & Distribute
+    this.alignment = new AlignmentService(this);
+    this.alignmentOverlay = new AlignmentOverlay(this);
+    this.alignmentTool = new AlignmentTool(this);
+    this.alignmentUI = new AlignmentUI(this);
 
     // Undo / Redo
     this.history = new HistoryService(this);
@@ -134,6 +144,10 @@ export class EditorApp {
       else this[name]?.events?.abort();
     }
     if (this.modifiers.transaction) this.modifiers.endPreview(false);
+    this.alignmentTool?.dispose();
+    this.alignmentOverlay?.dispose();
+    this.alignmentUI?.dispose();
+    this.alignment?.dispose();
     this.appearance?.dispose();
     this.sketch?.dispose();
     this.ui.guide?.dispose();
@@ -180,6 +194,7 @@ export class EditorApp {
     this.ui.bindProperties();
     this.ui.bindToolbar();
     this.appearanceUI.bind();
+    this.alignmentUI.bind();
 
     // Bind AI Input
     this.ai.bind();
@@ -197,6 +212,7 @@ export class EditorApp {
     this.bevelTool.bind();
     this.bendTool.bind();
     this.twistTool.bind();
+    this.alignmentTool.bind();
 
     // Create default object
     this.objects.createInitialObject();
