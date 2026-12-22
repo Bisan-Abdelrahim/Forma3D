@@ -29,6 +29,7 @@ export const MODE_GUIDES = {
   'tool:skew': [step(['#skew-tool'], 'Skew', 'Drag the yellow handle left or right to tilt the shape. Tilt and Along choose two different axes. Release to apply; Esc cancels the drag.')],
   'tool:taper': [step(['#taper-tool'], 'Taper', 'Choose an axis and the positive or negative end. Drag the yellow handle left to narrow that end, or right to widen it. Esc cancels.')],
   'tool:bend': [step(['#bend-tool'], 'Bend', 'Along chooses the length axis; Toward chooses the bend direction. Drag the yellow handle left or right to bend. Esc cancels.')],
+  'tool:twist': [step(['#twist-tool', '#shape-tools-panel > summary'], 'Twist', "Let's give your creation a twist! Choose an axis and drag the yellow handle to spin your shape into something magical.")],
   'tool:bevel': [step(['#bevel-tool'], 'Bevel the whole cube', 'Drag the yellow handle right to chamfer all edges, or left to reduce the width. For individual edges, use Edge selection in Edit Mode.')],
   'tool:bevel-edges': [step(['#bevel-tool'], 'Bevel selected edges', 'Drag the yellow handle right to widen the chamfer, or left to reduce it. Release to apply. The new rim edges stay selected for further editing.')],
   'tool:extrude': [step(['#extrude-tool'], 'Extrude a face', 'With one face selected, drag right to extend it outward or left to pull it inward. Release to apply; Esc cancels. Click Extrude again to return to the gizmo.')],
@@ -115,7 +116,7 @@ export class ModeGuide {
 
   snapshot() {
     const e = this.editor, mesh = e.mesh;
-    const active = ['skew', 'taper', 'bend', 'bevel', 'extrude', 'inset'].find(name => e[`${name}Tool`]?.active);
+    const active = ['skew', 'taper', 'bend', 'twist', 'bevel', 'extrude', 'inset'].find(name => e[`${name}Tool`]?.active);
     return {
       workspace: e.sketch?.sketchMode ? 'sketch' : (mesh.editMode ? `edit:${mesh.meshSelectionMode}` : 'object'),
       tool: active ? `tool:${active === 'bevel' && mesh.editMode ? 'bevel-edges' : active}` : null,

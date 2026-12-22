@@ -244,6 +244,9 @@ export class SketchManager {
     if (this.editor.readOnly) return;
     if (this.sketchMode) return;
     if (this.editor.mesh.editMode) this.editor.mesh.toggleEditMode();
+    for (const name of ['skewTool', 'taperTool', 'bendTool', 'twistTool', 'bevelTool', 'extrudeTool', 'insetTool']) {
+      if (this.editor[name]?.active) this.editor[name].setActive(false);
+    }
     this.planeSelectionMode = true;
     this.ui.showPlaneDialog(true);
     this.assistant.emit('sketch:plane-select');

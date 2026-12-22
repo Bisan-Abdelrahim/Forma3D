@@ -15,6 +15,67 @@ export class EditorUI {
     this.editor.listen(document.getElementById('bevel-tool'), 'click', this.editor.bevelTool.toggle);
     this.editor.listen(document.getElementById('inset-tool'), 'click', this.editor.insetTool.toggle);
     this.editor.listen(document.getElementById('bend-tool'), 'click', this.editor.bendTool.toggle);
+    this.editor.listen(document.getElementById('twist-tool'), 'click', this.editor.twistTool.toggle);
+
+    const twistAxis = document.getElementById('twist-axis');
+    if (twistAxis) {
+      this.editor.listen(twistAxis, 'change', event => {
+        this.editor.twistTool.setAxis(event.target.value);
+      });
+    }
+
+    const twistAngleInput = document.getElementById('twist-angle');
+    const twistApplyButton = document.getElementById('twist-apply');
+    const applyTwistNumericAngle = () => {
+      if (!twistAngleInput || !this.editor.twistTool?.active) return;
+      const raw = String(twistAngleInput.value ?? '').trim();
+      const status = document.getElementById('tool-status');
+      if (raw === '') {
+        twistAngleInput.value = '0';
+        twistAngleInput.setAttribute?.('aria-invalid', 'false');
+        this.editor.twistTool.syncAngleDisplay(0);
+        return;
+      }
+      const angle = Number(raw);
+      if (!Number.isFinite(angle) || angle < -360 || angle > 360) {
+        twistAngleInput.setAttribute?.('aria-invalid', 'true');
+        if (status) status.textContent = 'Twist angle must be between -360° and 360°.';
+        return;
+      }
+      twistAngleInput.setAttribute?.('aria-invalid', 'false');
+      try {
+        this.editor.twistTool.applyAngle(angle);
+      } catch (error) {
+        if (status) status.textContent = error.message;
+      }
+    };
+
+    if (twistAngleInput) {
+      this.editor.listen(twistAngleInput, 'input', () => {
+        const raw = String(twistAngleInput.value ?? '').trim();
+        if (raw === '' || raw === '-' || raw === '+') {
+          twistAngleInput.setAttribute?.('aria-invalid', 'false');
+          return;
+        }
+        const angle = Number(raw);
+        const valid = Number.isFinite(angle) && angle >= -360 && angle <= 360;
+        twistAngleInput.setAttribute?.('aria-invalid', String(!valid));
+        if (valid) {
+          this.editor.twistTool.syncAngleDisplay(angle);
+        }
+      });
+
+      this.editor.listen(twistAngleInput, 'keydown', event => {
+        if (event.key === 'Enter' || event.code === 'Enter') {
+          event.preventDefault();
+          applyTwistNumericAngle();
+        }
+      });
+    }
+
+    if (twistApplyButton) {
+      this.editor.listen(twistApplyButton, 'click', applyTwistNumericAngle);
+    }
 
     for (const field of ['axis', 'direction']) {
       this.editor.listen(document.getElementById(`bend-${field}`), 'change', event => {
@@ -726,6 +787,7 @@ export class EditorUI {
       this.editor.skewTool,
       this.editor.taperTool,
       this.editor.bendTool,
+      this.editor.twistTool,
       this.editor.bevelTool,
       this.editor.insetTool,
       this.editor.extrudeTool
@@ -743,7 +805,11 @@ export class EditorUI {
     const hint = document.getElementById('tool-status');
 
     hint.textContent = active
-      ? `${active.name.toUpperCase()} · Drag the yellow handle · Esc cancels · Click the tool again to exit`
+      ? active === this.editor.twistTool && active.dragging
+        ? `TWIST · ${active.axis.toUpperCase()} axis · ${active.formatAngle(active.currentAngle)} · Release to apply · Esc cancels`
+        : active === this.editor.twistTool
+          ? 'TWIST · Drag the yellow handle or enter an angle (-360° to +360°) · Esc cancels · Click Twist again to exit'
+          : `${active.name.toUpperCase()} · Drag the yellow handle · Esc cancels · Click the tool again to exit`
       : this.editor.mesh.editMode
         ? 'Ctrl/Shift + click: toggle selection · M: move · R: rotate · S: scale · Select one face for Inset or Extrude.'
         : 'Ctrl + click: multi-select · M: move · R: rotate · S: scale';
@@ -791,6 +857,47 @@ export class EditorUI {
       select.value =
         this.editor.bendTool?.[field] ??
         (field === 'axis' ? 'y' : 'x');
+    }
+
+    const twist = document.getElementById('twist-tool');
+    if (twist) {
+      twist.disabled =
+        dragging ||
+        !this.editor.twistTool?.canActivate();
+
+      twist.setAttribute(
+        'aria-pressed',
+        String(this.editor.twistTool?.active ?? false)
+      );
+    }
+
+    const twistOptions = document.getElementById('twist-options');
+    if (twistOptions) {
+      twistOptions.hidden = !this.editor.twistTool?.active;
+    }
+
+    const twistAxis = document.getElementById('twist-axis');
+    if (twistAxis) {
+      twistAxis.disabled = dragging || !this.editor.twistTool?.active;
+      twistAxis.value = this.editor.twistTool?.axis ?? 'y';
+    }
+
+    const twistAngle = document.getElementById('twist-angle');
+    if (twistAngle) {
+      twistAngle.disabled = dragging || !this.editor.twistTool?.active;
+    }
+
+    const twistApply = document.getElementById('twist-apply');
+    if (twistApply) {
+      twistApply.disabled = dragging || !this.editor.twistTool?.active;
+    }
+
+    const twistLive = document.getElementById('twist-live-angle');
+    if (twistLive && !this.editor.twistTool?.dragging) {
+      if (!this.editor.twistTool?.active) {
+        twistLive.textContent = '0°';
+        twistLive.dataset.dragging = 'false';
+      }
     }
 
     const inset = document.getElementById('inset-tool');
@@ -1029,11 +1136,13 @@ export class EditorUI {
         'skew-tool',
         'taper-tool',
         'bend-tool',
+        'twist-tool',
         'bevel-tool',
         'inset-tool',
         'extrude-tool'
       ]) {
-        document.getElementById(id).disabled = true;
+        const el = document.getElementById(id);
+        if (el) el.disabled = true;
       }
     }
 

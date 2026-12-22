@@ -301,7 +301,7 @@ export class SelectionService {
     if (e.appearance?.transaction) {
       e.appearance.cancelPreview();
     }
-    for (const name of ['skewTool', 'taperTool', 'extrudeTool', 'bendTool', 'insetTool', 'bevelTool']) {
+    for (const name of ['skewTool', 'taperTool', 'extrudeTool', 'bendTool', 'twistTool', 'insetTool', 'bevelTool']) {
       if (e[name]?.active) e[name].setActive(false);
     }
     if (e.mesh.editMode) {
