@@ -104,6 +104,43 @@ export function editorLayout(showCadPreview = false, showScadPreview = false) {
         <p id="selection-name">No selection</p>
         <p id="property-hint" class="property-hint">Select an object in the scene or Objects list.</p>
         <details class="panel-section" open><summary><span id="transform-title">Object transform</span><small id="transform-context">XYZ</small></summary><div id="properties"></div></details>
+        <details class="panel-section" id="appearance-panel" open>
+          <summary><span>Appearance</span><small id="appearance-summary">No selection</small></summary>
+          <div id="appearance-controls" class="appearance-controls">
+            <div class="appearance-primary-row">
+              <button id="appearance-swatch" class="appearance-swatch-btn" type="button" aria-label="Open color picker" aria-expanded="false" aria-controls="appearance-picker" title="Pick object color">
+                <span id="appearance-swatch-chip" class="appearance-swatch-chip" aria-hidden="true"></span>
+              </button>
+              <label class="appearance-hex-field">
+                <span class="sr-only">Hex color</span>
+                <input id="appearance-hex" type="text" maxlength="7" spellcheck="false" autocomplete="off" placeholder="#00FF88" aria-label="Hexadecimal color">
+              </label>
+            </div>
+            <div id="appearance-picker" class="appearance-picker" hidden>
+              <div id="appearance-sv-pad" class="appearance-sv-pad" role="slider" tabindex="0" aria-label="Color saturation and brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+                <span id="appearance-sv-thumb" class="appearance-sv-thumb" aria-hidden="true"></span>
+              </div>
+              <label class="appearance-hue-row">
+                <span class="appearance-sub-label">Hue</span>
+                <input id="appearance-hue" class="appearance-hue-slider" type="range" min="0" max="360" step="1" value="152" aria-label="Color hue">
+              </label>
+              <div class="appearance-picker-actions">
+                <button id="appearance-cancel" type="button">Cancel</button>
+                <button id="appearance-apply" class="appearance-apply-btn" type="button">Apply</button>
+              </div>
+            </div>
+            <div class="appearance-group">
+              <span class="appearance-sub-label">Palette</span>
+              <div id="appearance-presets" class="appearance-swatches" role="group" aria-label="Preset colors"></div>
+            </div>
+            <div class="appearance-group">
+              <span class="appearance-sub-label">Recent</span>
+              <div id="appearance-recent" class="appearance-swatches appearance-recent" role="group" aria-label="Recently used colors"></div>
+            </div>
+            <button id="appearance-reset" class="appearance-reset-btn" type="button" title="Reset to default color">Reset to default</button>
+            <p id="appearance-status" class="appearance-status" hidden></p>
+          </div>
+        </details>
         <details class="panel-section" id="shape-tools-panel"><summary>Shape tools <small id="active-shape-tool">Choose a tool</small></summary>
           <div class="shape-tool-groups">
           <div id="object-tools" class="shape-tools"><button id="skew-tool" aria-pressed="false">Skew</button><button id="taper-tool" aria-pressed="false">Taper</button><button id="bend-tool" aria-pressed="false">Bend</button></div>

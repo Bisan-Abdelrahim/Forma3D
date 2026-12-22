@@ -1320,6 +1320,7 @@ export class MeshEditor {
       );
     }
 
+    this.editor.selection?.syncHighlights?.({ forceRebuild: !this.editMode });
     this.editor.ui.updateProperties();
     this.editor.ui.updateButtons();
   };

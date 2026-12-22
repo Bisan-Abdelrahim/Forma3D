@@ -18,6 +18,8 @@ import { EditorState } from './EditorState.js';
 import { MeshEditor } from './MeshEditor.js';
 import { ObjectService } from './ObjectService.js';
 import { SelectionService } from './SelectionService.js';
+import { AppearanceService } from './AppearanceService.js';
+import { AppearanceUI } from './AppearanceUI.js';
 import { HistoryService } from './HistoryService.js';
 import { CommandService } from './CommandService.js';
 import { AIController } from './AIController.js';
@@ -64,6 +66,10 @@ export class EditorApp {
     this.selection = new SelectionService(this);
     this.workflow = new ObjectWorkflow(this);
     this.views = new ViewService(this);
+
+    // Object Appearance
+    this.appearance = new AppearanceService(this);
+    this.appearanceUI = new AppearanceUI(this);
 
     // Undo / Redo
     this.history = new HistoryService(this);
@@ -124,9 +130,10 @@ export class EditorApp {
       else this[name]?.events?.abort();
     }
     if (this.modifiers.transaction) this.modifiers.endPreview(false);
+    this.appearance?.dispose();
     this.sketch?.dispose();
     this.ui.guide?.dispose();
-    this.selection.endTransform();
+    this.selection.dispose();
     if (this.mesh.vertexMarkers) this.mesh.clearVertexMarkers();
     for (const cleanup of this.listenerCleanup.splice(0)) cleanup();
     // Marker geometry is shared between markers, so dispose each resource once.
@@ -168,6 +175,7 @@ export class EditorApp {
     // Bind UI Events
     this.ui.bindProperties();
     this.ui.bindToolbar();
+    this.appearanceUI.bind();
 
     // Bind AI Input
     this.ai.bind();

@@ -42,8 +42,10 @@ export class ModifierService {
     if (!commit) {
       if (changed) t.object.geometry.dispose();
       t.object.geometry = t.original;
+      this.editor.selection?.syncHighlights?.({ forceRebuild: true });
     } else {
       if (changed && !this.editor.state.objects.some(o => o !== t.object && o.geometry === t.original)) t.original.dispose();
+      this.editor.selection?.syncHighlights?.({ forceRebuild: true });
       this.editor.history.recordAction(t.before);
     }
   }
@@ -107,6 +109,7 @@ export class ModifierService {
       oldGeometry.dispose();
     }
     this.editor.selection.selectObject(object);
+    this.editor.selection.syncHighlights({ forceRebuild: true });
 
     // Save action for Undo / Redo.
     this.editor.history.recordAction(before);

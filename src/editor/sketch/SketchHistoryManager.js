@@ -171,6 +171,7 @@ export class SketchHistoryManager {
     if (regenerated > 0) {
       this.editor.viewport.scene.updateMatrixWorld(true);
       this.editor.views?.applyMaterials();
+      this.editor.selection?.syncHighlights?.({ forceRebuild: true });
     }
     return { regenerated, warnings };
   }

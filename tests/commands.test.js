@@ -1455,8 +1455,10 @@ test('object multiselection toggles, highlights, excludes parent/child and drive
   app.selection.selectObject(a);
   app.selection.selectObject(b, true);
   assert.deepEqual(app.state.selectedObjects, [a, b]);
-  assert.equal(a.material.color.getHex(), app.state.selectedColor);
-  assert.equal(b.material.color.getHex(), app.state.selectedColor);
+  assert.equal(a.material.color.getHex(), app.state.originalColor);
+  assert.equal(b.material.color.getHex(), app.state.originalColor);
+  assert.equal(app.selection.isHighlighted(a), true);
+  assert.equal(app.selection.isHighlighted(b), true);
   assert.equal(e.transformControls.object, app.selection.pivot);
   const events = e.transformControls.listeners;
   events.mouseDown();

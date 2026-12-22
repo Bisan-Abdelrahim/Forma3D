@@ -36,6 +36,13 @@ export const MODE_GUIDES = {
   sketch: [
     step(['#sketch-toolbar'], 'Sketch Workspace', 'Draw custom 2D shapes using lines, rectangles, circles, arcs, splines, or freehand. Snapping and exact numeric entry help you draw precisely.'),
     step(['#sketch-quick-extrude', '#sketch-finish'], 'Turn profiles into 3D', 'Closed regions automatically shade blue. Click Extrude 3D to push them into a watertight 3D solid, or Finish Sketch to return to 3D.')
+  ],
+  appearance: [
+    step(
+      ['#appearance-swatch', '#appearance-controls', '#appearance-panel > summary'],
+      'Object appearance',
+      'Give your creation a little personality! Pick a color to customize your selected object.'
+    )
   ]
 };
 
@@ -148,6 +155,15 @@ export class ModeGuide {
     const key = `transform:${this.editor.mesh.editMode ? 'edit' : 'object'}:${mode}`;
     if (this.context === key) return;
     this.selectGuide(key);
+    this.update();
+  }
+
+  activateAppearance() {
+    if (!this.root || this.loading) return;
+    this.refreshSeen();
+    if (this.seen.has('appearance')) return;
+    if (this.context === 'appearance' && this.current) return;
+    this.selectGuide('appearance');
     this.update();
   }
 

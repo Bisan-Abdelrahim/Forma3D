@@ -291,6 +291,7 @@ export class EditorUI {
           }
 
           selected.updateMatrixWorld();
+          this.editor.selection?.updateHighlightTransforms?.();
 
           this.editor.history.recordAction(before);
         });
@@ -688,6 +689,7 @@ export class EditorUI {
 
       input.value = String(Number(value.toFixed(4)));
     }
+    this.editor.appearanceUI?.update?.();
   };
 
   updateButtons = () => {
@@ -1041,6 +1043,7 @@ export class EditorUI {
 
     this.editor.cadPreview?.updateButton();
     this.editor.scadPreview?.refreshDesign();
+    this.editor.appearanceUI?.update?.();
     this.guide.update();
   };
 }

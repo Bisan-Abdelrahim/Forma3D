@@ -10,6 +10,7 @@ export class HistoryService {
 
   undo = () => {
     if (this.editor.readOnly || (this.editor.viewport.transformControls.dragging || !!this.editor.modifiers?.transaction)) return;
+    if (this.editor.appearance?.transaction) this.editor.appearance.cancelPreview();
     const action = this.undoHistory.pop();
     if (!action) return;
     this.redoHistory.push(action);
@@ -19,6 +20,7 @@ export class HistoryService {
 
   redo = () => {
     if (this.editor.readOnly || (this.editor.viewport.transformControls.dragging || !!this.editor.modifiers?.transaction)) return;
+    if (this.editor.appearance?.transaction) this.editor.appearance.cancelPreview();
     const action = this.redoHistory.pop();
     if (!action) return;
     this.undoHistory.push(action);
@@ -50,7 +52,10 @@ export class HistoryService {
 
         topology: object.isMesh ? {
           index: object.geometry.index ? Array.from(object.geometry.index.array) : null,
-          uv: object.geometry.attributes.uv ? Array.from(object.geometry.attributes.uv.array) : null
+          uv: object.geometry.attributes.uv ? Array.from(object.geometry.attributes.uv.array) : null,
+          ...(Array.isArray(object.material) && object.geometry.groups?.length
+            ? { groups: object.geometry.groups.map(group => ({ start: group.start, count: group.count, materialIndex: group.materialIndex })) }
+            : {})
         } : null,
         position: object.position.toArray(),
         rotation: object.rotation.toArray(),
@@ -122,6 +127,11 @@ export class HistoryService {
           else object.geometry.setIndex(null);
           if (saved.topology.uv) object.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(saved.topology.uv, 2));
           object.geometry.clearGroups();
+          if (saved.topology.groups?.length) {
+            for (const group of saved.topology.groups) {
+              object.geometry.addGroup(group.start, group.count, group.materialIndex);
+            }
+          }
         }
         object.geometry.deleteAttribute('normal');
         const positions = object.geometry.getAttribute('position');
