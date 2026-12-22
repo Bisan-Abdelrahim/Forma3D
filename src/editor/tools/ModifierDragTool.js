@@ -60,12 +60,14 @@ export class ModifierDragTool {
         e.bendTool,
         e.twistTool,
         e.insetTool,
-        e.bevelTool
+        e.bevelTool,
+        e.alignmentTool
       ]) {
         if (tool && tool !== this && tool.active) {
           tool.setActive(false);
         }
       }
+      e.alignmentTool?.clearPreview?.();
     }
 
     this.active =

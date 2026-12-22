@@ -44,6 +44,20 @@ export const MODE_GUIDES = {
       'Object appearance',
       'Give your creation a little personality! Pick a color to customize your selected object.'
     )
+  ],
+  'tool:align': [
+    step(
+      ['#align-tool', '#align-interactive-btn', '#align-panel > summary'],
+      'Align objects',
+      "Let's get everything in place! Hover over an alignment point to preview the result, then click to line up your objects."
+    )
+  ],
+  distribute: [
+    step(
+      ['#align-distribute-group', '#align-spacing-input', '#align-panel > summary'],
+      'Distribute & space',
+      'Need a little more space? Arrange your objects evenly or choose the exact distance between them.'
+    )
   ]
 };
 
@@ -116,7 +130,8 @@ export class ModeGuide {
 
   snapshot() {
     const e = this.editor, mesh = e.mesh;
-    const active = ['skew', 'taper', 'bend', 'twist', 'bevel', 'extrude', 'inset'].find(name => e[`${name}Tool`]?.active);
+    const active = ['skew', 'taper', 'bend', 'twist', 'bevel', 'extrude', 'inset'].find(name => e[`${name}Tool`]?.active)
+      ?? (e.alignmentTool?.active ? 'align' : null);
     return {
       workspace: e.sketch?.sketchMode ? 'sketch' : (mesh.editMode ? `edit:${mesh.meshSelectionMode}` : 'object'),
       tool: active ? `tool:${active === 'bevel' && mesh.editMode ? 'bevel-edges' : active}` : null,
@@ -165,6 +180,15 @@ export class ModeGuide {
     if (this.seen.has('appearance')) return;
     if (this.context === 'appearance' && this.current) return;
     this.selectGuide('appearance');
+    this.update();
+  }
+
+  activateDistribute() {
+    if (!this.root || this.loading) return;
+    this.refreshSeen();
+    if (this.seen.has('distribute')) return;
+    if (this.context === 'distribute' && this.current) return;
+    this.selectGuide('distribute');
     this.update();
   }
 

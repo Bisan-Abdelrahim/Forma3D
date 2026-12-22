@@ -108,6 +108,7 @@ export class ViewService {
     v.workspace?.update(performance.now(), true);
     this._syncProjectionControl();
     v.viewCube?.syncFromCamera?.(true);
+    this.editor.alignmentTool?.update?.();
   }
   setPreset(preset) {
     if (this.busy()) return;
@@ -146,6 +147,7 @@ export class ViewService {
     v.controls.enableDamping = damping;
     this._syncProjectionControl();
     v.viewCube?.syncFromCamera?.(true);
+    this.editor.alignmentTool?.update?.();
   }
   frameObjects = (objects) => {
     if (this.busy() || !objects.length) return;

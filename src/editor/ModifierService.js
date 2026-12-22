@@ -53,6 +53,7 @@ export class ModifierService {
     } else {
       if (changed && !this.editor.state.objects.some(o => o !== t.object && o.geometry === t.original)) t.original.dispose();
       this.editor.selection?.syncHighlights?.({ forceRebuild: true });
+      this.editor.alignment?.invalidateCache?.();
       this.editor.history.recordAction(t.before);
     }
   }
@@ -130,6 +131,7 @@ export class ModifierService {
     }
     this.editor.selection.selectObject(object);
     this.editor.selection.syncHighlights({ forceRebuild: true });
+    this.editor.alignment?.invalidateCache?.();
 
     // Save action for Undo / Redo.
     this.editor.history.recordAction(before);

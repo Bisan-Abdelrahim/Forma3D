@@ -1277,6 +1277,14 @@ export class MeshEditor {
     }
 
     if (
+      !this.editor.modifiers?.transaction &&
+      this.editor.alignmentTool?.active
+    ) {
+      this.editor.alignmentTool.setActive(false);
+    }
+    this.editor.alignmentTool?.clearPreview?.();
+
+    if (
       this.editor.viewport.transformControls.dragging ||
       !!this.editor.modifiers?.transaction
     ) {

@@ -353,6 +353,7 @@ export class EditorUI {
 
           selected.updateMatrixWorld();
           this.editor.selection?.updateHighlightTransforms?.();
+          this.editor.alignment?.invalidateCache?.();
 
           this.editor.history.recordAction(before);
         });
@@ -751,6 +752,7 @@ export class EditorUI {
       input.value = String(Number(value.toFixed(4)));
     }
     this.editor.appearanceUI?.update?.();
+    this.editor.alignmentUI?.update?.();
   };
 
   updateButtons = () => {
@@ -794,6 +796,7 @@ export class EditorUI {
     ];
 
     const active = tools.find(tool => tool?.active);
+    const alignActive = !!this.editor.alignmentTool?.active;
 
     document.getElementById('active-shape-tool').textContent =
       active ? active.name : 'Choose a tool';
@@ -804,15 +807,17 @@ export class EditorUI {
 
     const hint = document.getElementById('tool-status');
 
-    hint.textContent = active
-      ? active === this.editor.twistTool && active.dragging
-        ? `TWIST · ${active.axis.toUpperCase()} axis · ${active.formatAngle(active.currentAngle)} · Release to apply · Esc cancels`
-        : active === this.editor.twistTool
-          ? 'TWIST · Drag the yellow handle or enter an angle (-360° to +360°) · Esc cancels · Click Twist again to exit'
-          : `${active.name.toUpperCase()} · Drag the yellow handle · Esc cancels · Click the tool again to exit`
-      : this.editor.mesh.editMode
-        ? 'Ctrl/Shift + click: toggle selection · M: move · R: rotate · S: scale · Select one face for Inset or Extrude.'
-        : 'Ctrl + click: multi-select · M: move · R: rotate · S: scale';
+    hint.textContent = alignActive
+      ? 'ALIGN · Hover a handle to preview, click to align · Esc exits'
+      : active
+        ? active === this.editor.twistTool && active.dragging
+          ? `TWIST · ${active.axis.toUpperCase()} axis · ${active.formatAngle(active.currentAngle)} · Release to apply · Esc cancels`
+          : active === this.editor.twistTool
+            ? 'TWIST · Drag the yellow handle or enter an angle (-360° to +360°) · Esc cancels · Click Twist again to exit'
+            : `${active.name.toUpperCase()} · Drag the yellow handle · Esc cancels · Click the tool again to exit`
+        : this.editor.mesh.editMode
+          ? 'Ctrl/Shift + click: toggle selection · M: move · R: rotate · S: scale · Select one face for Inset or Extrude.'
+          : 'Ctrl + click: multi-select · M: move · R: rotate · S: scale';
 
     const bevel = document.getElementById('bevel-tool');
 
@@ -1083,6 +1088,7 @@ export class EditorUI {
         'aria-pressed',
         String(
           !active &&
+          !alignActive &&
           this.editor.viewport.transformControls.getMode() === mode
         )
       );
@@ -1153,6 +1159,7 @@ export class EditorUI {
     this.editor.cadPreview?.updateButton();
     this.editor.scadPreview?.refreshDesign();
     this.editor.appearanceUI?.update?.();
+    this.editor.alignmentUI?.update?.();
     this.guide.update();
   };
 }

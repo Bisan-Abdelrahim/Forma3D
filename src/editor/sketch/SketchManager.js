@@ -244,9 +244,10 @@ export class SketchManager {
     if (this.editor.readOnly) return;
     if (this.sketchMode) return;
     if (this.editor.mesh.editMode) this.editor.mesh.toggleEditMode();
-    for (const name of ['skewTool', 'taperTool', 'bendTool', 'twistTool', 'bevelTool', 'extrudeTool', 'insetTool']) {
+    for (const name of ['skewTool', 'taperTool', 'bendTool', 'twistTool', 'bevelTool', 'extrudeTool', 'insetTool', 'alignmentTool']) {
       if (this.editor[name]?.active) this.editor[name].setActive(false);
     }
+    this.editor.alignmentTool?.clearPreview?.();
     this.planeSelectionMode = true;
     this.ui.showPlaneDialog(true);
     this.assistant.emit('sketch:plane-select');
@@ -267,6 +268,8 @@ export class SketchManager {
     if (!sketch || this.editor.readOnly) return false;
     if (this.modelingSession) this.cancelModelingSession();
     if (this.editor.mesh.editMode) this.editor.mesh.toggleEditMode();
+    if (this.editor.alignmentTool?.active) this.editor.alignmentTool.setActive(false);
+    this.editor.alignmentTool?.clearPreview?.();
     this.planeSelectionMode = false;
     this.ui.showPlaneDialog(false);
 

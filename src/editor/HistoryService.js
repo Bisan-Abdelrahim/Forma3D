@@ -11,6 +11,7 @@ export class HistoryService {
   undo = () => {
     if (this.editor.readOnly || (this.editor.viewport.transformControls.dragging || !!this.editor.modifiers?.transaction)) return;
     if (this.editor.appearance?.transaction) this.editor.appearance.cancelPreview();
+    this.editor.alignmentTool?.clearPreview?.();
     const action = this.undoHistory.pop();
     if (!action) return;
     this.redoHistory.push(action);
@@ -21,6 +22,7 @@ export class HistoryService {
   redo = () => {
     if (this.editor.readOnly || (this.editor.viewport.transformControls.dragging || !!this.editor.modifiers?.transaction)) return;
     if (this.editor.appearance?.transaction) this.editor.appearance.cancelPreview();
+    this.editor.alignmentTool?.clearPreview?.();
     const action = this.redoHistory.pop();
     if (!action) return;
     this.undoHistory.push(action);
@@ -104,6 +106,7 @@ export class HistoryService {
   restoreSnapshot = (snapshot) => {
     // Exit Edit Mode before replacing meshes.
     this.editor.selection.selectObject(null);
+    this.editor.alignment?.invalidateCache?.();
 
     for (const object of this.editor.state.objects) {
       object.removeFromParent();

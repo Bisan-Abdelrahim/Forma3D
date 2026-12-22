@@ -70,6 +70,7 @@ export class SceneViewport {
         this.viewCube.refreshPalette();
       }
       this.editor.selection?.syncHighlightColors?.();
+      this.editor.alignmentOverlay?.refreshTheme?.();
     };
     this.editor.listen(window, 'forma-theme', applyTheme);
     applyTheme();
@@ -147,6 +148,7 @@ export class SceneViewport {
     this.editor.bevelTool?.update();
     this.editor.bendTool?.update();
     this.editor.twistTool?.update();
+    this.editor.alignmentTool?.update();
     if (this.revealState) {
       const {object,points,lines,start} = this.revealState;
       const t = (performance.now()-start)/1050;
