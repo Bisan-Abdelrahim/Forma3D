@@ -10,7 +10,7 @@ export function matchRoute(pathname) {
   if(path==='/explore')return{path,params:{}};
   const publicRoute=/^\/(u|view)\/([^/]+)$/.exec(path);
   if(publicRoute){try{return{path:publicRoute[1]==='u'?'/u/:username':'/view/:projectId',params:{[publicRoute[1]==='u'?'username':'projectId']:decodeURIComponent(publicRoute[2])}};}catch{return{path:'404',params:{}};}}
-  if (['/','/study','/login','/register','/invitation','/forgot-password','/reset-password','/dashboard','/projects','/profile','/settings','/gallery'].includes(path)) return { path, params: {} };
+  if (['/','/study','/login','/register','/auth/callback','/complete-profile','/invitation','/forgot-password','/reset-password','/dashboard','/projects','/profile','/settings','/gallery'].includes(path)) return { path, params: {} };
   const gallery=/^\/gallery\/([^/]+)$/.exec(path);
   if(gallery){try{return{path:'/gallery/:id',params:{id:decodeURIComponent(gallery[1])}};}catch{return{path:'404',params:{}};}}
   const editor = /^\/editor\/([^/]+)$/.exec(path);
@@ -36,6 +36,11 @@ export class Router {
       }else if(event==='SIGNED_IN'||event==='INITIAL_SESSION'||event==='TOKEN_REFRESHED'){
         const changed=this.currentUserId!==undefined&&this.currentUserId!==id;
         this.currentUserId=id;
+        // Let /auth/callback finish PKCE completion and profile checks without aborting it mid-flight.
+        if(location.pathname.replace(/\/$/,'')==='/auth/callback'){
+          if(changed)this.services.conversations?.clear?.();
+          return;
+        }
         if(changed){
           this.clearPrivate();
           if(event==='SIGNED_IN'&&['/login','/register'].includes(location.pathname)){
@@ -107,7 +112,7 @@ export class Router {
       if(signal.aborted)return;
       const user=await this.services.auth.getCurrentUser();
       if(signal.aborted||version!==this.version)return;
-      if(this.root.querySelector('#auth-form')?.getAttribute('aria-busy')==='true')return;
+      if(this.root.querySelector('#auth-form')?.getAttribute('aria-busy')==='true'||this.root.querySelector('[data-oauth-busy="true"]'))return;
       if(this.currentUserId&&this.currentUserId!==user?.id)this.services.conversations?.clear?.();
       this.currentUserId=user?.id??null;
       if(user){
@@ -154,6 +159,12 @@ export class Router {
           try{user={...user,profile:await this.services.profiles.getSelf()};}
           catch(error){user={...user,profileError:authErrorMessage(error)};}
           if(signal.aborted)return;
+          if(match.path!=='/complete-profile'&&match.path!=='/settings'&&user.profile&&!user.profile.username){
+            const intended=safeRedirect(location.pathname+location.search+location.hash);
+            const target=intended!=='/dashboard'?`/complete-profile?next=${encodeURIComponent(intended)}`:'/complete-profile';
+            history.replaceState({},'',target);
+            return this.render();
+          }
         }
       }
       const cleanup = await page.mount({ root: this.root, router: this, services: this.services, params: match.params, signal, user, url: new URL(location.href) });

@@ -30,7 +30,7 @@ export class Companion {
   };
 
   enter(root, path, signal) {
-    const auth = root.querySelector('#auth-form, #recovery-form');
+    const auth = root.querySelector('#auth-form, #recovery-form, #complete-profile-form, #auth-callback-card');
     const page = this.editor ? 'editor' : auth ? 'auth' : path === '/' ? 'home' : 'platform';
     this.view.show(page, this.editor?.ui.viewport);
     signal.addEventListener('abort', () => this.leave(), { once: true });
@@ -60,8 +60,14 @@ export class Companion {
       root.addEventListener('focusin', suggest, { signal });
     }
     if (this.authSuccess && !auth) {
-      this.react('happy');
-      if (path === '/dashboard') this.view.message({ text: 'Welcome, creator! What shall we make today?', milliseconds: 4500 });
+      const welcome = this.authSuccess;
+      this.react(welcome === 'new' ? 'celebrate' : 'happy');
+      if (path === '/dashboard') {
+        const text = welcome === 'new'
+          ? 'Welcome aboard, creator!'
+          : 'Welcome back! Ready to create something amazing?';
+        this.view.message({ text, milliseconds: 4500 });
+      }
     }
     this.authSuccess = false;
     this.editor?.ui.guide.position();
@@ -89,7 +95,30 @@ export class Companion {
     this.lastReaction = null;
   }
 
-  signedIn() { this.authSuccess = true; }
+  signedIn({ welcome = 'returning' } = {}) { this.authSuccess = welcome === 'new' ? 'new' : 'returning'; }
+
+  beginAuth(message = '') {
+    this.view.dismissMessage();
+    const token = this.controller.beginGeneration();
+    if (message) this.view.message({ text: message, milliseconds: 3200 });
+    return token;
+  }
+
+  finishAuth(token, outcome, { welcome = 'returning', deferGreeting = false } = {}) {
+    if (!token) return;
+    if (outcome === 'cancelled') {
+      this.view.dismissMessage();
+      this.controller.finishGeneration(token, 'cancelled');
+      return;
+    }
+    if (outcome === 'failed') {
+      this.view.dismissMessage();
+      this.controller.finishGeneration(token, 'failed');
+      return;
+    }
+    this.controller.finishGeneration(token, 'applied');
+    if (deferGreeting) this.signedIn({ welcome });
+  }
 
   bindForm(form, signal) {
     // Only focus, field role and reveal flags enter the animation system.

@@ -137,11 +137,32 @@ html[data-theme] body.platform-route {
 [data-theme] .p-auth-story .p-model-art { filter:drop-shadow(0 16px 18px #042c401a); max-height:28vh; }
 [data-theme] .p-auth-form { padding:clamp(18px,3vw,56px); background:transparent; }
 [data-theme] .p-auth-top { flex-wrap:wrap; gap:12px; }
-[data-theme] .p-auth-content { max-width:480px; width:100%; margin:clamp(24px,6vh,80px) auto; padding:clamp(22px,3vw,42px); }
+[data-theme] .p-auth-content { max-width:480px; width:100%; margin:clamp(18px,4.5vh,56px) auto; padding:clamp(22px,3vw,40px); }
 [data-theme] .p-auth-content h1 { font-size:clamp(27px,2.6vw,39px); }
 [data-theme] .p-auth-content .p-password-field button { background:transparent; color:var(--p-accent); }
 [data-theme] .p-auth-content .p-password-field input { padding-right:64px; }
 [data-theme] .p-auth-divider span { background:var(--p-line); }
+[data-theme] .platform-app .p-google-btn {
+  background:#ffffff; color:#1f1f1f; border-color:color-mix(in srgb,var(--p-line) 95%,#747775);
+  border-radius:12px; box-shadow:0 1px 2px #102a420d,0 5px 14px #102a4208;
+}
+[data-theme] .platform-app .p-google-btn:hover:not(:disabled) {
+  background:#f7fafc; color:#102a42; border-color:var(--p-accent);
+  box-shadow:0 7px 18px #102a4214;
+}
+[data-theme=dark] .platform-app .p-google-btn {
+  background:#192533; color:#eef4f8; border-color:#4e6479;
+  box-shadow:0 1px 2px #0004,inset 0 1px var(--hairline);
+}
+[data-theme=dark] .platform-app .p-google-btn:hover:not(:disabled) {
+  background:#223244; color:#ffffff; border-color:var(--p-accent);
+  box-shadow:0 8px 20px #0005;
+}
+[data-theme] .platform-app .p-google-btn:focus-visible { outline:2px solid var(--p-focus); outline-offset:3px; }
+[data-theme] .platform-app .p-complete-identity { background:var(--p-raised); border-color:var(--p-line); }
+[data-theme] .platform-app .p-complete-identity strong { color:var(--p-ink); }
+[data-theme] .platform-app .p-complete-identity span { color:var(--p-muted); }
+[data-theme] .platform-app .p-oauth-status[data-tone="error"] { color:var(--p-danger); }
 [data-theme] .p-recovery { padding-top:6vh; }
 [data-theme] .p-recovery .appearance { float:right; }
 [data-theme] .p-recovery .p-surface { padding:var(--gap); clear:both; }
