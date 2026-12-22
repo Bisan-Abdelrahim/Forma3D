@@ -3,8 +3,10 @@ import { faceLoop } from './QuadTopology.js';
 
 export const edgeKey = (a, b) => (a < b ? `${a}:${b}` : `${b}:${a}`);
 
+const fmtCoord = (value, digits = 5) => (Math.abs(value) < 0.5 * 10 ** -digits ? 0 : value).toFixed(digits);
+
 export function positionKey(x, y, z) {
-  return `${x.toFixed(5)},${y.toFixed(5)},${z.toFixed(5)}`;
+  return `${fmtCoord(x, 5)},${fmtCoord(y, 5)},${fmtCoord(z, 5)}`;
 }
 
 // Detect Forma3D's unshared 4-vertex / 6-index quad layout (Cube and quad-modifier outputs).
@@ -338,8 +340,15 @@ export function extractConvexPolygonFaces(topology, normalCosThreshold = 0.9995)
 }
 
 // Watertight plane-slicing triangle subdivision along a single local axis ('x' | 'y' | 'z').
-// Adjacent triangles crossing the same cut plane share exact vertex IDs (zero T-junctions).
-export function subdivideTrianglesAlongAxis(geometry, axis, segments = 16, maxTriangles = 65536) {
+// Uses linear-growth convex-polygon band slicing so adjacent triangles crossing the same
+// cut plane share exact vertex IDs (zero T-junctions) while preserving UVs and material groups.
+export function subdivideTrianglesAlongAxis(
+  geometry,
+  axis,
+  segments = 16,
+  maxTriangles = 65536,
+  { toolName = 'Bend', skipDensePlanes = false } = {}
+) {
   const positions = geometry.getAttribute('position');
   const uvAttr = geometry.getAttribute('uv');
   const index = geometry.getIndex();
@@ -347,11 +356,25 @@ export function subdivideTrianglesAlongAxis(geometry, axis, segments = 16, maxTr
   const minVal = box.min[axis];
   const maxVal = box.max[axis];
   const length = maxVal - minVal;
-  if (length < 1e-8) throw new Error('Cannot bend a flat axis');
+  if (!Number.isFinite(length) || length < 1e-8) {
+    throw new Error(`Cannot ${toolName.toLowerCase()} a flat axis`);
+  }
 
   const axisIdx = { x: 0, y: 1, z: 2 }[axis];
   const elementCount = index ? index.count : positions.count;
   const hasUv = !!uvAttr;
+  const sourceGroups = geometry.groups ?? [];
+
+  const resolveTriangleGroup = triOffset => {
+    if (!sourceGroups.length) return -1;
+    for (let g = 0; g < sourceGroups.length; g++) {
+      const group = sourceGroups[g];
+      if (triOffset >= group.start && triOffset < group.start + group.count) {
+        return g;
+      }
+    }
+    return -1;
+  };
 
   // Build initial vertex arrays (preserving exact positions; deduplicate by position+uv key for split consistency).
   const verts = [];
@@ -363,11 +386,14 @@ export function subdivideTrianglesAlongAxis(geometry, axis, segments = 16, maxTr
     const x = positions.getX(i);
     const y = positions.getY(i);
     const z = positions.getZ(i);
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
+      throw new Error('Geometry contains non-finite vertex positions');
+    }
     const u = hasUv ? uvAttr.getX(i) : 0;
     const v = hasUv ? uvAttr.getY(i) : 0;
     const key = hasUv
-      ? `${x.toFixed(6)},${y.toFixed(6)},${z.toFixed(6)}|${u.toFixed(5)},${v.toFixed(5)}`
-      : `${x.toFixed(6)},${y.toFixed(6)},${z.toFixed(6)}`;
+      ? `${fmtCoord(x, 6)},${fmtCoord(y, 6)},${fmtCoord(z, 6)}|${fmtCoord(u, 5)},${fmtCoord(v, 5)}`
+      : `${fmtCoord(x, 6)},${fmtCoord(y, 6)},${fmtCoord(z, 6)}`;
     let id = vertKeyMap.get(key);
     if (id === undefined) {
       id = verts.length;
@@ -378,98 +404,188 @@ export function subdivideTrianglesAlongAxis(geometry, axis, segments = 16, maxTr
     rawToVert[i] = id;
   }
 
-  let tris = [];
+  const inputTris = [];
   for (let i = 0; i < elementCount; i += 3) {
     const a = rawToVert[index ? index.getX(i) : i];
     const b = rawToVert[index ? index.getX(i + 1) : i + 1];
     const c = rawToVert[index ? index.getX(i + 2) : i + 2];
-    if (a !== b && b !== c && c !== a) tris.push([a, b, c]);
+    if (a !== b && b !== c && c !== a) {
+      inputTris.push({ a, b, c, groupSlot: resolveTriangleGroup(i) });
+    }
   }
 
-  const eps = length * 1e-7;
+  if (inputTris.length > maxTriangles) {
+    throw new Error(`Mesh too detailed for ${toolName}. Undo or use a simpler mesh.`);
+  }
 
+  const eps = length * 1e-6;
+  const targetStep = length / segments;
+  const denseThreshold = targetStep * 1.25;
+
+  // Build ascending cut planes, optionally skipping planes where every crossing
+  // triangle is already at or finer than the target axial density.
+  const activePlanes = [];
   for (let s = 1; s < segments; s++) {
     const plane = minVal + (length * s) / segments;
-    const splitCache = new Map();
-    const nextTris = [];
-
-    const getSplitVertex = (idA, idB) => {
-      // Canonical order ensures identical float interpolation on shared edges.
-      let lo = idA;
-      let hi = idB;
-      if (verts[lo][axisIdx] > verts[hi][axisIdx] || (verts[lo][axisIdx] === verts[hi][axisIdx] && lo > hi)) {
-        lo = idB;
-        hi = idA;
+    if (!skipDensePlanes) {
+      activePlanes.push(plane);
+      continue;
+    }
+    let needsCut = false;
+    for (let t = 0; t < inputTris.length; t++) {
+      const tri = inputTris[t];
+      const ya = verts[tri.a][axisIdx];
+      const yb = verts[tri.b][axisIdx];
+      const yc = verts[tri.c][axisIdx];
+      const triMin = Math.min(ya, yb, yc);
+      const triMax = Math.max(ya, yb, yc);
+      if (triMin < plane - eps && triMax > plane + eps && triMax - triMin > denseThreshold) {
+        needsCut = true;
+        break;
       }
-      const key = `${lo}:${hi}`;
-      let cached = splitCache.get(key);
-      if (cached !== undefined) return cached;
+    }
+    if (needsCut) activePlanes.push(plane);
+  }
 
-      const pLo = verts[lo];
-      const pHi = verts[hi];
-      const t = (plane - pLo[axisIdx]) / (pHi[axisIdx] - pLo[axisIdx]);
-      const point = [
-        pLo[0] + (pHi[0] - pLo[0]) * t,
-        pLo[1] + (pHi[1] - pLo[1]) * t,
-        pLo[2] + (pHi[2] - pLo[2]) * t
-      ];
-      point[axisIdx] = plane;
-      cached = verts.length;
-      verts.push(point);
-      if (hasUv) {
-        const uvLo = uvs[lo];
-        const uvHi = uvs[hi];
-        uvs.push([
-          uvLo[0] + (uvHi[0] - uvLo[0]) * t,
-          uvLo[1] + (uvHi[1] - uvLo[1]) * t
-        ]);
+  const planeSplitCaches = activePlanes.map(() => new Map());
+
+  const getSplitVertex = (origA, origB, planeIdx, plane) => {
+    let lo = origA;
+    let hi = origB;
+    if (
+      verts[lo][axisIdx] > verts[hi][axisIdx] ||
+      (verts[lo][axisIdx] === verts[hi][axisIdx] && lo > hi)
+    ) {
+      lo = origB;
+      hi = origA;
+    }
+    const cache = planeSplitCaches[planeIdx];
+    const key = `${lo}:${hi}`;
+    let cached = cache.get(key);
+    if (cached !== undefined) return cached;
+
+    const pLo = verts[lo];
+    const pHi = verts[hi];
+    const denom = pHi[axisIdx] - pLo[axisIdx];
+    const t = Math.abs(denom) > 1e-18 ? (plane - pLo[axisIdx]) / denom : 0.5;
+    const point = [
+      pLo[0] + (pHi[0] - pLo[0]) * t,
+      pLo[1] + (pHi[1] - pLo[1]) * t,
+      pLo[2] + (pHi[2] - pLo[2]) * t
+    ];
+    point[axisIdx] = plane;
+    cached = verts.length;
+    verts.push(point);
+    if (hasUv) {
+      const uvLo = uvs[lo];
+      const uvHi = uvs[hi];
+      uvs.push([
+        uvLo[0] + (uvHi[0] - uvLo[0]) * t,
+        uvLo[1] + (uvHi[1] - uvLo[1]) * t
+      ]);
+    }
+    cache.set(key, cached);
+    return cached;
+  };
+
+  const outTris = [];
+
+  const emitPolygon = (poly, groupSlot) => {
+    if (!poly || poly.length < 3) return;
+    const added = poly.length - 2;
+    if (outTris.length + added > maxTriangles) {
+      throw new Error(`Mesh too detailed for ${toolName}. Undo or use a simpler mesh.`);
+    }
+    const v0 = poly[0].v;
+    for (let i = 1; i < poly.length - 1; i++) {
+      const v1 = poly[i].v;
+      const v2 = poly[i + 1].v;
+      if (v0 !== v1 && v1 !== v2 && v2 !== v0) {
+        outTris.push({ a: v0, b: v1, c: v2, groupSlot });
       }
-      splitCache.set(key, cached);
-      return cached;
-    };
+    }
+  };
 
-    for (const tri of tris) {
-      const d = tri.map(id => verts[id][axisIdx] - plane);
-      const side = d.map(v => (v > eps ? 1 : v < -eps ? -1 : 0));
+  for (let t = 0; t < inputTris.length; t++) {
+    const tri = inputTris[t];
+    const ya = verts[tri.a][axisIdx];
+    const yb = verts[tri.b][axisIdx];
+    const yc = verts[tri.c][axisIdx];
+    const triMin = Math.min(ya, yb, yc);
+    const triMax = Math.max(ya, yb, yc);
 
-      const posCount = side.filter(x => x > 0).length;
-      const negCount = side.filter(x => x < 0).length;
+    // Track each polygon edge's original mesh endpoints (ea, eb) so multi-plane cuts
+    // interpolate directly from the original edge with zero cumulative drift.
+    let remaining = [
+      { v: tri.a, ea: tri.a, eb: tri.b },
+      { v: tri.b, ea: tri.b, eb: tri.c },
+      { v: tri.c, ea: tri.c, eb: tri.a }
+    ];
 
-      if (posCount === 0 || negCount === 0) {
-        nextTris.push(tri);
+    for (let pIdx = 0; pIdx < activePlanes.length; pIdx++) {
+      const plane = activePlanes[pIdx];
+      if (plane <= triMin + eps) continue;
+      if (plane >= triMax - eps) break;
+
+      const sides = remaining.map(node => {
+        const d = verts[node.v][axisIdx] - plane;
+        return d > eps ? 1 : d < -eps ? -1 : 0;
+      });
+
+      let hasPos = false;
+      let hasNeg = false;
+      for (let i = 0; i < sides.length; i++) {
+        if (sides[i] > 0) hasPos = true;
+        else if (sides[i] < 0) hasNeg = true;
+      }
+
+      if (!hasPos) {
+        emitPolygon(remaining, tri.groupSlot);
+        remaining = null;
+        break;
+      }
+      if (!hasNeg) {
         continue;
       }
 
-      if (nextTris.length + 3 > maxTriangles) {
-        throw new Error('Mesh too detailed for Bend. Undo or use a simpler mesh.');
+      const below = [];
+      const above = [];
+      const len = remaining.length;
+
+      for (let i = 0; i < len; i++) {
+        const curr = remaining[i];
+        const next = remaining[(i + 1) % len];
+        const sc = sides[i];
+        const sn = sides[(i + 1) % len];
+
+        if (sc <= 0) {
+          below.push({ v: curr.v, ea: curr.ea, eb: curr.eb });
+        }
+        if (sc >= 0) {
+          above.push({ v: curr.v, ea: curr.ea, eb: curr.eb });
+        }
+
+        if ((sc < 0 && sn > 0) || (sc > 0 && sn < 0)) {
+          const mid = getSplitVertex(curr.ea, curr.eb, pIdx, plane);
+          if (sc < 0 && sn > 0) {
+            // Exiting below -> entering above: new cut edge closes below, original edge continues above.
+            below.push({ v: mid, ea: mid, eb: mid });
+            above.push({ v: mid, ea: curr.ea, eb: curr.eb });
+          } else {
+            // Exiting above -> entering below: original edge continues below, new cut edge closes above.
+            below.push({ v: mid, ea: curr.ea, eb: curr.eb });
+            above.push({ v: mid, ea: mid, eb: mid });
+          }
+        }
       }
 
-      // Case 1: One vertex on the plane, one positive, one negative -> 2 triangles.
-      const zeroIdx = side.indexOf(0);
-      if (zeroIdx !== -1) {
-        const v0 = tri[zeroIdx];
-        const v1 = tri[(zeroIdx + 1) % 3];
-        const v2 = tri[(zeroIdx + 2) % 3];
-        const mid = getSplitVertex(v1, v2);
-        nextTris.push([v0, v1, mid]);
-        nextTris.push([v0, mid, v2]);
-        continue;
-      }
-
-      // Case 2: One lone vertex on one side, two on the other -> 3 triangles.
-      const loneSide = posCount === 1 ? 1 : -1;
-      const loneIdx = side.indexOf(loneSide);
-      const v0 = tri[loneIdx];
-      const v1 = tri[(loneIdx + 1) % 3];
-      const v2 = tri[(loneIdx + 2) % 3];
-      const m01 = getSplitVertex(v0, v1);
-      const m02 = getSplitVertex(v0, v2);
-      nextTris.push([v0, m01, m02]);
-      nextTris.push([m01, v1, v2]);
-      nextTris.push([m01, v2, m02]);
+      emitPolygon(below, tri.groupSlot);
+      remaining = above;
     }
 
-    tris = nextTris;
+    if (remaining) {
+      emitPolygon(remaining, tri.groupSlot);
+    }
   }
 
   const posArray = new Float32Array(verts.length * 3);
@@ -491,14 +607,32 @@ export function subdivideTrianglesAlongAxis(geometry, axis, segments = 16, maxTr
   }
 
   const idxArray = verts.length > 65535
-    ? new Uint32Array(tris.length * 3)
-    : new Uint16Array(tris.length * 3);
-  for (let t = 0; t < tris.length; t++) {
-    idxArray[t * 3] = tris[t][0];
-    idxArray[t * 3 + 1] = tris[t][1];
-    idxArray[t * 3 + 2] = tris[t][2];
+    ? new Uint32Array(outTris.length * 3)
+    : new Uint16Array(outTris.length * 3);
+  const groups = [];
+
+  for (let t = 0; t < outTris.length; t++) {
+    const tri = outTris[t];
+    idxArray[t * 3] = tri.a;
+    idxArray[t * 3 + 1] = tri.b;
+    idxArray[t * 3 + 2] = tri.c;
+
+    if (tri.groupSlot >= 0) {
+      const materialIndex = sourceGroups[tri.groupSlot].materialIndex ?? 0;
+      const start = t * 3;
+      const prev = groups.at(-1);
+      if (prev && prev.materialIndex === materialIndex && prev.start + prev.count === start) {
+        prev.count += 3;
+      } else {
+        groups.push({ start, count: 3, materialIndex });
+      }
+    }
   }
+
   result.setIndex(new THREE.BufferAttribute(idxArray, 1));
+  for (const group of groups) {
+    result.addGroup(group.start, group.count, group.materialIndex);
+  }
   result.parameters = { ...geometry.parameters };
   return result;
 }

@@ -143,13 +143,14 @@ export function editorLayout(showCadPreview = false, showScadPreview = false) {
         </details>
         <details class="panel-section" id="shape-tools-panel"><summary>Shape tools <small id="active-shape-tool">Choose a tool</small></summary>
           <div class="shape-tool-groups">
-          <div id="object-tools" class="shape-tools"><button id="skew-tool" aria-pressed="false">Skew</button><button id="taper-tool" aria-pressed="false">Taper</button><button id="bend-tool" aria-pressed="false">Bend</button></div>
+          <div id="object-tools" class="shape-tools"><button id="skew-tool" aria-pressed="false">Skew</button><button id="taper-tool" aria-pressed="false">Taper</button><button id="bend-tool" aria-pressed="false">Bend</button><button id="twist-tool" aria-pressed="false">Twist</button></div>
           <div id="bevel-tools" class="shape-tools"><button id="bevel-tool" aria-pressed="false" title="Chamfer edges of the selected mesh">Bevel</button></div>
           <div id="face-tools" class="shape-tools" hidden><button id="inset-tool" aria-pressed="false">Inset</button><button id="extrude-tool" aria-pressed="false">Extrude</button></div>
           </div>
           <div id="tool-options"><div id="skew-axes" hidden><label>Tilt<select id="skew-axis"><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select></label><label>Along<select id="skew-relativeTo"><option value="x">X</option><option value="y" selected>Y</option><option value="z">Z</option></select></label></div>
           <div id="taper-options" hidden><label>Axis<select id="taper-axis"><option value="x">X</option><option value="y" selected>Y</option><option value="z">Z</option></select></label><label>End<select id="taper-end"><option value="positive">Positive (+)</option><option value="negative">Negative (−)</option></select></label></div>
-          <div id="bend-options" hidden><label>Along<select id="bend-axis"><option value="x">X</option><option value="y" selected>Y</option><option value="z">Z</option></select></label><label>Toward<select id="bend-direction"><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select></label></div></div>
+          <div id="bend-options" hidden><label>Along<select id="bend-axis"><option value="x">X</option><option value="y" selected>Y</option><option value="z">Z</option></select></label><label>Toward<select id="bend-direction"><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select></label></div>
+          <div id="twist-options" hidden><label class="twist-axis-field">Axis<select id="twist-axis"><option value="x">X</option><option value="y" selected>Y</option><option value="z">Z</option></select></label><label class="twist-angle-field"><span class="twist-angle-header"><span>Angle °</span><span id="twist-live-angle" class="twist-live-angle" aria-live="polite">0°</span></span><span class="twist-angle-controls"><input id="twist-angle" type="number" min="-360" max="360" step="1" value="0" aria-label="Twist angle in degrees"><button id="twist-apply" type="button" title="Apply twist angle">Apply</button></span></label></div></div>
           <p class="section-help">Drag the yellow handle to shape. Esc cancels.</p>
         </details>
       </div>

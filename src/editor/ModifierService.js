@@ -15,8 +15,14 @@ export class ModifierService {
 
   beginPreview(name, object = this.editor.state.selectedObject) {
     if (this.editor.readOnly || !this.editor.workflow.transformable(object) || this.editor.state.selectedObjects.length > 1 || this.transaction || !this.modifiers.has(name) || !object?.isMesh ||
+        this.editor.sketch?.sketchMode || this.editor.sketch?.planeSelectionMode || this.editor.sketch?.modelingSession ||
+        this.editor.ai?.aiBusy || this.editor.cadPreview?.busy || this.editor.scadPreview?.busy ||
         !this.editor.mesh.isEditableMesh(object) || (['extrude','inset','edgeBevel'].includes(name) ? !this.editor.mesh.editMode : this.editor.mesh.editMode) ||
         this.editor.viewport.transformControls.dragging) throw new Error('Cannot start modifier drag');
+    if (this.editor.appearance?.transaction) {
+      if (this.editor.appearanceUI?.pickerOpen) this.editor.appearanceUI.closePicker({ commit: false });
+      else this.editor.appearance.cancelPreview();
+    }
     this.transaction = { name, object, original: object.geometry,
       before: this.editor.history.takeSnapshot() };
     this.editor.companion?.setGesture(true, name);
@@ -31,6 +37,7 @@ export class ModifierService {
     const previous = t.object.geometry;
     t.object.geometry = next;
     if (previous !== t.original) previous.dispose();
+    this.editor.selection?.updateHighlightTransforms?.();
   }
 
   endPreview(commit) {
@@ -56,7 +63,20 @@ export class ModifierService {
   object = this.editor.state.selectedObject
 ) {
     if (this.editor.readOnly || !this.editor.workflow.transformable(object)) throw new Error('Object is hidden or locked');
+    if (this.editor.state.selectedObjects.length > 1 && object === this.editor.state.selectedObject) {
+      throw new Error('Select a single editable mesh');
+    }
+    if (this.editor.sketch?.sketchMode || this.editor.sketch?.planeSelectionMode || this.editor.sketch?.modelingSession) {
+      throw new Error('Finish sketching before applying a modifier');
+    }
+    if (this.editor.ai?.aiBusy || this.editor.cadPreview?.busy || this.editor.scadPreview?.busy) {
+      throw new Error('Wait for the current operation to finish');
+    }
     if (this.transaction) throw new Error('Finish dragging before applying a modifier');
+    if (this.editor.appearance?.transaction) {
+      if (this.editor.appearanceUI?.pickerOpen) this.editor.appearanceUI.closePicker({ commit: false });
+      else this.editor.appearance.cancelPreview();
+    }
     const modifier = this.modifiers.get(name);
 
     if (!modifier) {

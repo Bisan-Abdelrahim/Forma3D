@@ -49,11 +49,16 @@ export class ModifierDragTool {
     const e = this.editor;
 
     if (active) {
+      if (e.appearance?.transaction) {
+        if (e.appearanceUI?.pickerOpen) e.appearanceUI.closePicker({ commit: false });
+        else e.appearance.cancelPreview();
+      }
       for (const tool of [
         e.skewTool,
         e.taperTool,
         e.extrudeTool,
         e.bendTool,
+        e.twistTool,
         e.insetTool,
         e.bevelTool
       ]) {
@@ -173,7 +178,9 @@ export class ModifierDragTool {
     this.refreshUI();
   }
 
-  keydown = event => {
+  keydown = event => this.onKeyDown(event);
+
+  onKeyDown(event) {
     if (!this.active) return;
 
     if (event.code === 'Escape') {
@@ -189,7 +196,7 @@ export class ModifierDragTool {
       event.preventDefault();
       event.stopImmediatePropagation();
     }
-  };
+  }
 
   refreshUI() {
     this.editor.ui.updateButtons();

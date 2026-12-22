@@ -7,6 +7,8 @@ import { InsetTool } from './tools/InsetTool.js';
 import { InsetModifier } from './modifiers/InsetModifier.js';
 import { BendTool } from './tools/BendTool.js';
 import { BendModifier } from './modifiers/BendModifier.js';
+import { TwistTool } from './tools/TwistTool.js';
+import { TwistModifier } from './modifiers/TwistModifier.js';
 import { ExtrudeTool } from './tools/ExtrudeTool.js';
 import { ExtrudeModifier } from './modifiers/ExtrudeModifier.js';
 import { TaperTool } from './tools/TaperTool.js';
@@ -105,6 +107,8 @@ export class EditorApp {
     this.modifiers.register('inset', new InsetModifier());
     this.bendTool = new BendTool(this);
     this.modifiers.register('bend', new BendModifier());
+    this.twistTool = new TwistTool(this);
+    this.modifiers.register('twist', new TwistModifier());
     this.modifiers.register('extrude', new ExtrudeModifier());
     this.modifiers.register('taper', new TaperModifier());
   }
@@ -125,7 +129,7 @@ export class EditorApp {
     this.events.abort();
     this.ai.disposed = true;
     this.cadPreview?.dispose();
-    for (const name of ['skewTool','taperTool','extrudeTool','insetTool','bevelTool','bendTool']) {
+    for (const name of ['skewTool','taperTool','extrudeTool','insetTool','bevelTool','bendTool','twistTool']) {
       if (this[name]?.handle) this[name].dispose();
       else this[name]?.events?.abort();
     }
@@ -192,6 +196,7 @@ export class EditorApp {
     this.insetTool.bind();
     this.bevelTool.bind();
     this.bendTool.bind();
+    this.twistTool.bind();
 
     // Create default object
     this.objects.createInitialObject();

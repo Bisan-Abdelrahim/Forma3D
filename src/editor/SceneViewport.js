@@ -146,6 +146,7 @@ export class SceneViewport {
     this.editor.insetTool?.update();
     this.editor.bevelTool?.update();
     this.editor.bendTool?.update();
+    this.editor.twistTool?.update();
     if (this.revealState) {
       const {object,points,lines,start} = this.revealState;
       const t = (performance.now()-start)/1050;

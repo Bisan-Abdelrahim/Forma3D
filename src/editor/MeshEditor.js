@@ -1250,6 +1250,13 @@ export class MeshEditor {
 
     if (
       !this.editor.modifiers?.transaction &&
+      this.editor.twistTool?.active
+    ) {
+      this.editor.twistTool.setActive(false);
+    }
+
+    if (
+      !this.editor.modifiers?.transaction &&
       this.editor.extrudeTool?.active
     ) {
       this.editor.extrudeTool.setActive(false);
