@@ -21,7 +21,13 @@ export class SceneViewport {
 
   setup() {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color();
+    // Render the backdrop in WebGL so saved thumbnails keep the editor lighting.
+    const sky = document.createElement('canvas');
+    sky.width = sky.height = 512;
+    const context = sky.getContext('2d');
+    this.backdrop = new THREE.CanvasTexture(sky);
+    this.backdrop.colorSpace = THREE.SRGBColorSpace;
+    this.scene.background = this.backdrop;
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x667788, 2));
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
     keyLight.position.set(4, 7, 5);
@@ -59,10 +65,18 @@ export class SceneViewport {
     let currentTheme;
     const applyTheme = () => {
       const style = getComputedStyle(this.editor.ui.viewport);
-      this.scene.background.set(style.getPropertyValue('--drawing').trim() || '#202b38');
+      const wash = context.createRadialGradient(230, 156, 0, 230, 156, 435);
+      wash.addColorStop(0, style.getPropertyValue('--canvas-light').trim() || '#f3f7fb');
+      wash.addColorStop(0.65, style.getPropertyValue('--drawing').trim() || '#202b38');
+      wash.addColorStop(1, style.getPropertyValue('--canvas-edge').trim() || '#c9dbe7');
+      context.fillStyle = wash;
+      context.fillRect(0, 0, sky.width, sky.height);
+      this.backdrop.needsUpdate = true;
       // Tint only the two helper grids. Leave model materials and axis colors intact.
       gridColor.set(style.getPropertyValue('--grid').trim() || '#46596a');
       for (const grid of [this.workspace.grid, this.workspace.overviewGrid]) {
+        grid.material.transparent = true;
+        grid.material.opacity = grid === this.workspace.grid ? 0.52 : 0.23;
         grid.material.color.setRGB(gridColor.r/base.r, gridColor.g/base.g, gridColor.b/base.b);
       }
       if (currentTheme !== document.documentElement.dataset.theme) {
@@ -102,6 +116,7 @@ export class SceneViewport {
     this.transformControls?.detach();
     this.transformControls?.dispose();
     this.controls?.dispose();
+    this.backdrop?.dispose();
     this.renderer?.dispose();
     this.renderer?.forceContextLoss();
     this.renderer?.domElement.remove();

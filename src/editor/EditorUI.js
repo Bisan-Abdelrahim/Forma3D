@@ -654,7 +654,9 @@ export class EditorUI {
           face: 'faces'
         }[mesh.meshSelectionMode];
 
-    document.querySelector('#selection-name').textContent =
+    const selectionName = document.querySelector('#selection-name');
+    selectionName.dataset.empty = String(!object);
+    selectionName.textContent =
       !object
         ? 'No selection'
         : editing
@@ -689,7 +691,7 @@ export class EditorUI {
         : count > 1
           ? 'Use the gizmo to transform together, or Object → Group Selection.'
           : count
-            ? 'Edit values below or use the gizmo in the viewport.'
+            ? ''
             : 'Select an object in the scene or Objects list.';
 
     for (const [property, legend] of this.propertyLegends) {
@@ -817,7 +819,7 @@ export class EditorUI {
             : `${active.name.toUpperCase()} · Drag the yellow handle · Esc cancels · Click the tool again to exit`
         : this.editor.mesh.editMode
           ? 'Ctrl/Shift + click: toggle selection · M: move · R: rotate · S: scale · Select one face for Inset or Extrude.'
-          : 'Ctrl + click: multi-select · M: move · R: rotate · S: scale';
+          : 'Drag to orbit · Scroll to zoom';
 
     const bevel = document.getElementById('bevel-tool');
 

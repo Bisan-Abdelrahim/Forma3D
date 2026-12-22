@@ -401,6 +401,7 @@ export class AppearanceUI {
       } else if (state.status === 'single') {
         this.summary.textContent = state.color;
         this.summary.dataset.state = 'single';
+        this.summary.style?.setProperty('--current-color', state.color);
       } else {
         this.summary.textContent = 'No selection';
         this.summary.dataset.state = 'disabled';
