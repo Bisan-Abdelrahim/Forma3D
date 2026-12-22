@@ -25,7 +25,7 @@ export async function mountEditor({root,services,params,signal,router}){
     const back=document.createElement('a');back.href='/projects';back.dataset.route='';back.className='editor-projects-link';back.textContent='← Projects';
     root.querySelector('#toolbar').insertBefore(back,root.querySelector('.history-actions'));
     const note=document.createElement('div');note.className='editor-session-note';
-    if(demo)note.textContent='Demo scene · Sign in and create a project to save. Changes here are not stored.';
+    if(demo)badge.title='Sign in and create a project to save. Demo changes are not stored.';
     else{
       note.innerHTML='<button id="save-scene">Save scene</button><button id="reload-scene">Reload saved scene</button><span id="scene-status" role="status">Loading saved scene…</span>';
       const history=document.createElement('div');history.id='ai-history';history.setAttribute('aria-label','AI conversation history');
@@ -33,7 +33,7 @@ export async function mountEditor({root,services,params,signal,router}){
       root.querySelector('#ai-panel').insertBefore(history,root.querySelector('#ai-status'));
       root.querySelector('#ai-panel').appendChild(historyNote);
     }
-    root.querySelector('.viewport-column').prepend(note);
+    if(!demo)root.querySelector('.viewport-column').prepend(note);
     if(!demo){
       session=new EditorSession({editor,project,scenes:services.scenes,projects:services.projects,root,signal});
       root.classList.add('is-loading-scene');

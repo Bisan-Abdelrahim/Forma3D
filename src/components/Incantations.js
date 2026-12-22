@@ -23,7 +23,7 @@ export function commands(root,signal){
  button.onclick=()=>{
  dialog.close();
  if(id==='focus')update('focus',!studio.focus);
- else if(id==='ai-instruction'){update('focus',false);target.focus()}
+ else if(id==='ai-instruction'){update('focus',false);const panel=target.closest('details');if(panel)panel.open=true;target.focus()}
  else target.click();
  };
  list.append(button);

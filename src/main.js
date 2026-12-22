@@ -6,6 +6,7 @@ import './styles/landing.css';
 import './styles/platform.css';
 import './styles/appearance.css';
 import './styles/editor-theme.css';
+import './styles/workbench.css';
 import { Router } from './routing/Router.js';
 import { ProjectService } from './services/ProjectService.js';
 import { AuthService } from './services/AuthService.js';

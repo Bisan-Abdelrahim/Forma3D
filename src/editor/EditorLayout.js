@@ -1,6 +1,19 @@
+import { logo } from '../components/Shell.js';
+
 // Small inline SVGs keep the interface independent of icon libraries.
 export function icon(name) {
   const paths = {
+    plus: '<path d="M5 12h14M12 5v14"/>',
+    layers: '<path d="m2 8 10-5 10 5-10 5L2 8Zm0 4 10 5 10-5M2 16l10 5 10-5"/>',
+    controls: '<path d="M4 7h4m5 0h7M4 17h8m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>',
+    sparkles: '<path d="M10 4Q11 12 18 13Q11 14 10 22Q9 14 2 13Q9 12 10 4ZM18 2v6m-3-3h6"/>',
+    skew: '<path d="M2 19 9 5h13l-7 14H2Z"/><path stroke-dasharray="2 3" d="M2 17V5h6"/>',
+    taper: '<path d="M4 20 8 4h8l4 16H4Zm-1-9h3m12 0h3M9 15h6"/>',
+    bend: '<path d="M3 20Q3 4 20 4v7q-10 0-10 9H3ZM8 8l5 5"/>',
+    twist: '<path d="M6 4c0 7 12 9 12 16H6C6 13 18 11 18 4H6Zm0 0q6 5 12 0M6 20q6-5 12 0"/>',
+    bevel: '<path d="M4 4h10l6 6v10H4V4Zm9 0v7h7"/>',
+    inset: '<path d="M3 3h18v18H3zM8 8h8v8H8zM3 3l5 5m8 8 5 5m0-18-5 5M3 21l5-5"/>',
+    extrude: '<path d="m2 16 10-5 10 5-10 5zM12 15V3m-4 4 4-4 4 4"/>',
     cube: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M3 8v9l9 5 9-5V8M12 13v9"/>',
     sphere: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
     cylinder: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 18c0 4 16 4 16 0"/>',
@@ -38,14 +51,24 @@ export function icon(name) {
 export function editorLayout(showCadPreview = false, showScadPreview = false) {
   return `
   <header id="toolbar">
-    <a class="brand" href="#" aria-label="Forma3D editor">${icon('cube')}<strong>Forma3D</strong></a>
+    <a class="brand" href="#" aria-label="Forma3D editor">${logo}<strong>Forma<span>3D</span></strong></a>
     <span class="project-title">Untitled project</span>
     <nav class="main-menus" aria-label="Editor menus">
-      <details class="dropdown" id="add-menu"><summary>Add ${icon('chevron')}</summary>
+      <details class="dropdown" id="add-menu"><summary>${icon('plus')}Add ${icon('chevron')}</summary>
         <div class="menu-panel"><p class="menu-heading">Primitives</p>
           <button id="add-cube">${icon('cube')}<span>Cube</span></button>
           <button id="add-sphere">${icon('sphere')}<span>Sphere</span></button>
           <button id="add-cylinder">${icon('cylinder')}<span>Cylinder</span></button>
+        </div>
+      </details>
+      <button id="create-sketch-btn" class="sketch-mode-btn" title="Create or edit a 2D Sketch" aria-pressed="false">${icon('sketch')}<span>Sketch</span></button>
+      <details class="dropdown" id="profile-3d-menu"><summary>3D Create ${icon('chevron')}</summary>
+        <div class="menu-panel">
+          <p class="menu-heading">Profile-Based 3D</p>
+          <button id="sketch-extrude-btn"><span>Extrude Profile</span><small>Solid / Cut</small></button>
+          <button id="sketch-revolve-btn"><span>Revolve Profile</span><small>360° / Partial</small></button>
+          <button id="sketch-sweep-btn"><span>Sweep Along Path</span><small>2D → 3D</small></button>
+          <button id="sketch-loft-btn"><span>Loft Profiles</span><small>Multi-plane</small></button>
         </div>
       </details>
       <details class="dropdown" id="object-menu"><summary>Object ${icon('chevron')}</summary>
@@ -70,16 +93,6 @@ export function editorLayout(showCadPreview = false, showScadPreview = false) {
   </header>
   <nav id="tool-shelf" aria-label="Modeling tools">
     <button id="edit-mode" class="mode-button" title="Switch Object / Edit Mode (Tab)">Object Mode</button>
-    <button id="create-sketch-btn" class="sketch-mode-btn" title="Create or edit a 2D Sketch" aria-pressed="false">${icon('sketch')}<span>Sketch</span></button>
-    <details class="dropdown" id="profile-3d-menu"><summary>3D Create ${icon('chevron')}</summary>
-      <div class="menu-panel">
-        <p class="menu-heading">Profile-Based 3D</p>
-        <button id="sketch-extrude-btn"><span>Extrude Profile</span><small>Solid / Cut</small></button>
-        <button id="sketch-revolve-btn"><span>Revolve Profile</span><small>360° / Partial</small></button>
-        <button id="sketch-sweep-btn"><span>Sweep Along Path</span><small>2D → 3D</small></button>
-        <button id="sketch-loft-btn"><span>Loft Profiles</span><small>Multi-plane</small></button>
-      </div>
-    </details>
     <div class="transform-tools" role="group" aria-label="Transform mode">
       <button id="move-mode" aria-pressed="true" title="Move (M)">${icon('move')}<span>Move</span><kbd>M</kbd></button>
       <button id="rotate-mode" aria-pressed="false" title="Rotate (R)">${icon('rotate')}<span>Rotate</span><kbd>R</kbd></button>
@@ -98,24 +111,43 @@ export function editorLayout(showCadPreview = false, showScadPreview = false) {
     <label hidden><input id="snap" type="checkbox">Snap 1 unit</label>
   </nav>
   <main id="editor">
-    <aside class="objects-panel" aria-label="Scene objects">
-      <div class="panel-heading"><h2>Objects</h2><span id="object-count" class="count-badge">0</span></div>
-      <label class="search-box">${icon('search')}<input id="object-search" type="search" placeholder="Search objects…" aria-label="Search objects" autocomplete="off"></label>
-      <div id="outliner" aria-label="Editable objects"></div>
-      <p id="outliner-empty" class="empty-message" hidden>No matching objects.</p>
-      <footer class="outliner-footer"><p><kbd>Ctrl</kbd> + click to select multiple</p><span id="selection-count">No objects selected</span></footer>
-    </aside>
+    <div class="scene-rail">
+      <aside class="objects-panel" aria-label="Scene objects">
+        <div class="panel-heading"><h2>${icon('layers')} Objects</h2><span id="object-count" class="count-badge">0</span></div>
+        <label class="search-box">${icon('search')}<input id="object-search" type="search" placeholder="Search objects…" aria-label="Search objects" autocomplete="off"></label>
+        <div id="outliner" aria-label="Editable objects"></div>
+        <p id="outliner-empty" class="empty-message" hidden>No matching objects.</p>
+        <footer class="outliner-footer"><p><kbd>Ctrl</kbd> + click to select multiple</p><span id="selection-count">No objects selected</span></footer>
+      </aside>
+      <details class="formi-assistant" open>
+        <summary id="ai-title">${icon('sparkles')} Ask Formi ${icon('chevron')}</summary>
+        <section id="ai-panel" aria-labelledby="ai-title">
+          <div class="ai-welcome"><p>Describe a part in millimeters to create an editable model.</p></div>
+          <p id="ai-status" role="status" aria-live="polite"></p>
+          <div class="ai-composer"><label class="sr-only" for="ai-instruction">AI CAD instruction</label><textarea id="ai-instruction" rows="3" maxlength="2000" placeholder="Create a centered plate measuring 60 x 40 x 10 mm…"></textarea><div class="composer-footer"><span>Enter to generate</span><button id="ai-send" title="Generate 3D CAD model" aria-label="Generate 3D CAD model">${icon('send')}</button></div></div>
+          <p class="ai-footnote">Powered by Forma3D Stage 3 CAD · Verified watertight geometry in mm.</p>
+        </section>
+      </details>
+    </div>
     <section class="viewport-column" aria-label="3D workspace">
       <div id="viewport"></div>
       <footer class="viewport-footer"><p id="tool-status" role="status" aria-live="polite"></p><div id="workspace-grid">Grid: 1 mm</div><span><kbd>F</kbd> Frame selected</span></footer>
     </section>
-    <aside class="inspector" aria-label="Selection and AI assistant">
+    <aside class="inspector" aria-label="Selection properties">
       <div class="inspector-properties">
-        <div class="panel-heading"><h2>Selection</h2></div>
+        <div class="panel-heading"><h2>${icon('controls')} Properties</h2></div>
+        <svg class="selection-art" viewBox="0 0 164 114" fill="none" stroke="currentColor" aria-hidden="true">
+          <ellipse cx="82" cy="58" rx="78" ry="24" transform="rotate(-18 82 58)" stroke="var(--gleam)" opacity=".6"/>
+          <g stroke-dasharray="2 4"><path d="m15 39 121 62M25 101l124-62M82 0v114"/><circle cx="82" cy="57" r="48"/></g>
+          <path d="m82 23 32 17v34L82 91 50 74V40Z" fill="var(--quiet)" stroke-width="1.5"/>
+          <path d="m50 40 32 17 32-17M82 57v34M66 31l32 17v15" stroke-width="1.5"/>
+          <path d="m50 74 32-17 32 17M82 23v34" opacity=".6" stroke-dasharray="2 4"/>
+          <circle cx="139" cy="28" r="3" fill="var(--gleam)" stroke="none"/>
+        </svg>
         <p id="selection-name">No selection</p>
         <p id="property-hint" class="property-hint">Select an object in the scene or Objects list.</p>
         <details class="panel-section" open><summary><span id="transform-title">Object transform</span><small id="transform-context">XYZ</small></summary><div id="properties"></div></details>
-        <details class="panel-section" id="appearance-panel" open>
+        <details class="panel-section" id="appearance-panel">
           <summary><span>Appearance</span><small id="appearance-summary">No selection</small></summary>
           <div id="appearance-controls" class="appearance-controls">
             <div class="appearance-primary-row">
@@ -152,11 +184,11 @@ export function editorLayout(showCadPreview = false, showScadPreview = false) {
             <p id="appearance-status" class="appearance-status" hidden></p>
           </div>
         </details>
-        <details class="panel-section" id="shape-tools-panel"><summary>Shape tools <small id="active-shape-tool">Choose a tool</small></summary>
+        <details class="panel-section" id="shape-tools-panel" open><summary>Shape tools <small id="active-shape-tool">Choose a tool</small></summary>
           <div class="shape-tool-groups">
-          <div id="object-tools" class="shape-tools"><button id="skew-tool" aria-pressed="false">Skew</button><button id="taper-tool" aria-pressed="false">Taper</button><button id="bend-tool" aria-pressed="false">Bend</button><button id="twist-tool" aria-pressed="false">Twist</button></div>
-          <div id="bevel-tools" class="shape-tools"><button id="bevel-tool" aria-pressed="false" title="Chamfer edges of the selected mesh">Bevel</button></div>
-          <div id="face-tools" class="shape-tools" hidden><button id="inset-tool" aria-pressed="false">Inset</button><button id="extrude-tool" aria-pressed="false">Extrude</button></div>
+          <div id="object-tools" class="shape-tools"><button id="skew-tool" aria-pressed="false">${icon('skew')}Skew</button><button id="taper-tool" aria-pressed="false">${icon('taper')}Taper</button><button id="bend-tool" aria-pressed="false">${icon('bend')}Bend</button><button id="twist-tool" aria-pressed="false">${icon('twist')}Twist</button></div>
+          <div id="bevel-tools" class="shape-tools"><button id="bevel-tool" aria-pressed="false" title="Chamfer edges of the selected mesh">${icon('bevel')}Bevel</button></div>
+          <div id="face-tools" class="shape-tools" hidden><button id="inset-tool" aria-pressed="false">${icon('inset')}Inset</button><button id="extrude-tool" aria-pressed="false">${icon('extrude')}Extrude</button></div>
           </div>
           <div id="tool-options"><div id="skew-axes" hidden><label>Tilt<select id="skew-axis"><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select></label><label>Along<select id="skew-relativeTo"><option value="x">X</option><option value="y" selected>Y</option><option value="z">Z</option></select></label></div>
           <div id="taper-options" hidden><label>Axis<select id="taper-axis"><option value="x">X</option><option value="y" selected>Y</option><option value="z">Z</option></select></label><label>End<select id="taper-end"><option value="positive">Positive (+)</option><option value="negative">Negative (−)</option></select></label></div>
@@ -236,13 +268,6 @@ export function editorLayout(showCadPreview = false, showScadPreview = false) {
           </div>
         </details>
       </div>
-      <section id="ai-panel" aria-labelledby="ai-title">
-        <div class="ai-heading"><h2 id="ai-title">Formi · AI Assistant</h2><span class="local-badge">Stage 3 CAD</span></div>
-        <div class="ai-welcome"><p>Describe your part in millimeters. I’ll turn it into an editable, 3D-printable model.</p></div>
-        <p id="ai-status" role="status" aria-live="polite">Ready for your CAD instruction.</p>
-        <div class="ai-composer"><label class="sr-only" for="ai-instruction">AI CAD instruction</label><textarea id="ai-instruction" rows="3" maxlength="2000" placeholder="Create a centered plate measuring 60 x 40 x 10 mm…"></textarea><div class="composer-footer"><span>Enter to generate · Shift+Enter for newline</span><button id="ai-send" title="Generate 3D CAD model" aria-label="Generate 3D CAD model">${icon('send')}</button></div></div>
-        <p class="ai-footnote">Powered by Forma3D Stage 3 CAD · Verified watertight geometry in mm.</p>
-      </section>
       ${showScadPreview ? `<details id="scad-panel" class="panel-section">
         <summary>OpenSCAD developer preview</summary>
         <div class="ai-composer">
